@@ -380,17 +380,22 @@ def _stream(
                 charge=allowance.settle,
             )
         )
+        # Kept outside the loop so ``finally`` can cancel it: a disconnect cancels this
+        # generator inside ``asyncio.wait``, and a getter left pending there is later
+        # garbage-collected with "Task was destroyed but it is pending!".
+        getter: asyncio.Future[tuple[str, dict[str, Any]]] | None = None
         finished = False
         try:
             yield b": started\n\n"
             while True:
-                getter = asyncio.ensure_future(queue.get())
+                if getter is None:
+                    getter = asyncio.ensure_future(queue.get())
                 done, _ = await asyncio.wait({getter, task}, return_when=asyncio.FIRST_COMPLETED)
                 if getter in done:
                     event, data = getter.result()
+                    getter = None
                     yield _sse(event, data)
                     continue
-                getter.cancel()
                 while not queue.empty():
                     event, data = queue.get_nowait()
                     yield _sse(event, data)
@@ -401,6 +406,9 @@ def _stream(
             finished = True
         finally:
             with anyio.CancelScope(shield=True):
+                if getter is not None and not getter.done():
+                    getter.cancel()
+                    await asyncio.gather(getter, return_exceptions=True)
                 if not task.done():
                     task.cancel()
                     with anyio.move_on_after(5):
