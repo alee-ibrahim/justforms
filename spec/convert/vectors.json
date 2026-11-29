@@ -1,0 +1,536 @@
+{
+  "description": "Changing a question's type in the builder (\"Turn into\", frontend/src/components/builder/convert.ts). Each vector turns question `field` of `form` into `target`; `expect.form` is the exact result and `expect.report` what the builder tells the owner (rules rewritten, rules removed, settings lost). vitest checks the conversion; pytest checks that both documents validate as a Form, so the server accepts every converted draft.",
+  "vectors": [
+    {
+      "name": "multi choice to single choice rewrites contains rules and drops count rules",
+      "field": "topics",
+      "target": "single_choice",
+      "form": {
+        "schemaVersion": "2",
+        "settings": { "title": "Convert" },
+        "pages": [
+          {
+            "id": "p1",
+            "elements": [
+              {
+                "kind": "field",
+                "id": "topics",
+                "type": "multi_choice",
+                "label": "Topics",
+                "description": "Pick what you like",
+                "required": true,
+                "align": "right",
+                "options": [
+                  { "value": "a", "label": "A" },
+                  { "value": "b", "label": "B" },
+                  { "value": "c", "label": "C" }
+                ],
+                "minSelected": 1,
+                "maxSelected": 2
+              },
+              {
+                "kind": "field",
+                "id": "why_a",
+                "type": "long_text",
+                "label": "Why A?",
+                "visibleIf": { "field": "topics", "op": "contains", "value": "a" }
+              },
+              {
+                "kind": "field",
+                "id": "why_many",
+                "type": "long_text",
+                "label": "Why so many?",
+                "visibleIf": { "field": "topics", "op": "count_gte", "value": 2 }
+              },
+              {
+                "kind": "field",
+                "id": "anything",
+                "type": "short_text",
+                "label": "Anything else?",
+                "requiredIf": {
+                  "all": [
+                    { "field": "topics", "op": "not_contains", "value": "b" },
+                    { "field": "topics", "op": "count_gte", "value": 1 }
+                  ]
+                }
+              }
+            ],
+            "next": [
+              { "if": { "field": "topics", "op": "count_eq", "value": 3 }, "goto": "submit" },
+              { "if": { "field": "topics", "op": "contains", "value": "c" }, "goto": "p2" }
+            ]
+          },
+          {
+            "id": "p2",
+            "elements": [{ "kind": "field", "id": "more", "type": "short_text", "label": "More" }]
+          }
+        ]
+      },
+      "expect": {
+        "report": {
+          "adjusted": 3,
+          "removed": [
+            { "ownerId": "p1", "kind": "next" },
+            { "ownerId": "why_many", "kind": "visibleIf" }
+          ],
+          "lost": ["selection limits"]
+        },
+        "form": {
+          "schemaVersion": "2",
+          "settings": { "title": "Convert" },
+          "pages": [
+            {
+              "id": "p1",
+              "elements": [
+                {
+                  "kind": "field",
+                  "id": "topics",
+                  "type": "single_choice",
+                  "label": "Topics",
+                  "description": "Pick what you like",
+                  "required": true,
+                  "align": "right",
+                  "options": [
+                    { "value": "a", "label": "A" },
+                    { "value": "b", "label": "B" },
+                    { "value": "c", "label": "C" }
+                  ]
+                },
+                {
+                  "kind": "field",
+                  "id": "why_a",
+                  "type": "long_text",
+                  "label": "Why A?",
+                  "visibleIf": { "field": "topics", "op": "eq", "value": "a" }
+                },
+                {
+                  "kind": "field",
+                  "id": "why_many",
+                  "type": "long_text",
+                  "label": "Why so many?"
+                },
+                {
+                  "kind": "field",
+                  "id": "anything",
+                  "type": "short_text",
+                  "label": "Anything else?",
+                  "requiredIf": {
+                    "all": [
+                      { "field": "topics", "op": "neq", "value": "b" },
+                      { "field": "topics", "op": "not_empty" }
+                    ]
+                  }
+                }
+              ],
+              "next": [{ "if": { "field": "topics", "op": "eq", "value": "c" }, "goto": "p2" }]
+            },
+            {
+              "id": "p2",
+              "elements": [{ "kind": "field", "id": "more", "type": "short_text", "label": "More" }]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "dropdown to multi choice turns is-one-of into contains-any",
+      "field": "track",
+      "target": "multi_choice",
+      "form": {
+        "schemaVersion": "2",
+        "settings": { "title": "Convert" },
+        "pages": [
+          {
+            "id": "p1",
+            "elements": [
+              {
+                "kind": "field",
+                "id": "track",
+                "type": "single_choice",
+                "label": "Track",
+                "placeholder": "Choose one",
+                "sensitive": true,
+                "width": "half",
+                "display": "dropdown",
+                "allowOther": true,
+                "options": [
+                  { "value": "x", "label": "X" },
+                  { "value": "y", "label": "Y" },
+                  { "value": "z", "label": "Z" }
+                ]
+              },
+              {
+                "kind": "field",
+                "id": "f1",
+                "type": "short_text",
+                "label": "F1",
+                "visibleIf": { "field": "track", "op": "in", "value": ["x", "y"] }
+              },
+              {
+                "kind": "field",
+                "id": "f2",
+                "type": "short_text",
+                "label": "F2",
+                "visibleIf": { "field": "track", "op": "not_in", "value": ["z"] }
+              },
+              {
+                "kind": "field",
+                "id": "f3",
+                "type": "short_text",
+                "label": "F3",
+                "visibleIf": { "not": { "field": "track", "op": "eq", "value": "x" } }
+              },
+              {
+                "kind": "field",
+                "id": "f4",
+                "type": "short_text",
+                "label": "F4",
+                "visibleIf": { "field": "track", "op": "not_empty" }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "report": { "adjusted": 3, "removed": [], "lost": ["placeholder", "'Other' answer"] },
+        "form": {
+          "schemaVersion": "2",
+          "settings": { "title": "Convert" },
+          "pages": [
+            {
+              "id": "p1",
+              "elements": [
+                {
+                  "kind": "field",
+                  "id": "track",
+                  "type": "multi_choice",
+                  "label": "Track",
+                  "sensitive": true,
+                  "width": "half",
+                  "options": [
+                    { "value": "x", "label": "X" },
+                    { "value": "y", "label": "Y" },
+                    { "value": "z", "label": "Z" }
+                  ]
+                },
+                {
+                  "kind": "field",
+                  "id": "f1",
+                  "type": "short_text",
+                  "label": "F1",
+                  "visibleIf": {
+                    "any": [
+                      { "field": "track", "op": "contains", "value": "x" },
+                      { "field": "track", "op": "contains", "value": "y" }
+                    ]
+                  }
+                },
+                {
+                  "kind": "field",
+                  "id": "f2",
+                  "type": "short_text",
+                  "label": "F2",
+                  "visibleIf": { "field": "track", "op": "not_contains", "value": "z" }
+                },
+                {
+                  "kind": "field",
+                  "id": "f3",
+                  "type": "short_text",
+                  "label": "F3",
+                  "visibleIf": { "not": { "field": "track", "op": "contains", "value": "x" } }
+                },
+                {
+                  "kind": "field",
+                  "id": "f4",
+                  "type": "short_text",
+                  "label": "F4",
+                  "visibleIf": { "field": "track", "op": "not_empty" }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "single choice buttons to dropdown changes nothing else",
+      "field": "size",
+      "target": "dropdown",
+      "form": {
+        "schemaVersion": "2",
+        "settings": { "title": "Convert" },
+        "pages": [
+          {
+            "id": "p1",
+            "elements": [
+              {
+                "kind": "field",
+                "id": "size",
+                "type": "single_choice",
+                "label": "Size",
+                "allowOther": true,
+                "options": [
+                  { "value": "s", "label": "S" },
+                  { "value": "m", "label": "M" }
+                ]
+              },
+              {
+                "kind": "field",
+                "id": "why",
+                "type": "short_text",
+                "label": "Why?",
+                "visibleIf": { "field": "size", "op": "eq", "value": "s" }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "report": { "adjusted": 0, "removed": [], "lost": [] },
+        "form": {
+          "schemaVersion": "2",
+          "settings": { "title": "Convert" },
+          "pages": [
+            {
+              "id": "p1",
+              "elements": [
+                {
+                  "kind": "field",
+                  "id": "size",
+                  "type": "single_choice",
+                  "label": "Size",
+                  "display": "dropdown",
+                  "allowOther": true,
+                  "options": [
+                    { "value": "s", "label": "S" },
+                    { "value": "m", "label": "M" }
+                  ]
+                },
+                {
+                  "kind": "field",
+                  "id": "why",
+                  "type": "short_text",
+                  "label": "Why?",
+                  "visibleIf": { "field": "size", "op": "eq", "value": "s" }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "short answer to long answer keeps the length limit and text rules",
+      "field": "code",
+      "target": "long_text",
+      "form": {
+        "schemaVersion": "2",
+        "settings": { "title": "Convert" },
+        "pages": [
+          {
+            "id": "p1",
+            "elements": [
+              {
+                "kind": "field",
+                "id": "code",
+                "type": "short_text",
+                "label": "Code",
+                "placeholder": "A123",
+                "required": true,
+                "maxLength": 50,
+                "pattern": "^A[0-9]+$",
+                "patternMessage": "Start with A"
+              },
+              {
+                "kind": "field",
+                "id": "note",
+                "type": "short_text",
+                "label": "Note",
+                "visibleIf": { "field": "code", "op": "contains", "value": "A" }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "report": { "adjusted": 0, "removed": [], "lost": ["pattern check"] },
+        "form": {
+          "schemaVersion": "2",
+          "settings": { "title": "Convert" },
+          "pages": [
+            {
+              "id": "p1",
+              "elements": [
+                {
+                  "kind": "field",
+                  "id": "code",
+                  "type": "long_text",
+                  "label": "Code",
+                  "placeholder": "A123",
+                  "required": true,
+                  "maxLength": 50
+                },
+                {
+                  "kind": "field",
+                  "id": "note",
+                  "type": "short_text",
+                  "label": "Note",
+                  "visibleIf": { "field": "code", "op": "contains", "value": "A" }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "long answer to short answer caps the length limit",
+      "field": "story",
+      "target": "short_text",
+      "form": {
+        "schemaVersion": "2",
+        "settings": { "title": "Convert" },
+        "pages": [
+          {
+            "id": "p1",
+            "elements": [
+              {
+                "kind": "field",
+                "id": "story",
+                "type": "long_text",
+                "label": "Story",
+                "maxLength": 20000,
+                "rows": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "report": {
+          "adjusted": 0,
+          "removed": [],
+          "lost": ["length limit above 10,000", "box height"]
+        },
+        "form": {
+          "schemaVersion": "2",
+          "settings": { "title": "Convert" },
+          "pages": [
+            {
+              "id": "p1",
+              "elements": [
+                {
+                  "kind": "field",
+                  "id": "story",
+                  "type": "short_text",
+                  "label": "Story",
+                  "maxLength": 10000
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "short answer to ID number takes the first preset",
+      "field": "nid",
+      "target": "id_number",
+      "form": {
+        "schemaVersion": "2",
+        "settings": { "title": "Convert" },
+        "pages": [
+          {
+            "id": "p1",
+            "elements": [
+              { "kind": "field", "id": "nid", "type": "short_text", "label": "ID card", "required": true }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "report": { "adjusted": 0, "removed": [], "lost": [] },
+        "form": {
+          "schemaVersion": "2",
+          "settings": { "title": "Convert" },
+          "pages": [
+            {
+              "id": "p1",
+              "elements": [
+                {
+                  "kind": "field",
+                  "id": "nid",
+                  "type": "short_text",
+                  "label": "ID card",
+                  "required": true,
+                  "idPreset": "mv_national_id",
+                  "sensitive": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "email to phone inside a repeater keeps the link parameter and row rules",
+      "field": "contact",
+      "target": "phone",
+      "form": {
+        "schemaVersion": "2",
+        "settings": { "title": "Convert" },
+        "pages": [
+          {
+            "id": "p1",
+            "elements": [
+              {
+                "kind": "repeater",
+                "id": "people",
+                "label": "People",
+                "elements": [
+                  { "kind": "field", "id": "contact", "type": "email", "label": "Contact", "prefillParam": "c" },
+                  {
+                    "kind": "field",
+                    "id": "ok",
+                    "type": "yes_no",
+                    "label": "OK?",
+                    "visibleIf": { "field": "contact", "op": "not_empty" }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "report": { "adjusted": 0, "removed": [], "lost": [] },
+        "form": {
+          "schemaVersion": "2",
+          "settings": { "title": "Convert" },
+          "pages": [
+            {
+              "id": "p1",
+              "elements": [
+                {
+                  "kind": "repeater",
+                  "id": "people",
+                  "label": "People",
+                  "elements": [
+                    { "kind": "field", "id": "contact", "type": "phone", "label": "Contact", "prefillParam": "c" },
+                    {
+                      "kind": "field",
+                      "id": "ok",
+                      "type": "yes_no",
+                      "label": "OK?",
+                      "visibleIf": { "field": "contact", "op": "not_empty" }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -161,6 +161,54 @@ async def test_public_submit_rejects_tampered_answers(
     assert res.status_code == 201, res.text
 
 
+async def test_public_submit_enforces_up_to_n_choices(
+    client: AsyncClient, db: AsyncSession, settings: Settings, queue: RecordingQueue
+) -> None:
+    """A multiple-choice limit (select 2 to 3) holds on the server,
+    in repeater rows too, whatever the client sends."""
+    opts = [{"value": f"o{i}", "label": f"Option {i}"} for i in range(1, 7)]
+    pub = await publish(
+        client,
+        await admin_client(client, db, settings, queue),
+        [
+            field("topics", "multi_choice", options=opts, minSelected=2, maxSelected=3),
+            {
+                "kind": "repeater",
+                "id": "people",
+                "label": "People",
+                "elements": [field("likes", "multi_choice", options=opts, maxSelected=1)],
+            },
+        ],
+    )
+    url = f"{pub.base}/submissions"
+    res = await client.post(
+        url,
+        json=pub.submit_body(
+            {"topics": ["o1", "o2", "o3", "o4"], "people": [{"likes": ["o1", "o2"]}]}
+        ),
+    )
+    assert res.status_code == 422
+    assert res.json()["errors"] == [
+        {"field": "topics", "code": "choose_at_most", "params": {"n": 3}},
+        {
+            "field": "likes",
+            "code": "choose_at_most",
+            "params": {"n": 1},
+            "repeater": "people",
+            "row": 0,
+        },
+    ]
+    res = await client.post(url, json=pub.submit_body({"topics": ["o1"]}))
+    assert res.status_code == 422
+    assert res.json()["errors"] == [
+        {"field": "topics", "code": "choose_at_least", "params": {"n": 2}}
+    ]
+    res = await client.post(
+        url, json=pub.submit_body({"topics": ["o1", "o2", "o3"], "people": [{"likes": ["o6"]}]})
+    )
+    assert res.status_code == 201, res.text
+
+
 def test_id_numbers_are_stored_normalised_even_in_repeater_rows() -> None:
     form = Form.model_validate(
         {

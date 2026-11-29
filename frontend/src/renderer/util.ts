@@ -1,34 +1,8 @@
 /** Pure helpers shared by the renderer components. */
 import type { CSSProperties } from 'react'
 
-import type { Element, FieldElement, FileField, RepeaterElement } from '@/schema'
+import type { Element, FieldElement } from '@/schema'
 import { resolveAlign, textDirection, textLang, type TextAlign, type TextDirection } from '@/schema/direction'
-
-import { MSG } from './messages'
-
-const TYPE_NAMES: [test: (a: string) => boolean, name: string][] = [
-  [(a) => a === 'application/pdf' || a === '.pdf', 'PDF'],
-  [(a) => a === 'image/jpeg' || a === '.jpg' || a === '.jpeg', 'JPG'],
-  [(a) => a === 'image/png' || a === '.png', 'PNG'],
-  [(a) => a === 'image/*', 'images'],
-  [(a) => /word|\.docx?$/.test(a), 'Word'],
-  [(a) => /excel|spreadsheet|\.xlsx?$|\.csv$/.test(a), 'Excel'],
-]
-
-function typeName(accept: string): string {
-  return TYPE_NAMES.find(([t]) => t(accept.toLowerCase()))?.[1] ?? accept.replace(/^\./, '').toUpperCase()
-}
-
-/** "PDF, JPG or PNG". */
-export function acceptedTypes(field: FileField): string {
-  const names = [...new Set((field.accept ?? []).map(typeName))]
-  if (!names.length) return MSG.anyFile
-  try {
-    return new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(names)
-  } catch {
-    return names.join(', ')
-  }
-}
 
 export function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -38,19 +12,6 @@ export function formatSize(bytes: number): string {
 
 export function widthClass(el: Element): string {
   return el.kind === 'field' && el.width === 'half' ? '@min-[32rem]:col-span-1' : '@min-[32rem]:col-span-2'
-}
-
-/**
- * Row title from the builder's English add button text ("Add dependent" -> "Dependent 2"), or
- * null when there is none to derive from (the caller shows the system "Entry 2").
- */
-export function rowTitle(el: RepeaterElement, n: number): string | null {
-  const add = el.addLabel?.trim()
-  if (add) {
-    const noun = add.replace(/^add (an? |another )?/i, '')
-    if (noun && noun !== add) return `${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${n}`
-  }
-  return null
 }
 
 /** Types whose control is a group of options (labelled by a legend, not a <label for>). */
@@ -102,19 +63,6 @@ export function padToMinRows<A extends Record<string, unknown>>(
     out[el.id] = [...have, ...Array.from({ length: el.minRows - have.length }, () => ({}))]
   }
   return (out ?? answers) as A
-}
-
-/** The text an element is read by: its label, title or text (its direction is the block's). */
-export function elementText(el: Element): string {
-  switch (el.kind) {
-    case 'field':
-    case 'repeater':
-      return el.label ?? ''
-    case 'section':
-      return el.title || el.description || ''
-    case 'content':
-      return el.text ?? ''
-  }
 }
 
 export interface Placement {

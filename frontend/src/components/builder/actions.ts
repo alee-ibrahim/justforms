@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import type { Element, Form } from '@/schema'
 
 import { blockInfo, blockLabel } from './block-types'
+import { answerShapeChanges, convertField, type ConvertTarget, TARGET_LABELS } from './convert'
 import { textKey } from './inline-edit'
 import type { BuilderStore } from './store'
 import {
@@ -137,6 +138,30 @@ export function wrap(store: BuilderStore, id: string) {
     return out.form
   })
   store.select({ type: 'element', id: sectionId })
+}
+
+/** Turn a question into another type now (with an Undo toast). */
+export function applyConvert(store: BuilderStore, id: string, target: ConvertTarget) {
+  store.edit((f) => convertField(f, id, target).form, { selection: { type: 'element', id } })
+  toast(`Changed to ${TARGET_LABELS[target].toLowerCase()}`, {
+    duration: 5000,
+    action: { label: 'Undo', onClick: () => void store.undo() },
+  })
+}
+
+/**
+ * Turn a question into another type, asking first when something would be lost: rules
+ * without an equivalent, settings the new type lacks, or (once published) the shape of new
+ * answers changing between one choice and a list.
+ */
+export function requestConvert(store: BuilderStore, id: string, target: ConvertTarget, published: boolean) {
+  const { schema } = store.get()
+  const found = findElement(schema, id)
+  if (!found) return
+  const { report } = convertField(schema, id, target)
+  if (report.removed.length || report.lost.length || (published && answerShapeChanges(found.el, target)))
+    store.setConfirm({ kind: 'convert', id, target })
+  else applyConvert(store, id, target)
 }
 
 export function moveToPage(store: BuilderStore, id: string, pageIndex: number) {

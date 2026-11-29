@@ -43,6 +43,8 @@ export function elementProblems(form: Form, el: Element): string[] {
     out.push('Add text or remove this block')
   if (el.kind === 'field' && (el.type === 'single_choice' || el.type === 'multi_choice') && el.options.some((o) => !(o.label ?? '').trim()))
     out.push('Give every option a label')
+  if (el.kind === 'field' && el.type === 'multi_choice' && (el.minSelected ?? 0) > el.options.length)
+    out.push(`Add options or lower “Select at least”: nobody can select ${el.minSelected} of ${el.options.length}`)
   if (el.kind === 'field' && el.type === 'short_text' && el.pattern) {
     try {
       new RegExp(el.pattern, 'u')

@@ -56,11 +56,11 @@ def answer_text(
         return format_phone(value)
     if isinstance(field, YesNoField):
         return w["yes"] if value is True else w["no"] if value is False else str(value)
-    if isinstance(field, SingleChoiceField):
-        return option_label(field, value)
-    if isinstance(field, MultiChoiceField):
+    if isinstance(field, SingleChoiceField | MultiChoiceField):
+        # A question whose type changed (single <-> multi choice) keeps older answers in their
+        # first shape: read one value and a list alike.
         if not isinstance(value, list):
-            return str(value)
+            return option_label(field, value)
         labels = [option_label(field, v) for v in value]
         # Option labels are content: a right-to-left (Dhivehi) list takes the Arabic comma.
         sep = "، " if list_sep == ", " and labels and is_rtl(labels[0]) else list_sep

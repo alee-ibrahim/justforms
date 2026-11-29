@@ -14,19 +14,22 @@ import {
 import { Button } from '@/components/ui/button'
 import { textLang } from '@/schema/direction'
 
-import { deleteElement, quoted } from './actions'
+import { applyConvert, deleteElement, quoted } from './actions'
 import { blockLabel } from './block-types'
+import { answerShapeChanges, convertField, type ConvertTarget, type ConvertReport, TARGET_LABELS } from './convert'
+import { usePublished } from './published'
 import { useBuilder, useStore } from './store'
 import { findElement, removePage, rulesReading, subtreeIds } from './tree'
 
-function RuleList({ ids }: { ids: Set<string> }) {
+function RuleList({ ids, rules: given, intro }: { ids: Set<string>; rules?: ConvertReport['removed']; intro?: string }) {
   const form = useBuilder((s) => s.schema)
-  const rules = rulesReading(form, ids)
+  const rules = given ?? rulesReading(form, ids)
   if (!rules.length) return null
   return (
     <span className="flex flex-col gap-1">
       <span>
-        {rules.length === 1 ? '1 rule uses' : `${rules.length} rules use`} these questions. Those rules will be removed.
+        {intro ??
+          `${rules.length === 1 ? '1 rule uses' : `${rules.length} rules use`} these questions. Those rules will be removed.`}
       </span>
       <span className="flex flex-col">
         {rules.map((r) => {
@@ -75,6 +78,8 @@ export function ConfirmDialogs() {
       : `Delete page ${confirm.pageIndex + 1}?`
   }
 
+  if (confirm?.kind === 'convert') return <ConvertDialog id={confirm.id} target={confirm.target} close={close} />
+
   return (
     <AlertDialog open={confirm !== null} onOpenChange={(open) => !open && close()}>
       <AlertDialogContent>
@@ -105,6 +110,69 @@ export function ConfirmDialogs() {
       </AlertDialogContent>
     </AlertDialog>
   )
+}
+
+/** Confirm a type change that drops rules or settings, or changes the shape of new answers. */
+function ConvertDialog({ id, target, close }: { id: string; target: ConvertTarget; close: () => void }) {
+  const store = useStore()
+  const form = useBuilder((s) => s.schema)
+  const published = usePublished()
+  const el = findElement(form, id)?.el
+  const { report } = convertField(form, id, target)
+  const name = TARGET_LABELS[target].toLowerCase()
+  const n = report.removed.length
+  return (
+    <AlertDialog open onOpenChange={(open) => !open && close()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{el ? `Change ${quoted(el)} to ${name}?` : `Change to ${name}?`}</AlertDialogTitle>
+          <AlertDialogDescription className="flex flex-col gap-2">
+            <span>You can undo this right after.</span>
+            {report.lost.length > 0 && (
+              <span>
+                {TARGET_LABELS[target]} questions have no {listWords(report.lost)}. {report.lost.length === 1 ? 'It' : 'They'} will
+                be removed.
+              </span>
+            )}
+            {report.adjusted > 0 && (
+              <span>
+                {report.adjusted === 1 ? '1 rule' : `${report.adjusted} rules`} will be updated to match the new type.
+              </span>
+            )}
+            <RuleList
+              ids={new Set([id])}
+              rules={report.removed}
+              intro={`${n === 1 ? '1 rule has' : `${n} rules have`} no match for ${name} questions and will be removed.`}
+            />
+            {el && published.has(id) && answerShapeChanges(el, target) && (
+              <span>
+                {target === 'multi_choice'
+                  ? 'New responses can pick several options.'
+                  : 'New responses pick one option.'}{' '}
+                Responses already submitted keep their answers as they were and still show in Responses and exports.
+              </span>
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              applyConvert(store, id, target)
+              close()
+            }}
+          >
+            Change type
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+function listWords(words: string[]): string {
+  if (words.length <= 1) return words.join('')
+  return `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}`
 }
 
 export function ConflictDialog() {

@@ -803,6 +803,61 @@
       }
     },
     {
+      "name": "multi up to 3: exactly 3 is fine",
+      "field": {
+        "type": "multi_choice",
+        "maxSelected": 3,
+        "options": [
+          { "value": "a", "label": "A" },
+          { "value": "b", "label": "B" },
+          { "value": "c", "label": "C" },
+          { "value": "d", "label": "D" }
+        ]
+      },
+      "value": ["a", "b", "d"],
+      "expect": null
+    },
+    {
+      "name": "multi up to 3: a fourth is too many",
+      "field": {
+        "type": "multi_choice",
+        "maxSelected": 3,
+        "options": [
+          { "value": "a", "label": "A" },
+          { "value": "b", "label": "B" },
+          { "value": "c", "label": "C" },
+          { "value": "d", "label": "D" }
+        ]
+      },
+      "value": ["a", "b", "c", "d"],
+      "expect": {
+        "code": "choose_at_most",
+        "params": {
+          "n": 3
+        }
+      }
+    },
+    {
+      "name": "multi 2 to 3: the minimum counts with a maximum set",
+      "field": {
+        "type": "multi_choice",
+        "minSelected": 2,
+        "maxSelected": 3,
+        "options": [
+          { "value": "a", "label": "A" },
+          { "value": "b", "label": "B" },
+          { "value": "c", "label": "C" }
+        ]
+      },
+      "value": ["c"],
+      "expect": {
+        "code": "choose_at_least",
+        "params": {
+          "n": 2
+        }
+      }
+    },
+    {
       "name": "yes no ok",
       "field": {
         "type": "yes_no"

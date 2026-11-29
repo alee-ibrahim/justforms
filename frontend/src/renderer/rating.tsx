@@ -3,7 +3,13 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 import { controlId, useRenderer } from './context'
 import type { ControlProps } from './fields'
-import { fmt, MSG } from './messages'
+import { fmt, MSG as SHARED_MSG } from './messages'
+
+// Strings only this lazy chunk shows stay out of the public form's initial bundle.
+const MSG = {
+  ...SHARED_MSG,
+  ratingItem: '{n} of {max}',
+}
 
 export default function RatingControl({ field, path, describedBy, labelledBy }: ControlProps) {
   const ctx = useRenderer()
