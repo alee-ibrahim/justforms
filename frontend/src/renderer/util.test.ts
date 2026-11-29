@@ -4,6 +4,7 @@ import { evaluate } from '@/logic/engine'
 import { buildIndex } from '@/logic/form-index'
 import type { Form } from '@/schema'
 
+import { selectionText } from './selection-text'
 import { padToMinRows } from './util'
 
 const form = {
@@ -44,5 +45,17 @@ describe('padToMinRows', () => {
     expect(padToMinRows(elements(), { members: [{ member_name: 'A' }] })).toEqual({
       members: [{ member_name: 'A' }, {}],
     })
+  })
+})
+
+describe('selectionText', () => {
+  it('words the multiple-choice limit', () => {
+    expect(selectionText(undefined, 5)).toBe('Select up to 5')
+    expect(selectionText(1, 5)).toBe('Select up to 5')
+    expect(selectionText(2, 5)).toBe('Select 2 to 5')
+    expect(selectionText(3, 3)).toBe('Select 3')
+    expect(selectionText(2, undefined)).toBe('Select at least 2')
+    expect(selectionText(1, undefined)).toBeNull()
+    expect(selectionText(undefined, undefined)).toBeNull()
   })
 })

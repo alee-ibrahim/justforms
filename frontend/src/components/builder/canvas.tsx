@@ -73,7 +73,7 @@ import { DESCRIPTION } from '@/renderer/elements'
 import { FormHeader } from '@/renderer/form-view'
 import { MSG } from '@/renderer/messages'
 import { Markdown } from '@/renderer/markdown'
-import { elementText, placement, widthClass } from '@/renderer/util'
+import { placement, widthClass } from '@/renderer/util'
 import type { Element, Form } from '@/schema'
 import { formDirection, textLang } from '@/schema/direction'
 
@@ -83,10 +83,13 @@ import {
   focusBlock,
   moveToPage,
   nudge,
+  requestConvert,
   requestDelete,
   wrap,
 } from './actions'
 import { blockInfo } from './block-types'
+import { elementText } from './element-text'
+import { convertTargets, TARGET_LABELS } from './convert'
 import { NavPreview, OptionList, PlaceholderControl, SuccessPreview } from './canvas-text'
 import { type ElementText, PLACEHOLDER_TYPES, setElementText, setPageText, setSettingsText, textKey } from './inline-edit'
 import { InlineText } from './inline-text'
@@ -95,8 +98,9 @@ import { DropLine } from './dnd'
 import { useBlockDrag, useBlockDrop, useEndDrop } from './dnd-state'
 import { InspectorDrawerContext } from './drawer-context'
 import { FormContext } from './form-context'
+import { usePublished } from './published'
 import { useBuilder, useStore } from './store'
-import { allElements, type Container, type Location } from './tree'
+import { allElements, type Container, findElement, type Location } from './tree'
 import { elementProblems } from './problems'
 
 /** Ids of blocks in document order on one page (for ↑/↓ selection). */
@@ -126,6 +130,9 @@ function BlockMenuItems({
   const store = useStore()
   const pages = useBuilder((s) => s.schema.pages)
   const pageIndex = currentPageIndex(store)
+  const el = useBuilder((s) => findElement(s.schema, id)?.el)
+  const targets = el ? convertTargets(el) : []
+  const published = usePublished()
   return (
     <>
       <Item onSelect={() => duplicate(store, id)}>
@@ -155,6 +162,18 @@ function BlockMenuItems({
                 </Item>
               ),
             )}
+          </SubContent>
+        </Sub>
+      )}
+      {targets.length > 0 && (
+        <Sub>
+          <SubTrigger>Turn into</SubTrigger>
+          <SubContent>
+            {targets.map((t) => (
+              <Item key={t} onSelect={() => requestConvert(store, id, t, published.has(id))}>
+                {TARGET_LABELS[t]}
+              </Item>
+            ))}
           </SubContent>
         </Sub>
       )}

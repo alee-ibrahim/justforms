@@ -21,10 +21,24 @@ import type { FileField } from '@/schema'
 
 import { pathKey, useRenderer } from './context'
 import type { ControlProps } from './fields'
-import { fmt, MSG } from './messages'
+import { fmt, MSG as SHARED_MSG } from './messages'
 import { En } from './msg'
-import { acceptedTypes, formatSize } from './util'
+import { formatSize } from './util'
 import type { FileRef } from './validation'
+
+// Strings only this lazy chunk shows stay out of the public form's initial bundle.
+const MSG = {
+  ...SHARED_MSG,
+  anyFile: 'Any file',
+  dragFiles: 'Drag files here or',
+  chooseFiles: 'Choose files',
+  chooseFile: 'Choose a file',
+  filesHint: '{types}. Up to {n} files, {size} MB each.',
+  fileHint: '{types}. Up to {size} MB.',
+  fileTooLarge: '“{name}” is larger than {size} MB. Choose a smaller file.',
+  fileType: '“{name}” isn\'t allowed. Upload {types}.',
+  uploading: 'Uploading',
+}
 
 function accepts(field: FileField, file: File): boolean {
   const list = (field.accept ?? []).map((a) => a.toLowerCase())
@@ -64,6 +78,30 @@ interface Entry {
 }
 
 let counter = 0
+
+const TYPE_NAMES: [test: (a: string) => boolean, name: string][] = [
+  [(a) => a === 'application/pdf' || a === '.pdf', 'PDF'],
+  [(a) => a === 'image/jpeg' || a === '.jpg' || a === '.jpeg', 'JPG'],
+  [(a) => a === 'image/png' || a === '.png', 'PNG'],
+  [(a) => a === 'image/*', 'images'],
+  [(a) => /word|\.docx?$/.test(a), 'Word'],
+  [(a) => /excel|spreadsheet|\.xlsx?$|\.csv$/.test(a), 'Excel'],
+]
+
+function typeName(accept: string): string {
+  return TYPE_NAMES.find(([t]) => t(accept.toLowerCase()))?.[1] ?? accept.replace(/^\./, '').toUpperCase()
+}
+
+/** "PDF, JPG or PNG". */
+function acceptedTypes(field: FileField): string {
+  const names = [...new Set((field.accept ?? []).map(typeName))]
+  if (!names.length) return MSG.anyFile
+  try {
+    return new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(names)
+  } catch {
+    return names.join(', ')
+  }
+}
 
 export default function FileUpload({ field, path, invalid, describedBy }: ControlProps & { field: FileField }) {
   const ctx = useRenderer()

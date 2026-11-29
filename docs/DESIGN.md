@@ -204,6 +204,8 @@ Rules enforced by the Pydantic validators:
 | `signature` | `SignatureRef` | `attestation: string` (the "I confirm..." text shown above the pad) |
 | `hidden` | string | `prefillParam` (URL query param name) |
 
+**Changing a question's type** ("Turn into", `frontend/src/components/builder/convert.ts`) is a draft edit within a group whose answers share a shape: text-like questions (`short_text`, `long_text`, `email`, `phone`, ID number) and choice questions (`single_choice` as buttons or dropdown, `multi_choice`). Common props and options carry over, props the new type lacks are dropped, and conditions that read the question are rewritten (`contains` ↔ `eq`, `in` → `any` of `contains`, `count_gte 1` → `not_empty`); a rule with no equivalent (`count_gte 3` on a single choice) is removed after the builder confirms. Vectors in `spec/convert/vectors.json` (vitest checks the result, pytest that it validates). Submitted answers are never rewritten: each response keeps the version it was filled against, and answer text, the response view and Insights read a single choice value and a list alike, so answers from before a single ↔ multi change still show.
+
 Common field props: `label`, `description`, `placeholder` (plain strings, English and/or Dhivehi), `align`, `required`, `requiredIf`, `visibleIf`, `prefillParam`, `sensitive` (marked with a lock in the studio, logged when a submission that has it is opened, left out of search, emails and webhooks unless explicitly opted in, and only counted by the AI unless the form allows AI to read answers), and `width: "full" | "half"`.
 
 ### 4.4 Concrete example

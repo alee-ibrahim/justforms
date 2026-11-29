@@ -9,9 +9,15 @@ import { cn } from '@/lib/utils'
 
 import { controlId, useRenderer } from './context'
 import type { ControlProps } from './fields'
-import { MSG } from './messages'
+import { MSG as SHARED_MSG } from './messages'
 import { En } from './msg'
 import { formatDate, resolveDateBound } from './validation'
+
+// Strings only this lazy chunk shows stay out of the public form's initial bundle.
+const MSG = {
+  ...SHARED_MSG,
+  pickDate: 'Pick a date',
+}
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`

@@ -491,3 +491,21 @@ export function optionsFromText(existing: Option[], text: string): [Option, ...O
     return { value, label: line.trim() }
   }) as [Option, ...Option[]]
 }
+
+/**
+ * Multiple-choice limits after one of them changed: the schema needs max ≥ 1 and min ≤ max,
+ * so the other limit follows the one being edited instead of leaving an invalid draft.
+ */
+export function selectionLimits(
+  min: number | null | undefined,
+  max: number | null | undefined,
+  edited: 'min' | 'max',
+): { minSelected: number | undefined; maxSelected: number | undefined } {
+  let lo = min == null || min <= 0 ? undefined : min
+  let hi = max == null || max < 1 ? undefined : max
+  if (lo !== undefined && hi !== undefined && lo > hi) {
+    if (edited === 'min') hi = lo
+    else lo = hi
+  }
+  return { minSelected: lo, maxSelected: hi }
+}
