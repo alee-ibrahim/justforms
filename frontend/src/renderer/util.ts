@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react'
 import type { Element, FieldElement, FileField, RepeaterElement } from '@/schema'
 import { resolveAlign, textDirection, textLang, type TextAlign, type TextDirection } from '@/schema/direction'
 
-import { fmt, MSG } from './messages'
+import { MSG } from './messages'
 
 const TYPE_NAMES: [test: (a: string) => boolean, name: string][] = [
   [(a) => a === 'application/pdf' || a === '.pdf', 'PDF'],
@@ -28,20 +28,6 @@ export function acceptedTypes(field: FileField): string {
   } catch {
     return names.join(', ')
   }
-}
-
-/**
- * The hint for a multiple-choice answer limit ("Select up to 5"), or null without one. A
- * minimum of 0 or 1 adds nothing a respondent needs to read, so it only shows with a maximum.
- */
-export function selectionText(min: number | null | undefined, max: number | null | undefined): string | null {
-  const lo = min ?? 0
-  if (max != null) {
-    if (lo === max) return fmt(MSG.selectExactly, { n: max })
-    if (lo > 1) return fmt(MSG.selectBetween, { min: lo, max })
-    return fmt(MSG.selectUpTo, { n: max })
-  }
-  return lo > 1 ? fmt(MSG.selectAtLeast, { n: lo }) : null
 }
 
 export function formatSize(bytes: number): string {

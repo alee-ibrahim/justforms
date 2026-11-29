@@ -4,7 +4,8 @@ import type { MultiChoiceField } from '@/schema'
 
 import { controlId, useRenderer } from './context'
 import { ChoiceCard, OptionText, type ControlProps } from './fields'
-import { leaveGroup, selectionText } from './util'
+import { selectionText } from './selection-text'
+import { leaveGroup } from './util'
 import { fmt, MSG } from './messages'
 import { En } from './msg'
 

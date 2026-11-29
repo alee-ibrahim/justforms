@@ -4,7 +4,8 @@ import { evaluate } from '@/logic/engine'
 import { buildIndex } from '@/logic/form-index'
 import type { Form } from '@/schema'
 
-import { padToMinRows, selectionText } from './util'
+import { selectionText } from './selection-text'
+import { padToMinRows } from './util'
 
 const form = {
   schemaVersion: '2',

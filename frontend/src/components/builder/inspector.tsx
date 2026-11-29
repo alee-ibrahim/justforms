@@ -44,7 +44,7 @@ import { toggleGroupOn } from '@/lib/toggle'
 import { cn } from '@/lib/utils'
 import { CUSTOM_ID, ID_PRESETS, idPresetOf } from '@/renderer/id-presets'
 import { ltrRun, MSG } from '@/renderer/messages'
-import { selectionText } from '@/renderer/util'
+import { selectionText } from '@/renderer/selection-text'
 import type { Element, FieldElement, Form, Option } from '@/schema'
 import { textDirection, type TextAlign } from '@/schema/direction'
 
