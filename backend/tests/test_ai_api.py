@@ -3,6 +3,8 @@ permissions, audit and what is (never) sent to the provider."""
 
 from __future__ import annotations
 
+import asyncio
+import gc
 import io
 import json
 import uuid
@@ -364,6 +366,97 @@ async def test_stop_request_discards_the_request(
     assert got["proposal"] is None and got["messages"][-1]["content"]["status"] == "cancelled"
     # The lock is released.
     assert not await redis.exists(f"ai:lock:{sid}")
+
+
+async def test_stream_dropped_mid_request_leaves_no_pending_task(
+    app: Any,
+    client: AsyncClient,
+    db: AsyncSession,
+    settings: Settings,
+    queue: RecordingQueue,
+    provider: ScriptedProvider,
+    redis: FakeAsyncRedis,
+) -> None:
+    """Regression: the connection closing (a closed tab, a proxy timeout) while the AI is
+    still working. The stream was cancelled inside ``asyncio.wait`` and left its
+    ``Queue.get()`` getter pending; it was garbage-collected later, during an unrelated
+    request, as "Task was destroyed but it is pending!". Now the getter is cancelled, the
+    stop is recorded and the lock is released."""
+    me = await admin_client(client, db, settings, queue)
+    fid = (await new_form(client, me))["id"]
+    sid = (await open_session(client, fid))["id"]
+    never = asyncio.Event()
+
+    async def hang(_: list[ChatMessage]) -> TurnResult:
+        await never.wait()
+        raise AssertionError("not reached")
+
+    provider.steps.extend(
+        [
+            turn(
+                calls=[
+                    ("add_field", {"parentId": "page_1", "field": {"type": "email", "label": "E"}})
+                ]
+            ),
+            hang,
+        ]
+    )
+    path = f"/api/v1/forms/{fid}/ai/sessions/{sid}/messages"
+    cookies = "; ".join(f"{k}={v}" for k, v in client.cookies.items())
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.3"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode(),
+        "root_path": "",
+        "query_string": b"",
+        "headers": [
+            (b"host", b"testserver"),
+            (b"content-type", b"application/json"),
+            (b"cookie", cookies.encode()),
+            (b"x-csrf-token", client.headers["X-CSRF-Token"].encode()),
+        ],
+        "server": ("testserver", 80),
+        "client": ("127.0.0.1", 50000),
+    }
+    body = json.dumps({"content": "Add an email question"}).encode()
+    sent: list[dict[str, Any]] = []
+    gone = asyncio.Event()
+    requested = False
+
+    async def receive() -> dict[str, Any]:
+        nonlocal requested
+        if not requested:
+            requested = True
+            return {"type": "http.request", "body": body, "more_body": False}
+        await gone.wait()
+        return {"type": "http.disconnect"}
+
+    async def send(message: dict[str, Any]) -> None:
+        sent.append(message)
+        chunk = message.get("body", b"") if message["type"] == "http.response.body" else b""
+        if b"tool.applied" in chunk:
+            gone.set()  # the stream is waiting for the next event; now the client goes away
+
+    loop = asyncio.get_running_loop()
+    errors: list[dict[str, Any]] = []
+    loop.set_exception_handler(lambda _loop, ctx: errors.append(ctx))
+    try:
+        await asyncio.wait_for(app(scope, receive, send), 20)
+        await asyncio.sleep(0.05)
+        gc.collect()
+    finally:
+        loop.set_exception_handler(None)
+    assert sent[0]["type"] == "http.response.start" and sent[0]["status"] == 200
+    assert gone.is_set()
+    assert not errors, errors  # e.g. "Task was destroyed but it is pending!"
+    assert not await redis.exists(f"ai:lock:{sid}")
+    got = (await client.get(f"/api/v1/forms/{fid}/ai/sessions/{sid}")).json()
+    assert got["proposal"] is None
+    assert got["messages"][-1]["content"]["status"] == "cancelled"
 
 
 async def test_busy_session_and_size_limits(
