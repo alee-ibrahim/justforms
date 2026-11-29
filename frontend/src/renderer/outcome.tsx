@@ -12,8 +12,17 @@ import { FormLines } from '@/thaana/form-text'
 
 import { placement } from './util'
 
-import { MSG as msgs } from './messages'
+import { MSG as SHARED_MSG } from './messages'
 import { En } from './msg'
+
+// Strings only this lazy chunk shows stay out of the public form's initial bundle.
+const msgs = {
+  ...SHARED_MSG,
+  yourReference: 'Your reference',
+  copyReference: 'Copy reference',
+  copied: 'Copied',
+  submitAnother: 'Submit another response',
+}
 
 export function SuccessScreen({
   form,

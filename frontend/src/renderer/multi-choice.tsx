@@ -6,8 +6,14 @@ import { controlId, useRenderer } from './context'
 import { ChoiceCard, OptionText, type ControlProps } from './fields'
 import { selectionText } from './selection-text'
 import { leaveGroup } from './util'
-import { fmt, MSG } from './messages'
+import { fmt, MSG as SHARED_MSG } from './messages'
 import { En } from './msg'
+
+// Strings only this lazy chunk shows stay out of the public form's initial bundle.
+const MSG = {
+  ...SHARED_MSG,
+  maxReached: 'You chose {n}, the most allowed. Clear one to pick another.',
+}
 
 export default function MultiChoiceControl({
   field,

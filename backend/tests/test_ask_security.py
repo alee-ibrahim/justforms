@@ -647,7 +647,7 @@ async def test_injected_answers_are_labelled_and_numbers_checked(
 
     async def reply(messages: list[ChatMessage]) -> TurnResult:
         got.extend(r.content for r in messages[-1].tool_results)
-        return turn("There are 6 submissions; 47 of them are about reefs.")
+        return turn("There are 6 submissions; 83 of them are about reefs.")
 
     provider.steps.extend(
         [
@@ -671,10 +671,11 @@ async def test_injected_answers_are_labelled_and_numbers_checked(
     assert all(set(label) == {"untrusted_answer"} for label in labels)
     assert all("org_name" not in g["key"] for g in grouped["groups"])
     assert all("untrustedAnswers" in r for r in listed["rows"])
-    # 6 is a count from the tools; 47 appears nowhere.
-    assert ("check", {"unverifiedNumbers": [47]}) in evs
+    # 6 is a count from the tools; 83 appears nowhere (unlike 47, it cannot be the minute or
+    # second of a timestamp in the tool results, which made this test depend on the clock).
+    assert ("check", {"unverifiedNumbers": [83]}) in evs
     stored = (await client.get(f"/api/v1/forms/{fid}/ask")).json()["messages"][-1]["content"]
-    assert stored["unverifiedNumbers"] == [47]
+    assert stored["unverifiedNumbers"] == [83]
     # The person's chart and step still carry the plain labels.
     step = next(e for n, e in evs if n == "tool.applied" and e["tool"] == "query_submissions")
     assert any(isinstance(g["label"]["org_name"], str) for g in step["groups"])

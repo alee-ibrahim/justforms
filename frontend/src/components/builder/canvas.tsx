@@ -73,7 +73,7 @@ import { DESCRIPTION } from '@/renderer/elements'
 import { FormHeader } from '@/renderer/form-view'
 import { MSG } from '@/renderer/messages'
 import { Markdown } from '@/renderer/markdown'
-import { elementText, placement, widthClass } from '@/renderer/util'
+import { placement, widthClass } from '@/renderer/util'
 import type { Element, Form } from '@/schema'
 import { formDirection, textLang } from '@/schema/direction'
 
@@ -88,6 +88,7 @@ import {
   wrap,
 } from './actions'
 import { blockInfo } from './block-types'
+import { elementText } from './element-text'
 import { convertTargets, TARGET_LABELS } from './convert'
 import { NavPreview, OptionList, PlaceholderControl, SuccessPreview } from './canvas-text'
 import { type ElementText, PLACEHOLDER_TYPES, setElementText, setPageText, setSettingsText, textKey } from './inline-edit'

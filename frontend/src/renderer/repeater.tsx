@@ -16,9 +16,20 @@ import { textDirection, textLang } from '@/schema/direction'
 import { useRenderer } from './context'
 import { DESCRIPTION } from './elements'
 import { Markdown } from './markdown'
-import { fmt, MSG } from './messages'
+import { fmt, MSG as SHARED_MSG } from './messages'
 import { En } from './msg'
-import { placement, rowTitle } from './util'
+import { rowTitle } from './row-title'
+import { placement } from './util'
+
+// Strings only this lazy chunk shows stay out of the public form's initial bundle.
+const MSG = {
+  ...SHARED_MSG,
+  entry: 'Entry {n}',
+  removeRowConfirm: 'Remove {name}?',
+  keep: 'Keep',
+  upTo: 'You can add up to {n}.',
+  remove: 'Remove',
+}
 
 function RowRemove({
   name,

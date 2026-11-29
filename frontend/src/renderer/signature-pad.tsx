@@ -13,8 +13,19 @@ import type { SignatureField } from '@/schema'
 
 import { useRenderer } from './context'
 import type { ControlProps } from './fields'
-import { MSG } from './messages'
+import { MSG as SHARED_MSG } from './messages'
 import { En } from './msg'
+
+// Strings only this lazy chunk shows stay out of the public form's initial bundle.
+const MSG = {
+  ...SHARED_MSG,
+  signHere: 'Sign with your finger or mouse',
+  undoStroke: 'Undo stroke',
+  clear: 'Clear',
+  signatureEmpty: 'Signature pad. Empty',
+  signatureSigned: 'Signature pad. Signed',
+  turnPhone: 'Turn your phone sideways for more room.',
+}
 
 type Point = [x: number, y: number, t: number, pressure: number]
 interface SignatureValue {

@@ -7,7 +7,13 @@ import type { PhoneField } from '@/schema'
 
 import { controlId, useRenderer } from './context'
 import type { ControlProps } from './fields'
-import { MSG } from './messages'
+import { MSG as SHARED_MSG } from './messages'
+
+// Strings only this lazy chunk shows stay out of the public form's initial bundle.
+const MSG = {
+  ...SHARED_MSG,
+  countryCode: 'Country code',
+}
 
 const COUNTRIES: [code: string, dial: string][] = [
   ['MV', '+960'],
