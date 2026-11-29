@@ -54,6 +54,15 @@ Thaana (SIL OFL) is bundled; MV Faseyha loads from a font service (fonts.mv) by 
   own pattern, placeholder and message. Presets are data
   (`backend/app/schemas/id_presets.json`), so more countries are one entry each. Exports,
   Insights and Ask treat the answers as text.
+- **Turn into**: change a question's type in place from its menu or the inspector's *Question
+  type*. Text-like questions (short and long answer, email, phone, ID number) turn into each
+  other, and so do choice questions (single choice, dropdown, multi choice). The key, label,
+  help text, required flag, alignment, options and logic carry over; rules are rewritten for the
+  new type ("contains" becomes "is"), and the builder asks first when a rule or setting has no
+  equivalent and would be removed. Responses already submitted are never rewritten.
+- **Answer limit** for multi choice: *Select at least* and *Select up to*. Respondents see
+  "Select up to 5", further boxes are disabled once the limit is reached, and the server
+  rejects answers outside it. File uploads have their own *Max files*.
 - The canvas looks exactly like what respondents will see.
 - Autosave, undo and redo, live preview, and published versions: respondents always fill the
   version you published, while you keep editing the draft.

@@ -14,11 +14,12 @@ export function answerText(field: FieldElement, value: unknown): string {
       // "Yes" / "No" are system words, so English for every form.
       return value === true ? 'Yes' : value === false ? 'No' : ''
     case 'single_choice':
-      return field.options.find((o) => o.value === value)?.label ?? String(value)
-    case 'multi_choice':
-      return Array.isArray(value)
-        ? joinLabels(value.map((v) => field.options.find((o) => o.value === v)?.label ?? String(v)))
-        : String(value)
+    case 'multi_choice': {
+      // A question whose type changed (single ↔ multi choice) keeps older answers in their
+      // first shape: read one value and a list alike.
+      const label = (v: unknown) => field.options.find((o) => o.value === v)?.label ?? String(v)
+      return Array.isArray(value) ? joinLabels(value.map(label)) : label(value)
+    }
     case 'file':
       return Array.isArray(value) ? value.map((f: { name?: string }) => f.name ?? 'file').join(', ') : ''
     case 'signature':

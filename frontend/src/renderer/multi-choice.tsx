@@ -4,7 +4,7 @@ import type { MultiChoiceField } from '@/schema'
 
 import { controlId, useRenderer } from './context'
 import { ChoiceCard, OptionText, type ControlProps } from './fields'
-import { leaveGroup } from './util'
+import { leaveGroup, selectionText } from './util'
 import { fmt, MSG } from './messages'
 import { En } from './msg'
 
@@ -21,8 +21,10 @@ export default function MultiChoiceControl({
   const max = field.maxSelected ?? null
   const full = max !== null && chosen.length >= max
   const base = controlId(path)
+  const hint = selectionText(field.minSelected, max)
+  const described = [describedBy, full || hint ? `${base}-limit` : null].filter(Boolean).join(' ') || undefined
   return (
-    <div className="flex flex-col gap-2" aria-describedby={describedBy} onBlur={leaveGroup(blur)}>
+    <div className="flex flex-col gap-2" aria-describedby={described} onBlur={leaveGroup(blur)}>
       {field.options.map((o, i) => {
         const id = i === 0 ? base : `${base}-${i}`
         const checked = chosen.includes(o.value)
@@ -50,9 +52,9 @@ export default function MultiChoiceControl({
           </ChoiceCard>
         )
       })}
-      {full && (
-        <p className="text-sm text-muted-foreground" aria-live="polite">
-          <En>{fmt(MSG.maxReached, { n: max })}</En>
+      {(full || hint) && (
+        <p id={`${base}-limit`} className="text-sm text-muted-foreground" aria-live="polite">
+          <En>{full ? fmt(MSG.maxReached, { n: max }) : hint}</En>
         </p>
       )}
     </div>

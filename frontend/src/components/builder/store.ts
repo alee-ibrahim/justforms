@@ -11,6 +11,8 @@ import { createContext, useContext, useSyncExternalStore } from 'react'
 import { api, ApiError, type Draft } from '@/lib/api'
 import type { Form } from '@/schema'
 
+import type { ConvertTarget } from './convert'
+
 export type Selection =
   | { type: 'form' }
   | { type: 'page'; pageId: string }
@@ -36,8 +38,12 @@ export interface BuilderState {
   inspect: number
   /** Referenced questions to wash on the canvas (logic editor hover). */
   highlight: ReadonlySet<string>
-  /** A delete that needs confirmation (other rules read the question), or a page delete. */
-  confirm: { kind: 'element'; id: string } | { kind: 'page'; pageIndex: number } | null
+  /** A delete that needs confirmation (other rules read the question), a page delete, or a lossy type change. */
+  confirm:
+    | { kind: 'element'; id: string }
+    | { kind: 'page'; pageIndex: number }
+    | { kind: 'convert'; id: string; target: ConvertTarget }
+    | null
   /** Command dialog "Add a question" is open. */
   inserting: boolean
   publishing: boolean

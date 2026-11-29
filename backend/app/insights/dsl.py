@@ -277,7 +277,12 @@ def answered(x: ColumnElement[Any]) -> ColumnElement[bool]:
 
 
 def _as_array(x: ColumnElement[Any]) -> ColumnElement[Any]:
-    return case((func.jsonb_typeof(x) == "array", x), else_=_jsonb("[]"))
+    # A single string is an answer from before a single choice question became multi choice.
+    return case(
+        (func.jsonb_typeof(x) == "array", x),
+        (func.jsonb_typeof(x) == "string", func.jsonb_build_array(x)),
+        else_=_jsonb("[]"),
+    )
 
 
 def _number(x: ColumnElement[Any]) -> ColumnElement[Any]:

@@ -26,6 +26,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
@@ -41,12 +44,14 @@ import { toggleGroupOn } from '@/lib/toggle'
 import { cn } from '@/lib/utils'
 import { CUSTOM_ID, ID_PRESETS, idPresetOf } from '@/renderer/id-presets'
 import { ltrRun, MSG } from '@/renderer/messages'
+import { selectionText } from '@/renderer/util'
 import type { Element, FieldElement, Form, Option } from '@/schema'
 import { textDirection, type TextAlign } from '@/schema/direction'
 
 import { AlignField } from './align-field'
 
-import { duplicate, requestDelete, wrap } from './actions'
+import { duplicate, requestConvert, requestDelete, wrap } from './actions'
+import { convertKind, convertTargets, type ConvertTarget, TARGET_LABELS } from './convert'
 import { ContentInput, ContentTextarea } from './content-input'
 import { blockInfo } from './block-types'
 import { GroupContent } from './inspector-group'
@@ -61,6 +66,7 @@ import {
   movePage,
   optionsFromText,
   renameId,
+  selectionLimits,
   takenIds,
   updateElement,
   updatePage,
@@ -424,6 +430,13 @@ function DateBoundField({ id, label, value, onChange }: { id: string; label: str
   )
 }
 
+function selectionHint(min: number | null | undefined, max: number | null | undefined, options: number): string {
+  const shown = selectionText(min, max)
+  if ((min ?? 0) > options) return `There are only ${options} options, so nobody can select ${min}.`
+  if (shown) return `People see “${shown}”. Further boxes are disabled once the limit is reached.`
+  return 'Leave empty to allow any number of choices.'
+}
+
 function TypeSettings({ field, update }: { field: FieldElement; update: (patch: Partial<FieldElement>) => void }) {
   const set = (patch: object) => update(patch as Partial<FieldElement>)
   switch (field.type) {
@@ -452,10 +465,28 @@ function TypeSettings({ field, update }: { field: FieldElement; update: (patch: 
       return (
         <>
           <OptionsEditor field={field} set={(options) => set({ options })} />
-          <div className="grid grid-cols-2 gap-3">
-            <NumberField id="min-selected" label="At least" integer min={0} value={field.minSelected} onChange={(v) => set({ minSelected: v })} />
-            <NumberField id="max-selected" label="At most" integer min={1} value={field.maxSelected} onChange={(v) => set({ maxSelected: v })} />
-          </div>
+          <FieldSet>
+            <FieldLegend variant="label">Answer limit</FieldLegend>
+            <div className="grid grid-cols-2 gap-3">
+              <NumberField
+                id="min-selected"
+                label="Select at least"
+                integer
+                min={0}
+                value={field.minSelected}
+                onChange={(v) => set(selectionLimits(v, field.maxSelected, 'min'))}
+              />
+              <NumberField
+                id="max-selected"
+                label="Select up to"
+                integer
+                min={1}
+                value={field.maxSelected}
+                onChange={(v) => set(selectionLimits(field.minSelected, v, 'max'))}
+              />
+            </div>
+            <FieldDescription>{selectionHint(field.minSelected, field.maxSelected, field.options.length)}</FieldDescription>
+          </FieldSet>
         </>
       )
     case 'rating':
@@ -698,6 +729,33 @@ function useElementEdit(id: string) {
   return (change: (el: Element) => Element) => store.edit((f) => updateElement(f, id, change))
 }
 
+/** "Question type": turn the question into a compatible type (convert.ts). */
+function TypeSelect({ field }: { field: FieldElement }) {
+  const store = useStore()
+  const published = usePublished()
+  const current = convertKind(field)
+  const targets = convertTargets(field)
+  if (!current || !targets.length) return null
+  return (
+    <Field>
+      <FieldLabel htmlFor="el-type">Question type</FieldLabel>
+      <NativeSelect
+        id="el-type"
+        className="w-full"
+        value={current}
+        onChange={(e) => requestConvert(store, field.id, e.target.value as ConvertTarget, published.has(field.id))}
+      >
+        {[current, ...targets].map((t) => (
+          <NativeSelectOption key={t} value={t}>
+            {TARGET_LABELS[t]}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+      <FieldDescription>Keeps the label, help text, options and logic where the new type allows.</FieldDescription>
+    </Field>
+  )
+}
+
 function FieldPanel({ field, form }: { field: FieldElement; form: Form }) {
   const edit = useElementEdit(field.id)
   const update = (patch: Partial<FieldElement>) => edit((el) => clean({ ...el, ...patch } as Element))
@@ -710,6 +768,7 @@ function FieldPanel({ field, form }: { field: FieldElement; form: Form }) {
         <AccordionTrigger>Question</AccordionTrigger>
         <GroupContent>
           <FieldGroup className="gap-4">
+            <TypeSelect field={field} />
             <TextField
               id="el-label"
               label="Label"
@@ -1093,6 +1152,7 @@ export function Inspector() {
   const store = useStore()
   const form = useBuilder((s) => s.schema)
   const selection = useBuilder((s) => s.selection)
+  const published = usePublished()
   const found = selection.type === 'element' ? findElement(form, selection.id) : null
   const pageIndex = selection.type === 'page' ? form.pages.findIndex((p) => p.id === selection.pageId) : -1
 
@@ -1115,6 +1175,7 @@ export function Inspector() {
         <ContainerPanel key={found.el.id} el={found.el} form={form} />
       )
     const id = found.el.id
+    const targets = convertTargets(found.el)
     menu = (
       <DropdownMenu>
         <Tooltip {...menuTip.tooltip}>
@@ -1129,6 +1190,18 @@ export function Inspector() {
         </Tooltip>
         <DropdownMenuContent align="end" {...menuTip.content}>
           <DropdownMenuItem onSelect={() => duplicate(store, id)}>Duplicate</DropdownMenuItem>
+          {targets.length > 0 && (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>Turn into</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {targets.map((t) => (
+                  <DropdownMenuItem key={t} onSelect={() => requestConvert(store, id, t, published.has(id))}>
+                    {TARGET_LABELS[t]}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          )}
           <DropdownMenuItem onSelect={() => wrap(store, id)}>Wrap in section</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={() => requestDelete(store, id)}>
