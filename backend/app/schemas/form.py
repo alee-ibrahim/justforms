@@ -70,6 +70,13 @@ Align = Literal["auto", "left", "center", "right", "justify"]
 """Text alignment. ``auto`` follows the text's own direction (start edge); ``justify`` justifies
 wrapped paragraph lines, the last line (and single-line texts) at the start edge."""
 
+TextSize = Literal["sm", "md", "lg", "xl"]
+"""Size of an element's main text (a question's label, a section or repeater title, a heading's
+or paragraph's text): small, normal, large, extra large, a step of the form's own type scale
+(x0.875, x1, x1.25, x1.5), never a pixel size, so the theme's text size and the Thaana 1.3x
+still apply. ``settings.textSize`` is the form default; unset is ``md``. Bold and italic are
+inline markup in the text itself (``**bold**``, ``*italic*``, :mod:`app.text.markup`)."""
+
 
 # --------------------------------------------------------------------------------------
 # Conditions (section 5.1)
@@ -162,6 +169,9 @@ class ElementBase(SchemaModel):
     visible_if: Condition | None = None
     # Alignment of the element's text; unset follows ``settings.align``.
     align: Align | None = None
+    # Size of the element's main text; unset follows ``settings.textSize``. Ignored by
+    # dividers and images.
+    text_size: TextSize | None = None
 
 
 class FieldBase(ElementBase):
@@ -436,6 +446,8 @@ class Settings(SchemaModel):
     align: Align = "auto"
     # Alignment of the form title and description; unset follows ``align``.
     title_align: Align | None = None
+    # Default size of every element's main text; unset is ``md`` (normal).
+    text_size: TextSize | None = None
     submit_label: Text | None = None
     submit_label_dv: TextDv | None = None
     # The wizard's Next and Back buttons; English "Next"/"Back" when both parts are empty.

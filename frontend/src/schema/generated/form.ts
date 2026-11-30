@@ -103,6 +103,7 @@ export interface ShortTextField {
   required?: boolean
   requiredIf?: Condition | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'short_text'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -165,6 +166,7 @@ export interface LongTextField {
   requiredIf?: Condition | null
   rows?: number | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'long_text'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -187,6 +189,7 @@ export interface EmailField {
   required?: boolean
   requiredIf?: Condition | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'email'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -210,6 +213,7 @@ export interface PhoneField {
   required?: boolean
   requiredIf?: Condition | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'phone'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -236,6 +240,7 @@ export interface NumberField {
   requiredIf?: Condition | null
   sensitive?: boolean
   step?: number | null
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'number'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -260,6 +265,7 @@ export interface DateField {
   required?: boolean
   requiredIf?: Condition | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'date'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -282,6 +288,7 @@ export interface TimeField {
   required?: boolean
   requiredIf?: Condition | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'time'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -317,6 +324,7 @@ export interface SingleChoiceField {
   required?: boolean
   requiredIf?: Condition | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'single_choice'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -362,6 +370,7 @@ export interface MultiChoiceField {
   required?: boolean
   requiredIf?: Condition | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'multi_choice'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -384,6 +393,7 @@ export interface YesNoField {
   required?: boolean
   requiredIf?: Condition | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'yes_no'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -407,6 +417,7 @@ export interface RatingField {
   required?: boolean
   requiredIf?: Condition | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'rating'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -432,6 +443,7 @@ export interface FileField {
   required?: boolean
   requiredIf?: Condition | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'file'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -456,6 +468,7 @@ export interface SignatureField {
   required?: boolean
   requiredIf?: Condition | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'signature'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -478,6 +491,7 @@ export interface HiddenField {
   required?: boolean
   requiredIf?: Condition | null
   sensitive?: boolean
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   type: 'hidden'
   visibleIf?: Condition | null
   width?: 'full' | 'half'
@@ -494,6 +508,7 @@ export interface ContentElement {
   kind: 'content'
   text?: string | null
   textDv?: string | null
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   visibleIf?: Condition | null
 }
 /**
@@ -527,6 +542,7 @@ export interface SectionElement {
   )[]
   id: string
   kind: 'section'
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   title?: string | null
   titleDv?: string | null
   visibleIf?: Condition | null
@@ -568,6 +584,7 @@ export interface RepeaterElement {
   labelDv?: string | null
   maxRows?: number | null
   minRows?: number
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   visibleIf?: Condition | null
 }
 /**
@@ -596,6 +613,7 @@ export interface Settings {
   submitLabelDv?: string | null
   successMessage?: string | null
   successMessageDv?: string | null
+  textSize?: ('sm' | 'md' | 'lg' | 'xl') | null
   theme?: Theme
   title: string
   titleAlign?: ('auto' | 'left' | 'center' | 'right' | 'justify') | null

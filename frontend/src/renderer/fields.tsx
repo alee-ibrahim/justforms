@@ -37,8 +37,8 @@ const OtherChoice = lazy(() => import('./other-choice'))
 const OtherExtras = lazy(() => import('./other-choice').then((m) => ({ default: m.OtherExtras })))
 
 /** Comfortable public sizing, applied at the call site (components/ui stays untouched). */
-export const CONTROL = 'h-12 text-base md:text-base sm:h-11'
-const SELECT = '[&_select]:h-12 [&_select]:text-base sm:[&_select]:h-11 w-full'
+export const CONTROL = 'df-control df-h text-base md:text-base'
+const SELECT = '[&_select]:h-[var(--df-control-h)] [&_select]:text-base w-full'
 
 export interface ControlProps {
   field: FieldElement
@@ -235,7 +235,7 @@ export function ChoiceCard({
       <UiField
         orientation="horizontal"
         data-disabled={disabled || undefined}
-        className="min-h-12 items-center gap-3"
+        className="items-center gap-3"
       >
         {control}
         <FieldContent>
@@ -449,7 +449,7 @@ export function FieldControl(props: ControlProps) {
       return <SingleChoiceControl {...props} field={field} />
     case 'multi_choice':
       return (
-        <Suspense fallback={<div className="h-12" />}>
+        <Suspense fallback={<div className="df-h" />}>
           <MultiChoiceControl {...props} field={field} />
         </Suspense>
       )
@@ -457,7 +457,7 @@ export function FieldControl(props: ControlProps) {
       return <YesNoControl {...props} />
     case 'rating':
       return (
-        <Suspense fallback={<div className="h-12 sm:h-11" />}>
+        <Suspense fallback={<div className="df-h" />}>
           <RatingControl {...props} />
         </Suspense>
       )
