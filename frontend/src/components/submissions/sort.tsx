@@ -21,6 +21,7 @@ import type { SortDir } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import type { FieldElement } from '@/schema'
 import { textLang } from '@/schema/direction'
+import { labelText } from '@/schema/texts'
 
 import {
   DEFAULT_KEY,
@@ -130,8 +131,8 @@ export function SortMenu({
           {answers.length > 0 && <DropdownMenuSeparator />}
           {answers.map((f) => (
             <DropdownMenuRadioItem key={f.id} value={f.id}>
-              <bdi dir="auto" lang={textLang(f.label)} className="truncate">
-                {f.label || f.id}
+              <bdi dir="auto" lang={textLang(labelText(f))} className="truncate">
+                {labelText(f) || f.id}
               </bdi>
             </DropdownMenuRadioItem>
           ))}

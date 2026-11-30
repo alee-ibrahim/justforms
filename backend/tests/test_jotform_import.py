@@ -354,9 +354,10 @@ def test_controls_report_and_conditions(controls: Any) -> None:
 def test_dhivehi_form_keeps_its_text() -> None:
     conv = convert(read_html(fixture("dhivehi_form.html")))
     doc = conv.form
-    # Forms have no language (schemaVersion 2): the Thaana text is kept as it is.
+    # Forms have no language: Dhivehi-only text goes to the Dhivehi parts.
     assert "language" not in doc["settings"] and doc["schemaVersion"] == "3"
-    assert doc["settings"]["title"] == "ޒުވާނުންގެ ޕްރޮގްރާމަށް ހުށަހަޅާ ފޯމު"
+    assert doc["settings"]["title"] == ""
+    assert doc["settings"]["titleDv"] == "ޒުވާނުންގެ ޕްރޮގްރާމަށް ހުށަހަޅާ ފޯމު"
     assert "submitLabel" not in doc["settings"]  # the default "submit" word
     # Thaana labels give type-based ids.
     assert [e["id"] for e in doc["pages"][0]["elements"]] == [
@@ -619,9 +620,10 @@ def test_bilingual_labels_are_split_and_time_suffix_follows_the_label() -> None:
     assert doc["settings"]["title"] == "Registration"
     assert doc["settings"]["titleDv"] == "ރަޖިސްޓްރީ"
     labels = [e["label"] for e in doc["pages"][0]["elements"]]
-    assert labels[:2] == ["Name", "ނަން"]
-    assert doc["pages"][0]["elements"][0]["labelDv"] == "ނަން"
-    assert "labelDv" not in doc["pages"][0]["elements"][1]
+    dv_labels = [e.get("labelDv") for e in doc["pages"][0]["elements"]]
+    # ... and a Dhivehi-only label moves whole into the Dhivehi part.
+    assert labels[:2] == ["Name", ""]
+    assert dv_labels[:2] == ["ނަން", "ނަން"]
     # The English "(time)" suffix only follows a left-to-right label.
     assert "Arrival / އަންނަ (time)" in labels
-    assert labels.count("އަންނަ ދުވަސް") == 2
+    assert dv_labels.count("އަންނަ ދުވަސް") == 2

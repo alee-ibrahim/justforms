@@ -121,7 +121,7 @@ export function HiddenValues({ d }: { d: SubmissionDetail }) {
       <dl className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
         {hidden.map((f) => (
           <div key={f.id} className="contents">
-            <dt className="truncate font-mono text-muted-foreground" title={f.label}>
+            <dt className="truncate font-mono text-muted-foreground" title={joinText(f.label, f.labelDv)}>
               {f.id}
             </dt>
             <dd className="min-w-0 break-words">

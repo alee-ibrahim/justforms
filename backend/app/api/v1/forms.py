@@ -918,7 +918,15 @@ async def duplicate_form(db: DbDep, settings: SettingsDep, access: FormEditor) -
     if not has_org_role(await org_role(db, access.user, src.org_id), OrgRole.CREATOR):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "insufficient_org_role")
     title = f"{src.title} (copy)" if src.title else "Untitled form (copy)"
-    schema = {**src.draft_schema, "settings": {**src.draft_schema["settings"], "title": title}}
+    # "(copy)" follows the part the title has: the English one, else the Dhivehi one.
+    old = src.draft_schema["settings"]
+    primary = (old.get("title") or "").strip()
+    dv = (old.get("titleDv") or "").strip()
+    if primary or not dv:
+        new = {**old, "title": f"{primary or 'Untitled form'} (copy)"}
+    else:
+        new = {**old, "titleDv": f"{dv} (copy)"}
+    schema = {**src.draft_schema, "settings": new}
     form = FormRecord(
         org_id=src.org_id,
         slug=await slugs.unique_slug(db, slugs.slugify(title)),

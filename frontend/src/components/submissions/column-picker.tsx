@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { FieldElement } from '@/schema'
 import { textProps } from '@/schema/align'
+import { labelText } from '@/schema/texts'
 
 import { RESPONDENT_COLUMN } from './use-columns'
 
@@ -50,8 +51,8 @@ export function ColumnPicker({
             onSelect={(e) => e.preventDefault()}
             onCheckedChange={(on) => onChange(on ? [...ids, f.id] : ids.filter((x) => x !== f.id))}
           >
-            <bdi {...textProps(f.label)} className="truncate">
-              {f.label}
+            <bdi {...textProps(labelText(f))} className="truncate">
+              {labelText(f) || f.id}
             </bdi>
           </DropdownMenuCheckboxItem>
         ))}

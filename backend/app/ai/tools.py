@@ -416,7 +416,12 @@ class WorkingCopy:
             if isinstance(opt, str):
                 label, value = opt, None
             elif isinstance(opt, dict):
-                label = str(opt.get("label", opt.get("value", "")))
+                raw = opt.get("label")
+                if raw is None:
+                    # A Dhivehi-only option has no English label: its value is made from the
+                    # position, never from Thaana.
+                    raw = "" if opt.get("labelDv") or opt.get("label_dv") else opt.get("value")
+                label = str(raw or "")
                 label_dv = opt.get("labelDv", opt.get("label_dv"))
                 value = opt.get("value")
             else:
@@ -448,7 +453,14 @@ class WorkingCopy:
         if isinstance(given, str) and ID_RE.match(given) and given not in taken:
             taken.add(given)
         else:
-            label = str(el.get("label") or el.get("title") or el.get("text") or "")
+            label = str(
+                el.get("label")
+                or el.get("title")
+                or el.get("text")
+                or el.get("labelDv")
+                or el.get("titleDv")
+                or ""
+            )
             fallback = str(el.get("type") or el.get("contentType") or kind)
             el["id"] = unique_id(slug_id(label, fallback), taken)
         if isinstance(el.get("options"), list):

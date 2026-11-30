@@ -57,8 +57,10 @@ def test_v1_keyboard_settings_are_dropped() -> None:
     els = out["pages"][0]["elements"]
     assert all("inputScript" not in el for el in els)
     assert "inputScript" not in els[3]["elements"][0]
-    assert els[1]["label"] == "ނަން"
-    assert "language" not in out["settings"] and out["settings"]["title"] == "ފޯމު"
+    # Dhivehi-only texts move to their Dhivehi parts (schemaVersion 3).
+    assert (els[1]["label"], els[1]["labelDv"]) == ("", "ނަން")
+    assert "language" not in out["settings"]
+    assert (out["settings"]["title"], out["settings"]["titleDv"]) == ("", "ފޯމު")
     assert doc["pages"][0]["elements"][0]["inputScript"] == "auto"  # input untouched
 
 

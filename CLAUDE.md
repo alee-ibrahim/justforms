@@ -61,7 +61,10 @@ external secrets operator").
   (`FormText dv`, `Markdown dv`, `FormLines dv`; server: `PairText` in emails and the PDF);
   plain-text slots use `joinText` / `joined` ("English / Dhivehi"). Mixed text in one part is
   never split at display time: the upgrade to v3, imports, AI output and the builder move it into
-  the parts (`splitPair` / `split_pair`, vectors `spec/bilingual/split.json`). New translatable
+  the parts (`splitPair` / `split_pair`, vectors `spec/bilingual/split.json`). An all-Dhivehi
+  text (every line reads right to left by dominant script, not a clean English + Dhivehi pair)
+  moves whole into `xDv`, leaving `x` empty (`settlePair` / `settle_pair`, vectors `settle`), so
+  anything that needs a text must accept `x` or `xDv` (`joinText`, `leadText`, `pair_of`). New translatable
   text needs its `Dv` twin and an entry in `ELEMENT_TEXTS` (bilingual.py). Every piece of form
   text (every line of multi-line text) takes its direction from its dominant script (more Thaana or more Latin words; a tie
   goes to the first strong character; Thaana → RTL, Latin → LTR): use the twins

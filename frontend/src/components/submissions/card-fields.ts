@@ -1,5 +1,6 @@
 /** Which answers a submission card shows (SUBMISSIONS-VIEWER-SCREENS 2.3). */
 import type { FieldElement } from '@/schema'
+import { labelText } from '@/schema/texts'
 
 export const MAX_CARD_FIELDS = 6
 const AUTO_COUNT = 4
@@ -13,7 +14,7 @@ export function autoCardFields(fields: FieldElement[]): string[] {
   const usable = fields.filter((f) => !NEVER.has(f.type))
   const texts = usable.filter((f) => f.type === 'short_text')
   const candidates: (FieldElement | undefined)[] = [
-    texts.find((f) => /name|ނަން/i.test(`${f.label} ${f.id}`)) ?? texts[0],
+    texts.find((f) => /name|ނަން/i.test(`${labelText(f)} ${f.id}`)) ?? texts[0],
     usable.find((f) => f.type === 'email'),
     usable.find((f) => f.type === 'phone'),
     usable.find((f) => f.type === 'single_choice' || f.type === 'yes_no'),

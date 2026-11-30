@@ -6,12 +6,14 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { parseForm } from '.'
-import { plainField, splitPair, withDv } from './text-parts'
-import { isPair, joinText, leadText } from './texts'
+import { dhivehiOnly, plainField, settlePair, splitPair, withDv } from './text-parts'
+import { isPair, joinText, labelText, leadText } from './texts'
 
 interface Vectors {
   split: { text: string; expect: { text: string; dv: string } | null }[]
+  settle: { text: string; expect: { text: string; dv: string } | null }[]
   migrate: { name: string; form: unknown; expect: unknown }[]
+  settleSaved: { name: string; form: unknown; expect: unknown }[]
 }
 
 const vectors = JSON.parse(
@@ -22,6 +24,22 @@ describe('splitPair (shared vectors)', () => {
   for (const v of vectors.split)
     it(JSON.stringify(v.text).slice(0, 40), () => {
       expect(splitPair(v.text)).toEqual(v.expect)
+    })
+})
+
+describe('settlePair (shared vectors)', () => {
+  for (const v of vectors.settle)
+    it(JSON.stringify(v.text).slice(0, 40), () => {
+      expect(settlePair(v.text)).toEqual(v.expect)
+      if (v.expect?.text === '') expect(dhivehiOnly(v.text)).toBe(true)
+    })
+})
+
+describe('drafts saved by 0.9.0 (shared vectors)', () => {
+  for (const v of vectors.settleSaved)
+    it(`${v.name.slice(0, 40)}: both documents parse`, () => {
+      expect(parseForm(v.form).ok).toBe(true)
+      expect(parseForm(v.expect).ok).toBe(true)
     })
 })
 
@@ -54,6 +72,14 @@ describe('text parts', () => {
       options: [{ value: 'yes', label: 'Yes', labelDv: 'ޔާހެއް' }],
     })
     expect(f.label).toBe('Join? / ބައިވެރިވާނަންތަ؟')
-    expect(f.options[0]).toEqual({ value: 'yes', label: 'Yes / ޔާހެއް', labelDv: 'ޔާހެއް' })
+    expect(f.options[0]).toEqual({ value: 'yes', label: 'Yes / ޔާހެއް', labelDv: '' })
+    // The Dhivehi parts are folded in: joining again doesn't repeat them.
+    expect(labelText(f)).toBe('Join? / ބައިވެރިވާނަންތަ؟')
+    expect(labelText(f.options[0])).toBe('Yes / ޔާހެއް')
+  })
+
+  it('gives an all-Dhivehi label its Dhivehi part', () => {
+    expect(labelText({ label: '', labelDv: 'ނަން' })).toBe('ނަން')
+    expect(plainField({ label: '', labelDv: 'ނަން' }).label).toBe('ނަން')
   })
 })

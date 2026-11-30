@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ids import uuid7
 from app.logic.index import FormIndex
 from app.models import Signature, Submission
+from app.schemas.bilingual import text_of
 from app.schemas.form import Form, SignatureField
 from app.signatures.render import SignatureError, Strokes, parse_strokes, render_png, render_svg
 from app.storage import Storage
@@ -105,7 +106,8 @@ async def store(
             received_at=received_at,
             ip=ip,
             user_agent=user_agent,
-            attestation_text=p.field.attestation or "",
+            # Both parts, as the signer saw them ("English / Dhivehi").
+            attestation_text=text_of(p.field, "attestation"),
         )
         db.add(row)
         rows.append(row)

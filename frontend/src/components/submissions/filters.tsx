@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { FieldFilter, FilterOp } from '@/lib/api'
 import type { FieldElement } from '@/schema'
 import { textLang } from '@/schema/direction'
+import { labelText } from '@/schema/texts'
 import { textProps } from '@/schema/align'
 import { cn } from '@/lib/utils'
 
@@ -75,15 +76,17 @@ function opLabel(field: FieldElement, op: FilterOp): string {
 function valueLabel(field: FieldElement, value: FieldFilter['value']): string {
   if (value === undefined) return ''
   if (field.type === 'yes_no') return value ? 'Yes' : 'No'
-  if (field.type === 'single_choice' || field.type === 'multi_choice')
-    return field.options.find((o) => o.value === value)?.label ?? String(value)
+  if (field.type === 'single_choice' || field.type === 'multi_choice') {
+    const option = field.options.find((o) => o.value === value)
+    return (option && labelText(option)) || String(value)
+  }
   return String(value)
 }
 
 /** "Age at least 18" */
 function filterSentence(field: FieldElement | undefined, f: FieldFilter): string {
   if (!field) return `${f.field} ${f.op} ${f.value ?? ''}`.trim()
-  return [field.label, opLabel(field, f.op), valueLabel(field, f.value)].filter(Boolean).join(' ')
+  return [labelText(field) || field.id, opLabel(field, f.op), valueLabel(field, f.value)].filter(Boolean).join(' ')
 }
 
 export function AddFilter({
@@ -155,7 +158,7 @@ export function AddFilter({
                 <SelectContent>
                   {fields.map((f) => (
                     <SelectItem key={f.id} value={f.id}>
-                      <bdi {...textProps(f.label)}>{f.label}</bdi>
+                      <bdi {...textProps(labelText(f))}>{labelText(f) || f.id}</bdi>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -195,7 +198,7 @@ export function AddFilter({
                       ) : (
                         field.options.map((o) => (
                           <SelectItem key={o.value} value={o.value}>
-                            <bdi {...textProps(o.label)}>{o.label}</bdi>
+                            <bdi {...textProps(labelText(o))}>{labelText(o) || o.value}</bdi>
                           </SelectItem>
                         ))
                       )}

@@ -20,6 +20,14 @@ export function joinText(text: string | null | undefined, dv: string | null | un
   return a && b ? `${a}${sep}${b}` : a || b
 }
 
+/**
+ * A field's (or option's) label as one plain string: both parts joined, or the Dhivehi part
+ * alone for an all-Dhivehi label (whose `label` is empty).
+ */
+export function labelText(item: { label?: string | null; labelDv?: string | null }): string {
+  return joinText(item.label, item.labelDv)
+}
+
 /** The part a block takes its direction from: the primary part, else the Dhivehi one. */
 export function leadText(text: string | null | undefined, dv: string | null | undefined): string {
   return text?.trim() ? text : (dv ?? '')

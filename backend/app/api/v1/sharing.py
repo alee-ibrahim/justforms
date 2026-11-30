@@ -28,7 +28,7 @@ from app.config import Settings
 from app.models import FormRecord, FormRole, FormStatus, FormVersion, Organization
 from app.net import client_ip
 from app.permissions import FormEditor, FormViewer, has_form_role
-from app.schemas.bilingual import text_of
+from app.schemas.bilingual import pair_of, text_of
 from app.services import slugs
 from app.services.users import audit
 from app.sharing import meta
@@ -102,7 +102,9 @@ async def _out(
     saved = sharing.stored(form)
     s = (schema or {}).get("settings", {}) or {}
     default_title = " ".join((text_of(s, "title") or form.title or "").split())
-    default_desc = sharing.shorten(sharing.plain(s.get("description")), sharing.DESCRIPTION_MAX)
+    default_desc = sharing.shorten(
+        sharing.plain(pair_of(s, "description").lead), sharing.DESCRIPTION_MAX
+    )
     return SharingOut(
         title=saved.title,
         description=saved.description,

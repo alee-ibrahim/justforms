@@ -88,7 +88,8 @@ async def test_dhivehi_import_and_errors(
     res = await client.post(f"/api/v1/imports/{res.json()['id']}/form", json={})
     draft = (await client.get(f"/api/v1/forms/{res.json()['formId']}/draft")).json()
     assert "language" not in draft["schema"]["settings"]
-    assert draft["schema"]["settings"]["title"] == "ޒުވާނުންގެ ޕްރޮގްރާމަށް ހުށަހަޅާ ފޯމު"
+    assert draft["schema"]["settings"]["title"] == ""
+    assert draft["schema"]["settings"]["titleDv"] == "ޒުވާނުންގެ ޕްރޮގްރާމަށް ހުށަހަޅާ ފޯމު"
 
     embed = '<iframe src="https://form.jotform.com/200000000000009"></iframe>'
     res = await _preview(client, me, html=embed)

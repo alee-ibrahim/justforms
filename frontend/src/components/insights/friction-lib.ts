@@ -1,5 +1,6 @@
 /** Helpers for Insights › Where people get stuck (friction-card.tsx). */
 import type { Form } from '@/schema'
+import { joinText } from '@/schema/texts'
 
 import type { Friction } from './api'
 
@@ -71,7 +72,7 @@ export function funnel(data: Friction, schema: Form | undefined): Step[] {
     { key: 'started', label: 'Started answering', count: data.started },
   ]
   pages.slice(1).forEach((p, i) => {
-    steps.push({ key: `page-${p.id}`, label: p.title?.trim() || `Page ${i + 2}`, count: visits.get(p.id) ?? 0 })
+    steps.push({ key: `page-${p.id}`, label: joinText(p.title, p.titleDv) || `Page ${i + 2}`, count: visits.get(p.id) ?? 0 })
   })
   steps.push({ key: 'submitted', label: 'Submitted', count: data.submitted })
   return steps

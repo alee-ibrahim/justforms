@@ -1,7 +1,7 @@
 /** Typing helpers for boxes that edit the two parts of a form text (inspector and canvas). */
 import type { KeyboardEvent } from 'react'
 
-import { splitPair } from '@/schema/text-parts'
+import { settlePair } from '@/schema/text-parts'
 
 /** One-line boxes take no line breaks: pasted breaks become spaces. */
 export function oneLine(text: string): string {
@@ -13,11 +13,12 @@ export function blockEnter(e: KeyboardEvent<HTMLTextAreaElement>) {
   if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.preventDefault()
 }
 
-/** Both parts after leaving a box: a mixed primary text ("Yes ޔާހެއް") moves into its parts while
- * the Dhivehi part is empty; `null` when nothing moves. */
+/** Both parts after leaving a box, while the Dhivehi part is empty: a mixed primary text
+ * ("Yes ޔާހެއް") moves into its parts and an all-Dhivehi one ("ނަން") into the Dhivehi part
+ * (`settlePair`); `null` when nothing moves. */
 export function settle(text: string, dv: string): { text: string; dv: string } | null {
   if (dv.trim()) return null
-  return splitPair(text)
+  return settlePair(text)
 }
 
 /** What a commit saves: both parts, settled for a text that has a Dhivehi part. */

@@ -55,7 +55,9 @@ import type { FormSummary } from '@/lib/api'
 import { MOD_KEY } from '@/lib/shortcuts'
 import { cn } from '@/lib/utils'
 import { textLang } from '@/schema/direction'
+import { withDv } from '@/schema/text-parts'
 
+import { settle } from './bilingual-typing'
 import { activeNav, FORM_NAV as NAV, type NavItem } from './form-nav'
 import { LogicOverview } from './logic-overview'
 import { type BuilderStore, useBuilder, useStore } from './store'
@@ -237,14 +239,17 @@ function UndoRedo({ store }: { store: BuilderStore }) {
 function TitleCrumb({ store }: { store: BuilderStore }) {
   const schema = useBuilder((s) => s.schema)
   const [editing, setEditing] = useState<string | null>(null)
-  const title = schema.settings.title
+  const { title, titleDv } = schema.settings
+  // A title with only its Dhivehi part is renamed in that part.
+  const dvOnly = !title.trim() && !!titleDv?.trim()
+  const shown = joinText(title, titleDv)
   if (editing !== null)
     return (
       <Input
         autoFocus
         aria-label="Form title"
         dir="auto"
-        lang={textLang(editing || title)}
+        lang={textLang(editing || shown)}
         value={editing}
         className="h-7 w-64"
         onChange={(e) => setEditing(e.target.value)}
@@ -253,7 +258,14 @@ function TitleCrumb({ store }: { store: BuilderStore }) {
           if (e.key === 'Escape') setEditing(null)
           if (e.key === 'Enter') {
             const next = editing.trim()
-            if (next) store.edit((f) => ({ ...f, settings: { ...f.settings, title: next } }))
+            if (next)
+              store.edit((f) => {
+                if (dvOnly) return { ...f, settings: { ...f.settings, titleDv: next } }
+                // Typed in Dhivehi (or both languages): into its parts, as in the inspector.
+                const parts = settle(next, f.settings.titleDv ?? '')
+                const settings = parts ? withDv({ ...f.settings, title: parts.text }, 'title', parts.dv) : { ...f.settings, title: next }
+                return { ...f, settings }
+              })
             setEditing(null)
           }
         }}
@@ -264,12 +276,12 @@ function TitleCrumb({ store }: { store: BuilderStore }) {
       <button
         type="button"
         className="block max-w-64 truncate rounded-sm text-start outline-none pointer-coarse:min-h-11 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-        onClick={() => setEditing(title)}
+        onClick={() => setEditing(dvOnly ? (titleDv ?? '') : title)}
         title="Rename"
       >
-        {title ? (
-          <bdi dir="auto" lang={textLang(title)}>
-            {title}
+        {shown ? (
+          <bdi dir="auto" lang={textLang(shown)}>
+            {shown}
           </bdi>
         ) : (
           'Untitled form'

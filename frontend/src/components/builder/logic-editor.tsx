@@ -622,9 +622,9 @@ export function PageJumps({ form, pageIndex }: { form: Form; pageIndex: number }
                     return (
                       <SelectItem key={p.id} value={p.id}>
                         {n}.{' '}
-                        {p.title ? (
-                          <bdi dir="auto" lang={textLang(p.title)}>
-                            {p.title}
+                        {joinText(p.title, p.titleDv) ? (
+                          <bdi dir="auto" lang={textLang(p.title?.trim() ? p.title : p.titleDv)}>
+                            {joinText(p.title, p.titleDv)}
                           </bdi>
                         ) : (
                           `Page ${n}`

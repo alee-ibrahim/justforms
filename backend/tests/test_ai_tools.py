@@ -109,7 +109,9 @@ def test_add_field_dhivehi_label_gets_a_type_based_id() -> None:
         {"parentId": "page_2", "field": {"type": "phone", "label": "ފޯނު ނަންބަރު"}},
     )
     assert step.ok and step.result == {"id": "phone"}
-    assert w.schema["pages"][1]["elements"][0]["label"] == "ފޯނު ނަންބަރު"
+    # A Dhivehi-only label goes to the Dhivehi part.
+    el = w.schema["pages"][1]["elements"][0]
+    assert (el["label"], el["labelDv"]) == ("", "ފޯނު ނަންބަރު")
 
 
 def test_add_field_into_section_and_nested_elements() -> None:

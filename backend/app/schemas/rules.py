@@ -54,7 +54,8 @@ REQUIRED_TEXTS: tuple[tuple[type[BaseModel], str], ...] = (
 
 
 def _blank_required_texts(obj: Any, path: str) -> list[str]:
-    """Dotted paths of required texts inside ``obj`` that are blank (whitespace only)."""
+    """Dotted paths of required texts inside ``obj`` that are blank (whitespace only) in both
+    parts: a text with only its Dhivehi part (``label`` empty, ``labelDv`` set) is not blank."""
     found: list[str] = []
     if isinstance(obj, BaseModel):
         required = {attr for model, attr in REQUIRED_TEXTS if isinstance(obj, model)}
@@ -65,7 +66,9 @@ def _blank_required_texts(obj: Any, path: str) -> list[str]:
         for name in type(obj).model_fields:
             value = getattr(obj, name)
             if name in required and isinstance(value, str) and not value.strip():
-                found.append(f"{path}.{name}")
+                dv = getattr(obj, f"{name}_dv", None)
+                if not (isinstance(dv, str) and dv.strip()):
+                    found.append(f"{path}.{name}")
             else:
                 found.extend(_blank_required_texts(value, f"{path}.{name}"))
     elif isinstance(obj, list):
