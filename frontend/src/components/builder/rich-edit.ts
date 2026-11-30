@@ -53,11 +53,22 @@ export function readText(root: HTMLElement, rich: boolean, multiline: boolean): 
   return multiline ? text : text.replace(/\s*\n+\s*/g, ' ')
 }
 
+/** Neighbouring runs with the same marks as one run (one `<strong>` for a bolded phrase). */
+function mergeRuns(runs: InlineRun[]): InlineRun[] {
+  const out: InlineRun[] = []
+  for (const run of runs) {
+    const last = out[out.length - 1]
+    if (last && !!last.b === !!run.b && !!last.i === !!run.i) last.text += run.text
+    else if (run.text) out.push({ ...run })
+  }
+  return out
+}
+
 /** Replace the editor's content with `runs`. */
 export function renderRuns(root: HTMLElement, runs: InlineRun[]): void {
   const doc = root.ownerDocument
   const frag = doc.createDocumentFragment()
-  for (const run of runs) {
+  for (const run of mergeRuns(runs)) {
     run.text.split('\n').forEach((line, n) => {
       if (n > 0) frag.appendChild(doc.createElement('br'))
       if (!line) return
