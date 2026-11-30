@@ -457,6 +457,9 @@ class Settings(SchemaModel):
     text_size: TextSize | None = None
     # Size of the whole filled-in form (text, controls, spacing); unset is ``md`` (medium).
     size: FormSize | None = None
+    # Respondents may pick their own size (Small/Medium/Large) on the public form, remembered
+    # on their device; unset is on, ``false`` hides the control and keeps ``size``.
+    size_control: bool | None = None
     submit_label: Text | None = None
     submit_label_dv: TextDv | None = None
     # The wizard's Next and Back buttons; English "Next"/"Back" when both parts are empty.

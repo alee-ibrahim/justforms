@@ -22,7 +22,7 @@ import { formDirection, hasThaana, textDirection, textLang } from '@/schema/dire
 
 import { legibleAccent } from './accent'
 import { DEFAULT_THEME, themeAttrs } from './theme'
-import { formSizeOf, padToMinRows, placement, prefetchControls } from './util'
+import { type FormSize, formSizeOf, padToMinRows, placement, prefetchControls, storedFormSize, storeFormSize } from './util'
 import {
   type AnswerPath,
   controlId,
@@ -197,6 +197,18 @@ export function FormRenderer({
   const sheetRef = useRef<HTMLDivElement>(null)
   const pageChanged = useRef(false)
   const barRef = useRef<HTMLElement>(null)
+  // The respondent's own size (unless the owner hid the control): remembered on the device on
+  // the live form; the studio preview starts from the owner's size and forgets the choice.
+  const sizeControl = form.settings.sizeControl !== false
+  const [ownSize, setOwnSize] = useState<FormSize | null>(() => (mode === 'live' ? storedFormSize() : null))
+  const chosenSize = sizeControl ? ownSize : null
+  const pickSize = useCallback(
+    (size: FormSize) => {
+      setOwnSize(size)
+      if (mode === 'live') storeFormSize(size)
+    },
+    [mode],
+  )
 
   // Rows shown for a repeater's minimum count are evaluated too, so their required questions
   // stop Next even before anything is typed in them.
@@ -596,6 +608,7 @@ export function FormRenderer({
           orgName={orgName}
           brand={embed ? null : brand}
           theme={embed ? { ...theme, headerImageUrl: null } : theme}
+          tools={sizeControl ? <SizeTool value={chosenSize ?? form.settings.size ?? 'md'} onChange={pickSize} /> : undefined}
         />
         {notice}
         {multiPage && theme.progressStyle !== 'none' && (
@@ -762,7 +775,7 @@ export function FormRenderer({
           dir={sheetDir}
           lang={textLang(leadText(form.settings.title, form.settings.titleDv))}
           {...themeAttrs(theme)}
-          {...formSizeOf(form)}
+          {...formSizeOf(form, chosenSize)}
           data-df-frame={fullPage ? 'page' : undefined}
           data-accent={accent ? '' : undefined}
           style={accent ? ({ '--form-accent': accent } as React.CSSProperties) : undefined}
@@ -867,11 +880,14 @@ export function FormHeader({
   theme = DEFAULT_THEME,
   title,
   description,
+  tools,
 }: {
   form: Form
   orgName?: string
   brand?: Brand | null
   theme?: ThemeOptions
+  /** Public form: the respondent's size control, at the end of a row above the logo and title. */
+  tools?: ReactNode
   /** Builder: the title and description, edited in place. */
   title?: ReactNode
   description?: ReactNode
@@ -894,6 +910,10 @@ export function FormHeader({
           alt=""
           className="-mx-5 -mt-5 mb-2 aspect-[3/1] w-[calc(100%+2.5rem)] max-w-none object-cover md:-mx-10 md:-mt-10 md:w-[calc(100%+5rem)] md:rounded-t-md"
         />
+      )}
+      {tools && (
+        // Holds the control's height while its chunk loads, so nothing moves.
+        <div className="-mb-1 flex min-h-[2rem] justify-end pointer-coarse:min-h-[2.75rem]">{tools}</div>
       )}
       {logo && hasLogo ? (
         <FormLogo form={form} brand={brand} theme={theme} />
@@ -928,6 +948,17 @@ export function FormHeader({
             </div>
           )}
     </header>
+  )
+}
+
+/** The respondent's size control is a lazy chunk: the form paints first, then the control. */
+const LazySizeControl = lazy(() => import('./size-control').then((m) => ({ default: m.SizeControl })))
+
+function SizeTool(props: { value: FormSize; onChange: (size: FormSize) => void }) {
+  return (
+    <Suspense fallback={null}>
+      <LazySizeControl {...props} />
+    </Suspense>
   )
 }
 
