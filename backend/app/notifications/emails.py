@@ -49,6 +49,7 @@ from app.schemas.form import (
     TimeField,
     YesNoField,
 )
+from app.text.markup import parse_inline
 
 # Respondent- and approver-facing wording (English for every form).
 WORDS: dict[str, str] = {
@@ -545,6 +546,50 @@ def runs_html(text: Any, direction: str | None = None) -> Markup:
     )
 
 
+def inline_html(text: Any, direction: str | None = None) -> Markup:
+    """A one-line form text (label, title, option label; app/text/markup.py) for HTML: its
+    ``**bold**`` runs in ``<strong>`` and its ``*italic*`` runs in ``<em>``, every run escaped
+    and isolated like ``runs_html``. Thaana is never slanted: the Thaana pieces of an italic
+    run stay upright. Plain-text parts of the email strip the markup (``PairText`` as a
+    ``str``)."""
+    out = []
+    for run in parse_inline("" if text is None else str(text)):
+        if run.italic:
+            body = Markup("").join(
+                Markup("<em>{}</em>").format(runs_html(chunk, direction))
+                if not has_thaana(chunk)
+                else runs_html(chunk, direction)
+                for chunk in _script_chunks(run.text)
+            )
+        else:
+            body = runs_html(run.text, direction)
+        if run.bold:
+            # Thaana gets a real bold face or none (CLAUDE.md "Fonts").
+            style = Markup(' style="font-synthesis:none"') if has_thaana(run.text) else ""
+            body = Markup("<strong{}>{}</strong>").format(style, body)
+        out.append(body)
+    return Markup("").join(out)
+
+
+def _script_chunks(text: str) -> list[str]:
+    """``text`` cut where it switches between Thaana and other letters (neutral characters
+    stay with the chunk before them)."""
+    chunks: list[str] = []
+    current = ""
+    thaana: bool | None = None
+    for ch in text:
+        if ch.isalpha():
+            is_thaana = has_thaana(ch)
+            if thaana is not None and is_thaana != thaana and current:
+                chunks.append(current)
+                current = ""
+            thaana = is_thaana
+        current += ch
+    if current:
+        chunks.append(current)
+    return chunks
+
+
 def _paragraphs_filter(text: Any) -> Markup | str:
     """Jinja ``paragraphs``: multi-line text per line (auto alignment); one line as is (the
     element around it has ``dir="auto"``)."""
@@ -560,7 +605,8 @@ def bilingual_html(text: Any, direction: str | None = None, split: bool = False)
     """Form content for HTML (``runs_html``). A text with both parts (``PairText``): with
     ``split`` (auto alignment) one row of two cells, English at the left and Dhivehi at the
     right (a table: mail clients ignore flex); otherwise the parts stacked, English first, both
-    following the block's alignment. A text in one part is never split."""
+    following the block's alignment. A text in one part is never split. A ``PairText`` is
+    a one-line form text: its bold and italic runs are shown (``inline_html``)."""
     if isinstance(text, PairText) and text.is_pair:
         en, dv = text.primary, text.dv
         en_dir = text_direction(en)
@@ -570,10 +616,10 @@ def bilingual_html(text: Any, direction: str | None = None, split: bool = False)
             ).format(
                 text_lang(en),
                 en_dir,
-                runs_html(en, en_dir),
+                inline_html(en, en_dir),
                 Markup(DV_PART_SIZE),
                 Markup(THAANA_FONT.lstrip(";")),
-                runs_html(dv, "rtl"),
+                inline_html(dv, "rtl"),
             )
         return Markup(
             '<table role="presentation" width="100%" style="width:100%;border-collapse:collapse">'
@@ -584,11 +630,13 @@ def bilingual_html(text: Any, direction: str | None = None, split: bool = False)
         ).format(
             text_lang(en),
             en_dir,
-            runs_html(en, en_dir),
+            inline_html(en, en_dir),
             Markup(DV_PART_SIZE),
             Markup(THAANA_FONT.lstrip(";")),
-            runs_html(dv, "rtl"),
+            inline_html(dv, "rtl"),
         )
+    if isinstance(text, PairText):
+        return inline_html(text.lead, direction)
     return runs_html(lead_text(text), direction)
 
 

@@ -844,7 +844,10 @@ TOOLS: dict[str, McpTool] = {
             "add_page, update_page, remove_page, add_field, update_field, remove_field, "
             "move_field, set_options, set_logic, set_page_navigation. Ids come from get_form; "
             "new questions get ids from their labels. A form may be English, Dhivehi (Thaana, "
-            "formal) or both: put English in label and Dhivehi in labelDv. Respondents see "
+            "formal) or both: put English in label and Dhivehi in labelDv. Labels, titles, "
+            "option labels and headings may mark words **bold** or *italic* (sparingly); "
+            'textSize "sm"|"md"|"lg"|"xl" on an element (or settings.textSize, the default) '
+            "sizes its label, title or heading. Respondents see "
             "changes only after publish_form. Needs the editor or owner role.",
             "write",
             "edit",

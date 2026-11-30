@@ -158,7 +158,7 @@ export function RepeaterFrame({
         )
       })}
       {addText !== undefined ? (
-        <Button asChild variant="outline" className="h-12 text-base sm:h-11 max-sm:w-full sm:w-fit">
+        <Button asChild variant="outline" className="df-h text-base max-sm:w-full sm:w-fit">
           <div>
             <PlusIcon />
             {addText}
@@ -168,7 +168,7 @@ export function RepeaterFrame({
       <Button
         type="button"
         variant="outline"
-        className="h-12 text-base sm:h-11 max-sm:w-full sm:w-fit"
+        className="df-h text-base max-sm:w-full sm:w-fit"
         disabled={ctx.mode === 'canvas' || (max !== null && rows >= max)}
         onClick={() => ctx.addRow(el.id)}
       >

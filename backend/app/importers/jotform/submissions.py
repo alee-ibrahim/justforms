@@ -36,6 +36,7 @@ from app.schemas.form import (
     TimeField,
     YesNoField,
 )
+from app.text.markup import strip_inline
 from app.validation.answers import check_answer
 
 MAX_FILE_BYTES = 50 * 1024 * 1024
@@ -329,7 +330,9 @@ def _links(value: Any) -> list[str]:
 
 def _names(primary: str, dv: str | None) -> list[str]:
     """What an exported cell or header may say for a text with two parts: the English part,
-    the Dhivehi part, or both (the mixed string the form had before its parts were split)."""
+    the Dhivehi part, or both (the mixed string the form had before its parts were split).
+    Exports have no inline markup (``**bold**``), so neither do the names."""
+    primary, dv = strip_inline(primary), strip_inline(dv) if dv else dv
     names = [primary]
     if dv:
         names += [dv, joined(primary, dv), f"{primary} {dv}", f"{dv} {primary}"]
@@ -337,6 +340,7 @@ def _names(primary: str, dv: str | None) -> list[str]:
 
 
 def _matches(text: str, primary: str, dv: str | None, *, fold: bool = False) -> bool:
+    primary, dv = strip_inline(primary), strip_inline(dv) if dv else dv
     pair = split_pair(text)
     if dv and pair is not None and (pair[0].casefold(), pair[1]) == (primary.casefold(), dv):
         return True

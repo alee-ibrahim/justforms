@@ -27,6 +27,7 @@ from app.schemas.direction import (
     has_thaana,
     text_direction,
 )
+from app.text.markup import strip_inline
 
 DV = "Dv"
 
@@ -62,29 +63,35 @@ def dv_key(key: str) -> str:
     return key + DV
 
 
-def joined(primary: Any, dv: Any, sep: str = SEPARATOR) -> str:
+def joined(primary: Any, dv: Any, sep: str = SEPARATOR, *, raw: bool = False) -> str:
     """Both parts as one plain string ("Full name / ފުރިހަމަ ނަން"), for slots that can't show
     two blocks (spreadsheet headers and cells, subjects, chart labels). Either part alone when
-    the other is empty."""
+    the other is empty. Inline markup (``**bold**``, ``*italic*``, app/text/markup.py) is
+    removed, as in the frontend's ``joinText``; ``raw`` keeps it (text compared or stored as
+    typed: form diffs, the signed attestation)."""
     a = primary.strip() if isinstance(primary, str) else ""
     b = dv.strip() if isinstance(dv, str) else ""
+    if not raw:
+        a, b = strip_inline(a), strip_inline(b)
     if a and b:
         return f"{a}{sep}{b}"
     return a or b
 
 
-def text_of(obj: Any, key: str, sep: str = SEPARATOR) -> str:
-    """``obj[key]`` joined with its Dhivehi part; ``obj`` may be a dict (JSON keys) or a schema
-    model (snake_case attributes)."""
+def text_of(obj: Any, key: str, sep: str = SEPARATOR, *, raw: bool = False) -> str:
+    """``obj[key]`` joined with its Dhivehi part (markup removed unless ``raw``); ``obj`` may be
+    a dict (JSON keys) or a schema model (snake_case attributes)."""
     pair = pair_of(obj, key)
-    return joined(pair.primary, pair.dv, sep)
+    return joined(pair.primary, pair.dv, sep, raw=raw)
 
 
 class PairText(str):
     """A form text with its two parts, for server rendering (emails, the PDF). As a ``str`` it
-    is both parts joined (``joined``), so plain-text slots (subjects, text emails) need nothing
-    special; HTML and PDF renderers check ``is_pair`` and lay the parts out as one row (English
-    left, Dhivehi right) or stacked."""
+    is both parts joined without inline markup (``joined``), so plain-text slots (subjects,
+    text emails) need nothing special; HTML and PDF renderers check ``is_pair`` and lay the
+    parts out as one row (English left, Dhivehi right) or stacked. ``primary`` and ``dv`` keep
+    the markup as typed, so those renderers can show bold and italic runs
+    (``parse_inline``)."""
 
     primary: str
     dv: str

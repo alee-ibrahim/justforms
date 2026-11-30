@@ -15,7 +15,7 @@ from typing import Any
 from app.importers.dom import Node, clean_space, parse_html
 from app.importers.jotform.logo import find_logo_url
 from app.importers.jotform.model import JfCondition, JfOption, JfQuestion, JfSource
-from app.importers.jotform.text import single_heading, to_markdown
+from app.importers.jotform.text import inline_text, single_heading, to_markdown
 
 QID = re.compile(r"^(?:id|cid)_(\d+)$")
 NAME = re.compile(r"^q(\d+)_([^\[\]]*)")
@@ -101,7 +101,7 @@ def _label(li: Node, qid: str) -> tuple[str, str]:
     def skip(n: Node) -> bool:
         return bool(n.classes & {"form-required", "form-description", "jf-required-asterisk"})
 
-    label = label_node.text(skip=skip) if label_node else ""
+    label = inline_text(label_node, skip=skip) if label_node else ""
     desc_node = li.find(
         lambda n: n.has_class("form-description-content") or n.id == f"description_{qid}"
     ) or li.find(lambda n: n.has_class("form-description"))
@@ -173,7 +173,7 @@ def _choices(li: Node, kind: str) -> list[JfOption]:
             )
 
         label_node = li.find(labels_it)
-        text = label_node.text() if label_node else ""
+        text = inline_text(label_node) if label_node else ""
         if not text:
             text = clean_space(inp.get("value"))
         if is_other and not text:
@@ -218,12 +218,12 @@ def _read_question(
     if type_ == "control_head":
         header = li.find(lambda n: n.has_class("form-header"))
         sub = li.find(lambda n: n.has_class("form-subHeader"))
-        q.text = header.text() if header else ""
+        q.text = inline_text(header) if header else ""
         q.subtext = sub.text() if sub else ""
         props["level"] = header.tag if header else "h2"
     elif type_ == "control_collapse":
         mid = li.find(lambda n: n.has_class("form-collapse-mid"))
-        q.text = mid.text() if mid else li.text()
+        q.text = inline_text(mid) if mid else li.text()
     elif type_ == "control_text":
         block = li.find(lambda n: n.has_class("form-html")) or li
         q.text = to_markdown(block)

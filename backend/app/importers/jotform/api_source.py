@@ -17,7 +17,7 @@ import httpx
 from app.importers.dom import clean_space, parse_html
 from app.importers.jotform.logo import api_logo_url
 from app.importers.jotform.model import JfCondition, JfOption, JfQuestion, JfSource
-from app.importers.jotform.text import single_heading, to_markdown
+from app.importers.jotform.text import inline_html_text, single_heading, to_markdown
 
 Region = Literal["us", "eu", "hipaa"]
 HOSTS: dict[str, str] = {
@@ -184,7 +184,7 @@ def question_from_api(data: dict[str, Any]) -> JfQuestion:
     q = JfQuestion(
         qid=qid,
         type=type_,
-        label=_text(data.get("text")),
+        label=inline_html_text(str(data.get("text") or "")),
         name=str(data.get("name", "")),
         required=_yes(data.get("required")),
         description=_text(data.get("description")),
@@ -200,13 +200,13 @@ def question_from_api(data: dict[str, Any]) -> JfQuestion:
         props["max_length"] = int(max_len)
 
     if type_ == "control_head":
-        q.text = _text(data.get("text"))
+        q.text = inline_html_text(str(data.get("text") or ""))
         q.subtext = _text(data.get("subHeader"))
         props["level"] = {"large": "h1", "default": "h2", "small": "h3"}.get(
             str(data.get("headerType", "default")).lower(), "h2"
         )
     elif type_ == "control_collapse":
-        q.text = _text(data.get("text"))
+        q.text = inline_html_text(str(data.get("text") or ""))
     elif type_ == "control_text":
         root = parse_html(str(data.get("text") or ""))
         q.text = to_markdown(root)
@@ -254,7 +254,11 @@ def question_from_api(data: dict[str, Any]) -> JfQuestion:
     elif type_ in ("control_dropdown", "control_radio", "control_checkbox"):
         q.options = [JfOption(label=o) for o in _options(data.get("options"))]
         if _yes(data.get("allowOther")):
-            q.options.append(JfOption(label=_text(data.get("otherText")) or "Other", other=True))
+            q.options.append(
+                JfOption(
+                    label=inline_html_text(str(data.get("otherText") or "")) or "Other", other=True
+                )
+            )
         props["multiple"] = _yes(data.get("multipleSelections"))
         for key, name in (("min", "minSelection"), ("max", "maxSelection")):
             value = _num(data.get(name))

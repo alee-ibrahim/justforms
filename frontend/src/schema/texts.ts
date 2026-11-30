@@ -7,16 +7,18 @@
  * Twin of backend/app/schemas/bilingual.py. Kept small: the public form imports it; the
  * studio-only helpers (splitPair, withDv, plainField) live in text-parts.ts.
  */
+import { stripInline } from './markup'
+
 export const SEPARATOR = ' / '
 
 /**
  * Both parts as one plain string ("Full name / ފުރިހަމަ ނަން") for slots that can't hold two
  * blocks (studio lists, a native `<option>`, an accessible name). Either part alone when the
- * other is empty.
+ * other is empty. Plain text: inline markup (`**bold**`, `*italic*`) is dropped.
  */
 export function joinText(text: string | null | undefined, dv: string | null | undefined, sep = SEPARATOR): string {
-  const a = typeof text === 'string' ? text.trim() : ''
-  const b = typeof dv === 'string' ? dv.trim() : ''
+  const a = stripInline(typeof text === 'string' ? text.trim() : '')
+  const b = stripInline(typeof dv === 'string' ? dv.trim() : '')
   return a && b ? `${a}${sep}${b}` : a || b
 }
 

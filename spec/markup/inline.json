@@ -1,0 +1,50 @@
+{
+  "description": "Inline markup in one-line form texts (labels, titles, option labels, headings): **bold** and *italic*. A marker pair must hug non-space, non-star text on both sides; anything else is literal. No nesting, links or escapes. `runs` is the parsed text (b = bold, i = italic, omitted when false); `plain` is the text with the markup removed (exports, plain-text emails, accessible names). Run by pytest (app/text/markup.py) and vitest (src/schema/markup.ts).",
+  "cases": [
+    { "name": "plain text", "in": "Full name", "runs": [{ "text": "Full name" }], "plain": "Full name" },
+    { "name": "empty", "in": "", "runs": [], "plain": "" },
+    {
+      "name": "bold word",
+      "in": "Your **full** name",
+      "runs": [{ "text": "Your " }, { "text": "full", "b": true }, { "text": " name" }],
+      "plain": "Your full name"
+    },
+    {
+      "name": "italic word",
+      "in": "Name *as on your ID*",
+      "runs": [{ "text": "Name " }, { "text": "as on your ID", "i": true }],
+      "plain": "Name as on your ID"
+    },
+    {
+      "name": "bold and italic",
+      "in": "**Important:** read *carefully*",
+      "runs": [{ "text": "Important:", "b": true }, { "text": " read " }, { "text": "carefully", "i": true }],
+      "plain": "Important: read carefully"
+    },
+    { "name": "whole text bold", "in": "**Declaration**", "runs": [{ "text": "Declaration", "b": true }], "plain": "Declaration" },
+    {
+      "name": "thaana bold",
+      "in": "**ފުރިހަމަ** ނަން",
+      "runs": [{ "text": "ފުރިހަމަ", "b": true }, { "text": " ނަން" }],
+      "plain": "ފުރިހަމަ ނަން"
+    },
+    { "name": "typed required star stays literal", "in": "Full name *", "runs": [{ "text": "Full name *" }], "plain": "Full name *" },
+    { "name": "multiplication stays literal", "in": "2 * 3 * 4", "runs": [{ "text": "2 * 3 * 4" }], "plain": "2 * 3 * 4" },
+    { "name": "unclosed bold stays literal", "in": "**Note: read", "runs": [{ "text": "**Note: read" }], "plain": "**Note: read" },
+    { "name": "spaces inside markers stay literal", "in": "** not bold **", "runs": [{ "text": "** not bold **" }], "plain": "** not bold **" },
+    { "name": "empty markers stay literal", "in": "a **** b", "runs": [{ "text": "a **** b" }], "plain": "a **** b" },
+    { "name": "underscores are literal", "in": "file_name_here", "runs": [{ "text": "file_name_here" }], "plain": "file_name_here" },
+    {
+      "name": "single character",
+      "in": "Grade *A* or **B**",
+      "runs": [{ "text": "Grade " }, { "text": "A", "i": true }, { "text": " or " }, { "text": "B", "b": true }],
+      "plain": "Grade A or B"
+    },
+    {
+      "name": "bold label ending in markup is not a typed star",
+      "in": "**Full name**",
+      "runs": [{ "text": "Full name", "b": true }],
+      "plain": "Full name"
+    }
+  ]
+}

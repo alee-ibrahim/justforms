@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Callable
 
 from app.importers.dom import HIDDEN_TEXT, Node, clean_space, parse_html
 
@@ -79,6 +80,52 @@ def to_markdown(node: Node) -> str:
 
 def html_to_markdown(html: str) -> str:
     return to_markdown(parse_html(html))
+
+
+_BOLD_STYLE = re.compile(r"font-weight\s*:\s*(?:bold(?:er)?|[6-9]00)\b", re.I)
+_ITALIC_STYLE = re.compile(r"font-style\s*:\s*(?:italic|oblique)\b", re.I)
+
+
+def _mark_of(node: Node) -> str:
+    """The inline marker for a bold ("**") or italic ("*") element, else ""."""
+    style = node.get("style")
+    if node.tag in ("b", "strong") or _BOLD_STYLE.search(style):
+        return "**"
+    if node.tag in ("i", "em") or _ITALIC_STYLE.search(style):
+        return "*"
+    return ""
+
+
+def _marked(node: Node | str, skip: Callable[[Node], bool] | None, inside: bool) -> str:
+    if isinstance(node, str):
+        return node
+    if node.tag in HIDDEN_TEXT or (skip is not None and skip(node)):
+        return ""
+    if node.tag == "br":
+        return " "
+    mark = "" if inside else _mark_of(node)
+    inner = "".join(_marked(c, skip, inside or bool(mark)) for c in node.children)
+    core = clean_space(inner)
+    # The one-line markup has no nesting: a mark inside another, or around text that has a
+    # star of its own, stays plain text.
+    if not mark or not core or "*" in core:
+        return inner
+    lead = " " if inner[:1].isspace() else ""
+    trail = " " if inner[-1:].isspace() else ""
+    return f"{lead}{mark}{core}{mark}{trail}"
+
+
+def inline_text(node: Node, *, skip: Callable[[Node], bool] | None = None) -> str:
+    """A one-line text (question label, option, heading) with its bold and italic
+    (``<b>``/``<strong>``/``<i>``/``<em>`` or a bold/italic ``style``) kept as the inline
+    markup of one-line form texts (``**bold**``, ``*italic*``; app/text/markup.py). Anything
+    else is dropped, like ``Node.text``. ``skip`` drops matching subtrees."""
+    return clean_space(_marked(node, skip, False))
+
+
+def inline_html_text(html: str) -> str:
+    """``inline_text`` of an HTML fragment (Jotform API texts)."""
+    return inline_text(parse_html(html))
 
 
 def single_heading(node: Node) -> str | None:

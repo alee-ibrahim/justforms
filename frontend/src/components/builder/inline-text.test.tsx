@@ -75,13 +75,14 @@ function ctx(form: Form): RendererContextValue {
   }
 }
 
-function Label() {
+function Label({ rich }: { rich?: boolean }) {
   const form = store.get().schema
   const el = form.pages[0].elements![0]
   if (el.kind !== 'field') return null
   return (
     <InlineText
       editKey={textKey.element('full_name', 'label')}
+      rich={rich}
       value={el.label}
       name="question label"
       empty="Untitled question"
@@ -113,13 +114,13 @@ function mount(node: () => React.ReactNode, form = makeForm()) {
   act(render)
 }
 
-const input = () => host.querySelector<HTMLTextAreaElement>('textarea')!
+/** The (first) part being edited: the text itself, editable in place. */
+const input = () => host.querySelector<HTMLElement>('[data-rich-editor]')!
 const idle = (key: string) => host.querySelector<HTMLElement>(`[data-inline-text="${key}"]`)!
 
-function type(el: HTMLTextAreaElement, value: string) {
+function type(el: HTMLElement, value: string) {
   act(() => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
-    setter.call(el, value)
+    el.textContent = value
     el.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
@@ -146,8 +147,9 @@ describe('InlineText', () => {
     expect(text.getAttribute('role')).toBe('button')
     expect(text.getAttribute('aria-label')).toBe('Edit question label: Full name')
     act(() => text.click())
-    expect(input().value).toBe('Full name')
+    expect(input().textContent).toBe('Full name')
     expect(input().getAttribute('aria-label')).toBe('Edit question label')
+    expect(input().getAttribute('contenteditable')).toBe('true')
     expect(document.activeElement).toBe(input())
   })
 
@@ -172,7 +174,7 @@ describe('InlineText', () => {
     key(input(), 'Escape')
     expect(label()).toBe('Full name')
     expect(store.get().undoStack).toHaveLength(0)
-    expect(host.querySelector('textarea')).toBeNull()
+    expect(host.querySelector('[data-rich-editor]')).toBeNull()
   })
 
   it('commits on blur and ignores an unchanged commit', () => {
@@ -189,7 +191,28 @@ describe('InlineText', () => {
   it('starts editing with Enter on the focused text', () => {
     mount(() => <Label />)
     key(idle(textKey.element('full_name', 'label')), 'Enter')
-    expect(input().value).toBe('Full name')
+    expect(input().textContent).toBe('Full name')
+  })
+
+  it('shows bold and italic as they publish, and Ctrl+B bolds the selection', () => {
+    mount(() => <Label rich />, makeForm('Your *full* name'))
+    expect(idle(textKey.element('full_name', 'label')).querySelector('em')?.textContent).toBe('full')
+    act(() => idle(textKey.element('full_name', 'label')).click())
+    expect(input().querySelector('em')?.textContent).toBe('full')
+    act(() => document.getSelection()!.selectAllChildren(input()))
+    key(input(), 'b', { ctrlKey: true })
+    expect(input().querySelector('strong')?.textContent).toBe('Your full name')
+    key(input(), 'Enter')
+    expect(label()).toBe('**Your full name**')
+  })
+
+  it('keeps markup out of plain texts', () => {
+    mount(() => <Label />)
+    act(() => idle(textKey.element('full_name', 'label')).click())
+    key(input(), 'b', { ctrlKey: true })
+    expect(input().querySelector('strong')).toBeNull()
+    key(input(), 'Enter')
+    expect(label()).toBe('Full name')
   })
 
   it('edits a Dhivehi label right to left, with no keyboard toggle', () => {

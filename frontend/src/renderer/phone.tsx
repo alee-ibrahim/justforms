@@ -52,7 +52,7 @@ export default function PhoneControl({ field, path, invalid, required, described
   const [dialCode, setDial] = useState(dial)
   const emit = (d: string, digits: string) => set(digits ? `${d}${digits}` : undefined)
   return (
-    <InputGroup className="h-12 sm:h-11" dir="ltr">
+    <InputGroup className="df-h" dir="ltr">
       <InputGroupAddon className="ps-1">
         <NativeSelect
           aria-label={MSG.countryCode}

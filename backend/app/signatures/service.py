@@ -106,8 +106,8 @@ async def store(
             received_at=received_at,
             ip=ip,
             user_agent=user_agent,
-            # Both parts, as the signer saw them ("English / Dhivehi").
-            attestation_text=text_of(p.field, "attestation"),
+            # Both parts, as the signer saw them ("English / Dhivehi"), Markdown kept as typed.
+            attestation_text=text_of(p.field, "attestation", raw=True),
         )
         db.add(row)
         rows.append(row)

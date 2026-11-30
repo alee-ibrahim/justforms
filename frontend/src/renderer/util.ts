@@ -1,7 +1,7 @@
 /** Pure helpers shared by the renderer components. */
 import type { CSSProperties } from 'react'
 
-import type { Element, FieldElement } from '@/schema'
+import type { Element, FieldElement, Form } from '@/schema'
 import { resolveAlign, textDirection, textLang, type TextAlign, type TextDirection } from '@/schema/direction'
 
 export function formatSize(bytes: number): string {
@@ -12,6 +12,18 @@ export function formatSize(bytes: number): string {
 
 export function widthClass(el: Element): string {
   return el.kind === 'field' && el.width === 'half' ? '@min-[32rem]:col-span-1' : '@min-[32rem]:col-span-2'
+}
+
+export type TextSize = 'sm' | 'md' | 'lg' | 'xl'
+
+/**
+ * The size of an element's main text (label, title, heading or paragraph text): its own
+ * `textSize`, else the form default (`settings.textSize`), as `data-df-size` on the text. The
+ * `df-text-*` classes scale by it (index.css: sm x0.875, lg x1.25, xl x1.5; DESIGN.md §16.6).
+ */
+export function sizeOf(el: { textSize?: TextSize | null }, form: Pick<Form, 'settings'>): { 'data-df-size'?: TextSize } {
+  const size = el.textSize ?? form.settings.textSize
+  return size && size !== 'md' ? { 'data-df-size': size } : {}
 }
 
 /** Types whose control is a group of options (labelled by a legend, not a <label for>). */

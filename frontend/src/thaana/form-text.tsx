@@ -7,6 +7,7 @@
 import { Fragment, type ReactNode } from 'react'
 
 import { isMultiline, paragraphStyle, textDirection, textLang, textLines, type TextAlign, type TextDirection } from '@/schema/direction'
+import { parseInline } from '@/schema/markup'
 
 import { displayText } from './display'
 import { isMixed, isolateRuns } from './runs'
@@ -44,8 +45,13 @@ export function FormText({
     return <Bilingual parts={parts} inline={split === 'inline'} stacked={!split} end={end} />
   }
   const one = text.trim() ? text : second
-  const shown = displayText(one)
-  const body = isMixed(one) ? <Isolated text={shown} dir={dir ?? textDirection(one)} /> : shown
+  const base = dir ?? textDirection(one)
+  const show = (t: string) => (isMixed(t) ? <Isolated text={displayText(t)} dir={base} /> : displayText(t))
+  // Inline markup (`**bold**`, `*italic*`): runs only when the text has some.
+  const runs = parseInline(one)
+  const body = runs.some((r) => r.b || r.i)
+    ? runs.map((r, i) => (r.b ? <strong key={i}>{show(r.text)}</strong> : r.i ? <em key={i}>{show(r.text)}</em> : <Fragment key={i}>{show(r.text)}</Fragment>))
+    : show(one)
   return end === undefined ? body : <>{body}{end}</>
 }
 
