@@ -82,7 +82,7 @@ export function QuestionView({
   // The question is one block in its label's direction (Thaana right to left, English left to
   // right), aligned by its own `align` or the form default.
   const place = placement(leadText(field.label, field.labelDv), field.align, ctx.form.settings.align, ctx.dir)
-  const labelClass = cn('df-label df-text-lg leading-snug', invalid && 'text-destructive')
+  const labelClass = cn('df-label df-question df-text-lg leading-snug', invalid && 'text-destructive')
   const labelSize = sizeOf(field, ctx.form)
   // Half-width pairs: the control sits at the bottom of the cell so a neighbour's help text or
   // badge doesn't push one input below the other.

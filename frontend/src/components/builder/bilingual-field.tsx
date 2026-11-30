@@ -18,6 +18,7 @@ import { PER_LINE } from '@/schema/direction'
 
 import { blockEnter, oneLine, settle } from './bilingual-typing'
 import { contentTyping } from './content-typing'
+import { RichBox } from './rich-box'
 import { useBuilder } from './store'
 
 export function BilingualField({
@@ -30,6 +31,7 @@ export function BilingualField({
   description,
   error,
   placeholder,
+  rich,
 }: {
   id: string
   label: string
@@ -40,6 +42,8 @@ export function BilingualField({
   description?: ReactNode
   error?: string | null
   placeholder?: string
+  /** Takes inline markup: edited formatted (bold, italic) with the toolbar (`RichBox`). */
+  rich?: boolean
 }) {
   const publishTried = useBuilder((s) => s.publishTried)
   // Missing text is flagged quietly on the canvas at once; the red error waits until the field
@@ -67,6 +71,31 @@ export function BilingualField({
       }}
     >
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      {rich ? (
+        <div className="flex flex-col gap-1.5">
+          <RichBox
+            id={id}
+            value={value}
+            hint="ltr"
+            multiline={multiline}
+            label={`${label}, English`}
+            placeholder={placeholder}
+            invalid={!!shown}
+            end={tag('EN')}
+            onChange={(text) => onChange(clean(text), dv)}
+          />
+          <RichBox
+            id={`${id}-dv`}
+            value={dv}
+            hint="rtl"
+            dv
+            multiline={multiline}
+            label={`${label}, Dhivehi`}
+            end={tag('DV')}
+            onChange={(text) => onChange(value, clean(text))}
+          />
+        </div>
+      ) : (
       <div className="flex flex-col gap-1.5">
         <InputGroup>
           <InputGroupTextarea
@@ -98,6 +127,7 @@ export function BilingualField({
           {tag('DV')}
         </InputGroup>
       </div>
+      )}
       {description && <FieldDescription>{description}</FieldDescription>}
       {shown && <FieldError>{shown}</FieldError>}
     </Field>

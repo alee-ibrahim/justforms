@@ -52,12 +52,13 @@ import { textDirection } from '@/schema/direction'
 
 import { AlignField } from './align-field'
 import { FormAlign } from './form-align'
+import { RichBox } from './rich-box'
 import { TextSizeField } from './text-size-field'
 
 import { duplicate, requestConvert, requestDelete, wrap } from './actions'
 import { convertKind, convertTargets, type ConvertTarget, TARGET_LABELS } from './convert'
 import { BilingualField } from './bilingual-field'
-import { blockEnter, oneLine, settle } from './bilingual-typing'
+import { oneLine, settle } from './bilingual-typing'
 import { ContentTextarea } from './content-input'
 import { blockInfo } from './block-types'
 import { GroupContent } from './inspector-group'
@@ -264,32 +265,28 @@ function OptionRow({
         <TooltipContent>{`Reorder option ${index + 1}`}</TooltipContent>
       </Tooltip>
       <div
-        className="grid min-w-0 flex-1 grid-cols-2 gap-1"
+        className="flex min-w-0 flex-1 flex-col gap-1"
         onBlur={(e) => {
           if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
           const parts = settle(option.label, option.labelDv ?? '')
           if (parts) onChange(parts.text, parts.dv)
         }}
       >
-        <ContentTextarea
-          rows={1}
-          aria-label={`Option ${index + 1}, English`}
-          dir="ltr"
+        {/* English over Dhivehi, each the full width, formatted as it publishes. */}
+        <RichBox
           value={option.label}
+          hint="ltr"
+          label={`Option ${index + 1}, English`}
           placeholder={`Option ${index + 1}`}
-          className="min-h-0 resize-none py-1"
-          onKeyDown={blockEnter}
-          onChange={(e) => onChange(oneLine(e.target.value), option.labelDv ?? '')}
+          onChange={(text) => onChange(oneLine(text), option.labelDv ?? '')}
         />
-        <ContentTextarea
-          rows={1}
-          aria-label={`Option ${index + 1}, Dhivehi`}
-          dir="rtl"
+        <RichBox
           value={option.labelDv ?? ''}
+          hint="rtl"
+          dv
+          label={`Option ${index + 1}, Dhivehi`}
           placeholder="Dhivehi"
-          className="min-h-0 resize-none py-1 placeholder:font-sans"
-          onKeyDown={blockEnter}
-          onChange={(e) => onChange(option.label, oneLine(e.target.value))}
+          onChange={(text) => onChange(option.label, oneLine(text))}
         />
       </div>
       <Tooltip>
@@ -397,6 +394,7 @@ function OtherSettings({ field, set }: { field: Extract<FieldElement, { options:
       <BilingualField
         id="other-label"
         label="'Other' label"
+        rich
         value={field.otherLabel ?? ''}
         dv={field.otherLabelDv ?? ''}
         placeholder={MSG.other}
@@ -405,6 +403,7 @@ function OtherSettings({ field, set }: { field: Extract<FieldElement, { options:
       <BilingualField
         id="other-help"
         label="'Other' help text"
+        rich
         multiline
         value={field.otherHelp ?? ''}
         dv={field.otherHelpDv ?? ''}
@@ -823,6 +822,7 @@ function FieldPanel({ field, form }: { field: FieldElement; form: Form }) {
             <BilingualField
               id="el-label"
               label="Label"
+              rich
               value={field.label}
               dv={field.labelDv ?? ''}
               error={field.label.trim() || field.labelDv?.trim() ? null : 'Add a label so people know what to answer'}
@@ -831,6 +831,7 @@ function FieldPanel({ field, form }: { field: FieldElement; form: Form }) {
             <BilingualField
               id="el-help"
               label="Help text"
+              rich
               multiline
               value={field.description ?? ''}
               dv={field.descriptionDv ?? ''}
@@ -975,6 +976,7 @@ function ContainerPanel({ el, form }: { el: Extract<Element, { kind: 'section' |
                 <BilingualField
                   id="sec-title"
                   label="Title"
+                  rich
                   value={el.title ?? ''}
                   dv={el.titleDv ?? ''}
                   onChange={(title, titleDv) => edit((x) => withDv({ ...x, title }, 'title', titleDv) as Element)}
@@ -982,6 +984,7 @@ function ContainerPanel({ el, form }: { el: Extract<Element, { kind: 'section' |
                 <BilingualField
                   id="sec-desc"
                   label="Description"
+                  rich
                   multiline
                   value={el.description ?? ''}
                   dv={el.descriptionDv ?? ''}
@@ -994,6 +997,7 @@ function ContainerPanel({ el, form }: { el: Extract<Element, { kind: 'section' |
                 <BilingualField
                   id="rep-label"
                   label="Label"
+                  rich
                   value={el.label}
                   dv={el.labelDv ?? ''}
                   error={el.label.trim() || el.labelDv?.trim() ? null : 'Add a label so people know what to answer'}
@@ -1002,6 +1006,7 @@ function ContainerPanel({ el, form }: { el: Extract<Element, { kind: 'section' |
                 <BilingualField
                   id="rep-desc"
                   label="Description"
+                  rich
                   multiline
                   value={el.description ?? ''}
                   dv={el.descriptionDv ?? ''}
@@ -1029,6 +1034,7 @@ function ContainerPanel({ el, form }: { el: Extract<Element, { kind: 'section' |
                 <BilingualField
                   id="content-text"
                   label={el.contentType === 'heading' ? 'Heading' : 'Text'}
+                  rich
                   multiline={el.contentType === 'paragraph'}
                   value={el.text ?? ''}
                   dv={el.textDv ?? ''}
@@ -1101,6 +1107,7 @@ function PagePanel({ pageIndex, form }: { pageIndex: number; form: Form }) {
             <BilingualField
               id="page-title"
               label="Title"
+              rich
               value={page.title ?? ''}
               dv={page.titleDv ?? ''}
               placeholder={`Page ${pageIndex + 1}`}
@@ -1109,6 +1116,7 @@ function PagePanel({ pageIndex, form }: { pageIndex: number; form: Form }) {
             <BilingualField
               id="page-desc"
               label="Description"
+              rich
               multiline
               value={page.description ?? ''}
               dv={page.descriptionDv ?? ''}
@@ -1163,6 +1171,7 @@ function FormPanel({ form }: { form: Form }) {
       <BilingualField
         id="form-title"
         label="Title"
+        rich
         value={form.settings.title}
         dv={form.settings.titleDv ?? ''}
         error={form.settings.title.trim() || form.settings.titleDv?.trim() ? null : 'Give the form a title'}
@@ -1171,6 +1180,7 @@ function FormPanel({ form }: { form: Form }) {
       <BilingualField
         id="form-desc"
         label="Description"
+        rich
         multiline
         value={form.settings.description ?? ''}
         dv={form.settings.descriptionDv ?? ''}

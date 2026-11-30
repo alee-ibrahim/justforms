@@ -372,6 +372,12 @@
   .df-label :lang(dv) {
     font-weight: 400;
   }
+  /* Question labels read at normal weight (larger and darker than help text), so a
+     `**bold**` word in them stands out; section and repeater titles and headings keep 600. */
+  .df-question,
+  .df-question :lang(en) {
+    font-weight: 400;
+  }
   /* Bold runs (`**bold**`, docs/DESIGN.md 16.6) stand out from a semibold label; Thaana bold is
      the face's own 700 (MV Faseyha, Noto Sans Thaana), never synthetic (font-synthesis: none
      keeps a single-weight face such as Faruma regular). */
@@ -446,9 +452,11 @@
 .df-editor:not(:focus) {
   outline: 1px dashed var(--input);
 }
-.df-editor:empty::before {
+.df-editor:empty::before,
+.df-box:empty::before {
   content: attr(data-placeholder);
 }
+.df-box:empty::before,
 .df-editor:empty::before,
 .df-ghost {
   color: var(--muted-foreground);
@@ -461,6 +469,7 @@
 }
 /* English prompts inside a Thaana part read at the Latin size. */
 .df-editor:lang(dv):empty::before,
+.df-box:lang(dv):empty::before,
 :lang(dv) > .df-ghost {
   font-size: calc(1em / 1.3);
 }
