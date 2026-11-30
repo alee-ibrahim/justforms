@@ -48,9 +48,10 @@ import { selectionText } from '@/renderer/selection-text'
 import type { Element, FieldElement, Form, Option } from '@/schema'
 import { withDv } from '@/schema/text-parts'
 import { joinText, leadText } from '@/schema/texts'
-import { textDirection, type TextAlign } from '@/schema/direction'
+import { textDirection } from '@/schema/direction'
 
 import { AlignField } from './align-field'
+import { FormAlign } from './form-align'
 
 import { duplicate, requestConvert, requestDelete, wrap } from './actions'
 import { convertKind, convertTargets, type ConvertTarget, TARGET_LABELS } from './convert'
@@ -1165,12 +1166,7 @@ function FormPanel({ form }: { form: Form }) {
         inherited={form.settings.align ?? 'auto'}
         onChange={(titleAlign) => setSettings({ titleAlign })}
       />
-      <AlignField
-        id="form-align"
-        label="Text alignment"
-        value={form.settings.align ?? 'auto'}
-        onChange={(align: TextAlign | undefined) => setSettings({ align: align === 'auto' ? undefined : align })}
-      />
+      <FormAlign form={form} />
       <BilingualField
         id="form-next"
         label="Next button text"
