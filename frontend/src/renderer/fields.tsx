@@ -37,7 +37,7 @@ const OtherChoice = lazy(() => import('./other-choice'))
 const OtherExtras = lazy(() => import('./other-choice').then((m) => ({ default: m.OtherExtras })))
 
 /** Comfortable public sizing, applied at the call site (components/ui stays untouched). */
-export const CONTROL = 'df-control h-[var(--df-control-h)] text-base md:text-base'
+export const CONTROL = 'df-control df-h text-base md:text-base'
 const SELECT = '[&_select]:h-[var(--df-control-h)] [&_select]:text-base w-full'
 
 export interface ControlProps {
@@ -449,7 +449,7 @@ export function FieldControl(props: ControlProps) {
       return <SingleChoiceControl {...props} field={field} />
     case 'multi_choice':
       return (
-        <Suspense fallback={<div className="h-[var(--df-control-h)]" />}>
+        <Suspense fallback={<div className="df-h" />}>
           <MultiChoiceControl {...props} field={field} />
         </Suspense>
       )
@@ -457,7 +457,7 @@ export function FieldControl(props: ControlProps) {
       return <YesNoControl {...props} />
     case 'rating':
       return (
-        <Suspense fallback={<div className="h-[var(--df-control-h)]" />}>
+        <Suspense fallback={<div className="df-h" />}>
           <RatingControl {...props} />
         </Suspense>
       )

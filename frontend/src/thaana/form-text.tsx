@@ -7,9 +7,9 @@
 import { Fragment, type ReactNode } from 'react'
 
 import { isMultiline, paragraphStyle, textDirection, textLang, textLines, type TextAlign, type TextDirection } from '@/schema/direction'
-import { type InlineRun, parseInline } from '@/schema/markup'
+import { parseInline } from '@/schema/markup'
 
-import { displayText, isolateNumbers } from './display'
+import { displayText } from './display'
 import { isMixed, isolateRuns } from './runs'
 
 /**
@@ -46,23 +46,13 @@ export function FormText({
   }
   const one = text.trim() ? text : second
   const base = dir ?? textDirection(one)
+  const show = (t: string) => (isMixed(t) ? <Isolated text={displayText(t)} dir={base} /> : displayText(t))
+  // Inline markup (`**bold**`, `*italic*`): runs only when the text has some.
   const runs = parseInline(one)
-  const body = runs.some((r) => r.b || r.i) ? <Marked runs={runs} dir={base} /> : <Plain text={one} dir={base} />
+  const body = runs.some((r) => r.b || r.i)
+    ? runs.map((r, i) => (r.b ? <strong key={i}>{show(r.text)}</strong> : r.i ? <em key={i}>{show(r.text)}</em> : <Fragment key={i}>{show(r.text)}</Fragment>))
+    : show(one)
   return end === undefined ? body : <>{body}{end}</>
-}
-
-/** One run of form text: numbers isolated in right-to-left text, other-script runs marked. */
-function Plain({ text, dir }: { text: string; dir: TextDirection }): ReactNode {
-  const shown = dir === 'rtl' ? isolateNumbers(text) : displayText(text)
-  return isMixed(text) ? <Isolated text={shown} dir={dir} /> : shown
-}
-
-/** A one-line text with inline markup (`**bold**`, `*italic*`, `parseInline`). */
-function Marked({ runs, dir }: { runs: InlineRun[]; dir: TextDirection }): ReactNode {
-  return runs.map((run, i) => {
-    const body = <Plain text={run.text} dir={dir} />
-    return run.b ? <strong key={i}>{body}</strong> : run.i ? <em key={i}>{body}</em> : <Fragment key={i}>{body}</Fragment>
-  })
 }
 
 /** The two parts of a form text: the primary (usually English) one and the Dhivehi one. */

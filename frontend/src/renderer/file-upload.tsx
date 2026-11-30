@@ -239,7 +239,7 @@ export default function FileUpload({ field, path, invalid, describedBy }: Contro
             <Button
               type="button"
               variant="outline"
-              className="h-[var(--df-control-h)] text-base max-sm:w-full"
+              className="df-h text-base max-sm:w-full"
               data-invalid={invalid || undefined}
               aria-describedby={describedBy}
               id={`q-${key.replace(/\./g, '-')}`}

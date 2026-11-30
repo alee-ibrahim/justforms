@@ -10,7 +10,6 @@ import { BrandFooter } from '@/components/brand/brand-parts'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { DirectionProvider } from '@/components/ui/direction'
-import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
 import { buildIndex } from '@/logic/form-index'
 import { evaluate, type Evaluation } from '@/logic/engine'
@@ -605,12 +604,16 @@ export function FormRenderer({
               <Msg t={msgs.stepOf} params={{ n, total }} />
             </p>
             {theme.progressStyle === 'bar' && (
-              <Progress
-                value={(n / total) * 100}
-                aria-label={fmt(msgs.stepOf, { n, total })}
-                lang="en"
-                className="h-1.5 bg-secondary rtl:-scale-x-100"
-              />
+              // The bar is a lazy chunk (only multi-page forms show it); its empty track holds
+              // the place for the moment it loads.
+              <Suspense fallback={<div className="h-1.5 rounded-full bg-secondary" />}>
+                <LazyProgress
+                  value={(n / total) * 100}
+                  aria-label={fmt(msgs.stepOf, { n, total })}
+                  lang="en"
+                  className="h-1.5 bg-secondary rtl:-scale-x-100"
+                />
+              </Suspense>
             )}
           </div>
         )}
@@ -717,7 +720,7 @@ export function FormRenderer({
           )}
         >
           {pageIndexInPath > 0 && (
-            <Button type="button" variant="outline" className="h-[var(--df-control-h)] px-4 text-base" onClick={back}>
+            <Button type="button" variant="outline" className="df-h px-4 text-base" onClick={back}>
               <ChevronLeftIcon className="rtl:rotate-180" />
               {joinText(form.settings.backLabel, form.settings.backLabelDv) ? (
                 <ButtonText text={form.settings.backLabel} dv={form.settings.backLabelDv} />
@@ -728,7 +731,7 @@ export function FormRenderer({
           )}
           <Button
             type="button"
-            className={cn('ms-auto h-[var(--df-control-h)] px-5 text-base', theme.buttonFullWidth && 'max-md:flex-1')}
+            className={cn('ms-auto df-h px-5 text-base', theme.buttonFullWidth && 'max-md:flex-1')}
             onClick={next}
             disabled={pageUploading || phase === 'submitting'}
             aria-describedby={pageUploading ? 'upload-wait' : undefined}
@@ -926,6 +929,8 @@ export function FormHeader({
     </header>
   )
 }
+
+const LazyProgress = lazy(() => import('@/components/ui/progress').then((m) => ({ default: m.Progress })))
 
 /** Outcome screens are a lazy chunk: every respondent sees one at most once, at the end. */
 const LazySuccess = lazy(() => import('./outcome').then((m) => ({ default: m.SuccessScreen })))

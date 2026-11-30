@@ -428,9 +428,13 @@
 [data-df-theme] [data-slot='field-label'] > [data-slot='field'][data-orientation='horizontal'] > div > :is([role='radio'], [role='checkbox']) {
   margin-top: 0;
 }
-/* Answer boxes: one height for inputs, selects and pickers. */
+/* Answer boxes and form buttons: one height for inputs, selects, pickers and buttons (a class
+   here rather than an arbitrary utility at each call site: CSS is not in the JS budget). */
 [data-df-theme] .df-control {
   min-height: var(--df-control-h);
+}
+.df-h {
+  height: var(--df-control-h, 2.75rem);
 }
 @media (pointer: fine) {
   [data-df-theme] {
