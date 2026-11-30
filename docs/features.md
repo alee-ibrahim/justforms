@@ -37,7 +37,10 @@ made before this split, imports and the AI assistant's suggestions that mix both
 one text ("Yes ޔާހެއް") are moved into the two boxes automatically when the text is clearly one
 English and one Dhivehi part. Alignment is yours to set: Auto (English left, Dhivehi right),
 Left, Center or Right (the two parts stacked, English first), for the whole form and for each
-question, heading or page. The builder, the public form, the submissions view, emails, the
+question, heading or page. The form settings show how many questions, text blocks, sections and
+pages use their own alignment, and **Apply to all questions** sets one alignment for the whole
+form at once: it becomes the form default and every per-item override is cleared (after a
+confirmation that says how many; one undo step). The title alignment stays its own setting. The builder, the public form, the submissions view, emails, the
 signed PDF and Excel exports (`English / Dhivehi` headers) all follow it.
 Everything around the form (the studio, the public form's buttons and messages, emails, the
 verify page and the PDF's labels) is English.
