@@ -291,7 +291,8 @@ function SingleChoiceControl({
   const { ctx, value, set, blur } = useAnswer(path)
   const values = field.options.map((o) => o.value)
   const current = typeof value === 'string' ? value : undefined
-  const isOther = current !== undefined && !values.includes(current)
+  // Free text only with an "Other" choice; otherwise a stray value is a removed option.
+  const isOther = !!field.allowOther && current !== undefined && !values.includes(current)
   const [otherOpen, setOtherOpen] = useState(isOther)
   const base = controlId(path)
 

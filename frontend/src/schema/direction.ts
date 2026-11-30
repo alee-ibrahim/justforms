@@ -22,8 +22,11 @@ const THAANA = /[\u0780-\u07BF]/
 const RTL_LETTER = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]|[\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}]/u
 const LETTER = /\p{L}/u
 
+/** Only strings are text: anything else (a stray saved answer) reads as empty. */
+const str = (text: unknown): string => (typeof text === 'string' ? text : '')
+
 export function hasThaana(text: string | null | undefined): boolean {
-  return !!text && THAANA.test(text)
+  return THAANA.test(str(text))
 }
 
 const MARK = /\p{M}/u
@@ -42,7 +45,7 @@ export function textDirection(text: string | null | undefined, fallback: TextDir
   let rtl = 0
   let ltr = 0
   let run: TextDirection | null = null
-  for (const ch of text ?? '') {
+  for (const ch of str(text)) {
     if (LETTER.test(ch)) {
       const dir: TextDirection = RTL_LETTER.test(ch) ? 'rtl' : 'ltr'
       first ??= dir
@@ -87,7 +90,7 @@ export interface TextLine {
  */
 export function textLines(text: string | null | undefined, fallback: TextDirection = 'ltr'): TextLine[] {
   const base = textDirection(text, fallback)
-  return (text ?? '').split(/\r\n|\r|\n/).map((line) => ({
+  return str(text).split(/\r\n|\r|\n/).map((line) => ({
     text: line,
     dir: textDirection(line, base),
     lang: textLang(line),
@@ -117,7 +120,7 @@ export function boxLang(text: string | null | undefined): ContentLang {
 
 /** True when `text` holds a line break (render it with per-line direction). */
 export function isMultiline(text: string | null | undefined): boolean {
-  return !!text && /[\r\n]/.test(text)
+  return /[\r\n]/.test(str(text))
 }
 
 /**

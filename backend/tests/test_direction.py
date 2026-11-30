@@ -65,3 +65,12 @@ def test_isolate_vectors(case: dict[str, Any]) -> None:
 @pytest.mark.parametrize("case", VECTORS["bilingual"], ids=lambda c: repr(c["text"])[:30])
 def test_bilingual_vectors(case: dict[str, Any]) -> None:
     assert bilingual_parts(case["text"]) == case["parts"]
+
+
+@pytest.mark.parametrize("value", [5, {"text": "x"}, ["x"], True, None])
+def test_non_text_reads_as_empty(value: Any) -> None:
+    assert text_direction(value) == "ltr"
+    assert text_direction(value, "rtl") == "rtl"
+    assert text_lang(value) == "en"
+    assert has_thaana(value) is False
+    assert text_lines(value) == [{"text": "", "dir": "ltr", "lang": "en"}]
