@@ -26,6 +26,18 @@ export function sizeOf(el: { textSize?: TextSize | null }, form: Pick<Form, 'set
   return size && size !== 'md' ? { 'data-df-size': size } : {}
 }
 
+export type FormSize = 'sm' | 'md' | 'lg'
+
+/**
+ * The size of the whole form (`settings.size`) as `data-df-form` on the themed form root:
+ * index.css turns it into one multiplier (--df-scale) for text, controls and spacing.
+ * Medium (unset) needs no attribute.
+ */
+export function formSizeOf(form: Pick<Form, 'settings'>): { 'data-df-form'?: FormSize } {
+  const size = form.settings.size
+  return size && size !== 'md' ? { 'data-df-form': size } : {}
+}
+
 /** Types whose control is a group of options (labelled by a legend, not a <label for>). */
 export function isGroupControl(field: FieldElement): boolean {
   return (

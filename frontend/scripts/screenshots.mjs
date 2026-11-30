@@ -160,8 +160,36 @@ const me = {
   orgs: [{ id: 'o1', name: 'Example Office', slug: 'example', role: 'admin' }],
 }
 
+// Form size (settings.size): a Dhivehi form like a real survey, long Thaana labels with English
+// help text and English Yes/No options, at Small, Medium (unset) and Large.
+const SIZES = ['sm', 'md', 'lg']
+const sizeQuestion = (id) => ({
+  kind: 'field',
+  id,
+  type: 'single_choice',
+  label: '',
+  labelDv: LONG_DV,
+  description: 'Since taking part in the programme, have you taken on any leadership or decision-making role, even if it was not an elected position?',
+  required: true,
+  options: [
+    { value: 'yes', label: 'Yes' },
+    { value: 'no', label: 'No' },
+  ],
+})
+const sizeForm = (size) => ({
+  ...live,
+  title: 'ޒުވާނުންގެ ޕްރޮގްރާމްގެ ފީޑްބެކް',
+  schema: {
+    schemaVersion: '3',
+    settings: { title: '', titleDv: 'ޒުވާނުންގެ ޕްރޮގްރާމްގެ ފީޑްބެކް', ...(size === 'md' ? {} : { size }) },
+    pages: [{ id: 'page_1', elements: [sizeQuestion('role'), sizeQuestion('role_2'), sizeQuestion('role_3')] }],
+  },
+})
+const sizeSlug = (size) => `size-${size}`
+
 const API = {
   [`/api/v1/public/forms/${SLUG}`]: live,
+  ...Object.fromEntries(SIZES.map((size) => [`/api/v1/public/forms/${sizeSlug(size)}`, sizeForm(size)])),
   '/api/v1/meta': meta,
   '/api/v1/auth/me': me,
   '/api/v1/forms/f1': summary,
@@ -176,7 +204,7 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://x')
   let file = path.join(dist, decodeURIComponent(url.pathname))
   if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory())
-    file = path.join(dist, new RegExp(`^/${SLUG}/?$`).test(url.pathname) ? 'form.html' : 'index.html')
+    file = path.join(dist, new RegExp(`^/(${[SLUG, ...SIZES.map(sizeSlug)].join('|')})/?$`).test(url.pathname) ? 'form.html' : 'index.html')
   res.setHeader('Content-Type', TYPES[path.extname(file)] ?? 'application/octet-stream')
   createReadStream(file).pipe(res)
 })
@@ -235,6 +263,15 @@ await shot('public-other-open-phone', PHONE, async (p) => {
   await p.locator('#q-join-other').click()
   await p.locator('#q-join-other-text').fill('After my exams')
 })
+
+for (const size of SIZES) {
+  const sized = async (p) => {
+    await p.goto(`${base}/${sizeSlug(size)}`)
+    await p.getByText('Yes').first().waitFor()
+  }
+  await shot(`public-size-${size}-phone`, PHONE, sized)
+  await shot(`public-size-${size}-desktop`, DESKTOP, sized)
+}
 
 const builder = async (p) => {
   await p.goto(`${base}/forms/f1/edit`)

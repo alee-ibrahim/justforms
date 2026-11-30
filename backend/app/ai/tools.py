@@ -83,11 +83,20 @@ TextSizeArg = Annotated[
     ),
 ]
 
+FormSizeArg = Annotated[
+    Literal["sm", "md", "lg"],
+    Field(
+        description='Size of the whole filled-in form: text, answer boxes and spacing ("md" '
+        "when unset). Set it only when the person asks for a bigger or smaller form."
+    ),
+]
+
 
 class UpdateSettings(Args):
     """Change the form title, description, submit button label, success message, text
-    alignment (``align``: the form default; ``titleAlign``: the title and description) or
-    default text size (``textSize``). Pass null to clear an optional value."""
+    alignment (``align``: the form default; ``titleAlign``: the title and description),
+    default text size (``textSize``) or the size of the whole form (``size``). Pass null to
+    clear an optional value."""
 
     title: Text | None = None
     title_dv: Text | None = None
@@ -100,6 +109,7 @@ class UpdateSettings(Args):
     align: AlignArg | None = None
     title_align: AlignArg | None = None
     text_size: TextSizeArg | None = None
+    size: FormSizeArg | None = None
 
 
 class AddPage(Args):

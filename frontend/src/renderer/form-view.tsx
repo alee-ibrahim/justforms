@@ -22,7 +22,7 @@ import { formDirection, hasThaana, textDirection, textLang } from '@/schema/dire
 
 import { legibleAccent } from './accent'
 import { DEFAULT_THEME, themeAttrs } from './theme'
-import { padToMinRows, placement, prefetchControls } from './util'
+import { formSizeOf, padToMinRows, placement, prefetchControls } from './util'
 import {
   type AnswerPath,
   controlId,
@@ -762,6 +762,7 @@ export function FormRenderer({
           dir={sheetDir}
           lang={textLang(leadText(form.settings.title, form.settings.titleDv))}
           {...themeAttrs(theme)}
+          {...formSizeOf(form)}
           data-df-frame={fullPage ? 'page' : undefined}
           data-accent={accent ? '' : undefined}
           style={accent ? ({ '--form-accent': accent } as React.CSSProperties) : undefined}

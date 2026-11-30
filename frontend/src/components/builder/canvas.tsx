@@ -73,7 +73,7 @@ import { DESCRIPTION } from '@/renderer/elements'
 import { FormHeader } from '@/renderer/form-view'
 import { MSG } from '@/renderer/messages'
 import { Markdown } from '@/renderer/markdown'
-import { placement, sizeOf, type TextSize, widthClass } from '@/renderer/util'
+import { formSizeOf, placement, sizeOf, type TextSize, widthClass } from '@/renderer/util'
 import type { Element, Form } from '@/schema'
 import { formDirection, textLang } from '@/schema/direction'
 import { joinText, leadText } from '@/schema/texts'
@@ -760,6 +760,7 @@ export function Canvas() {
       <DirectionProvider dir={sheetDir}>
         <div
           {...scope}
+          {...formSizeOf(form)}
           className={cn(
             scope.className,
             '@container mx-auto flex w-full max-w-[var(--df-sheet,40rem)] flex-col gap-6 rounded-md border bg-card p-5 text-foreground sm:p-8 sm:ps-12',

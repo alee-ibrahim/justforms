@@ -45,6 +45,8 @@ paper form does; never bold a whole label just to make it stand out. Every eleme
 textSize "sm"|"md"|"lg"|"xl" (the size of its label, title or heading text: 0.875, 1, 1.25,
 1.5 times normal); settings.textSize is the form default ("md" when unset). Leave textSize
 unset unless the person asks for bigger or smaller text or the paper form clearly has it.
+settings.size "sm"|"md"|"lg" scales the whole form (text, answer boxes, spacing; "md" when
+unset); leave it unset unless the person asks for a smaller or bigger form.
 Every element may have visibleIf; questions may have requiredIf. Page visibleIf and page
 navigation may only read questions on earlier pages, navigation only jumps forward, and
 logic must never form a cycle (a question that depends on itself through other rules)."""

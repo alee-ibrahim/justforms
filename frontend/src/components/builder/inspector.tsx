@@ -52,6 +52,7 @@ import { textDirection } from '@/schema/direction'
 
 import { AlignField } from './align-field'
 import { FormAlign } from './form-align'
+import { FormSizeField } from './form-size-field'
 import { RichBox } from './rich-box'
 import { TextSizeField } from './text-size-field'
 
@@ -1186,6 +1187,7 @@ function FormPanel({ form }: { form: Form }) {
         dv={form.settings.descriptionDv ?? ''}
         onChange={(description, descriptionDv) => setSettings({ description, descriptionDv })}
       />
+      <FormSizeField value={form.settings.size} onChange={(size) => setSettings({ size })} />
       <TextSizeField id="form-size" value={form.settings.textSize} onChange={(textSize) => setSettings({ textSize: textSize === 'md' ? undefined : textSize })} />
       <AlignField
         id="form-title-align"

@@ -847,7 +847,8 @@ TOOLS: dict[str, McpTool] = {
             "formal) or both: put English in label and Dhivehi in labelDv. Labels, titles, "
             "option labels and headings may mark words **bold** or *italic* (sparingly); "
             'textSize "sm"|"md"|"lg"|"xl" on an element (or settings.textSize, the default) '
-            "sizes its label, title or heading. Respondents see "
+            'sizes its label, title or heading; settings.size "sm"|"md"|"lg" scales the whole '
+            "form. Respondents see "
             "changes only after publish_form. Needs the editor or owner role.",
             "write",
             "edit",
