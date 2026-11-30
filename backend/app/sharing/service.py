@@ -35,7 +35,7 @@ from app.branding.service import resolve as resolve_brand
 from app.config import Settings
 from app.models import FormRecord, Organization
 from app.pdf.faces import LATIN_VERSION, thaana_face
-from app.schemas.bilingual import text_of
+from app.schemas.bilingual import pair_of, text_of
 from app.schemas.direction import is_rtl, text_lang
 from app.sharing import image as og
 from app.storage import ObjectNotFoundError, Storage
@@ -251,7 +251,9 @@ def build(
     saved = stored(form)
     title = saved.title or " ".join((text_of(s, "title") or form.title or "").split())
     title = title[:TITLE_MAX] or "Untitled form"
-    description = saved.description or shorten(plain(s.get("description")), DESCRIPTION_MAX)
+    description = saved.description or shorten(
+        plain(pair_of(s, "description").lead), DESCRIPTION_MAX
+    )
     colors = og.Colors()
     logo_version, _ = _logo(form, brand)
     if org is not None:

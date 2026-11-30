@@ -21,7 +21,7 @@ from app.models import (
     FormStatus,
     FormVersion,
 )
-from app.schemas.bilingual import text_of
+from app.schemas.bilingual import split_document, text_of
 from app.schemas.form import Form
 from app.schemas.rules import Issue, collect_publish_issues
 from app.services import slugs
@@ -53,7 +53,8 @@ def new_draft(title: str) -> dict[str, Any]:
         "settings": {"title": title},
         "pages": [{"id": "page_1", "elements": []}],
     }
-    return Form.model_validate(draft).dump()
+    # A title typed in Dhivehi goes to the Dhivehi part, as in the builder (``settle_pair``).
+    return Form.model_validate(split_document(draft)).dump()
 
 
 def form_title(schema: dict[str, Any]) -> str:

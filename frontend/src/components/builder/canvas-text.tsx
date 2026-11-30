@@ -67,7 +67,7 @@ export function PlaceholderControl({ field, active }: { field: FieldElement; act
       value={value}
       dv={latin ? undefined : dv}
       name="placeholder"
-      dir={latin ? 'ltr' : textDirection(field.label, dir)}
+      dir={latin ? 'ltr' : textDirection(leadText(field.label, field.labelDv), dir)}
       variant="box"
       block
       multiline={field.type === 'long_text'}
@@ -206,7 +206,7 @@ function OptionRow({
           dv={option.labelDv ?? ''}
           split={placement(leadText(field.label, field.labelDv), field.align, form.settings.align).align === 'auto'}
           name={`option ${index + 1}`}
-          dir={textDirection(field.label, dir)}
+          dir={textDirection(leadText(field.label, field.labelDv), dir)}
           active={active}
           activate={activate}
           empty={`Option ${index + 1}`}
@@ -302,7 +302,7 @@ function NewOptionRow({ field, after, compact }: { field: ChoiceField; after: nu
           value=""
           dv=""
           name={`new option ${position}`}
-          dir={textDirection(field.label, dir)}
+          dir={textDirection(leadText(field.label, field.labelDv), dir)}
           placeholder={`Option ${position}`}
           className="w-full"
           block
