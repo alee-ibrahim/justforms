@@ -73,7 +73,7 @@ import { DESCRIPTION } from '@/renderer/elements'
 import { FormHeader } from '@/renderer/form-view'
 import { MSG } from '@/renderer/messages'
 import { Markdown } from '@/renderer/markdown'
-import { placement, widthClass } from '@/renderer/util'
+import { placement, sizeOf, type TextSize, widthClass } from '@/renderer/util'
 import type { Element, Form } from '@/schema'
 import { formDirection, textLang } from '@/schema/direction'
 import { joinText, leadText } from '@/schema/texts'
@@ -101,7 +101,8 @@ import { InspectorDrawerContext } from './drawer-context'
 import { FormContext } from './form-context'
 import { usePublished } from './published'
 import { useBuilder, useStore } from './store'
-import { allElements, type Container, findElement, type Location } from './tree'
+import { allElements, type Container, findElement, type Location, updateElement } from './tree'
+import type { SizeControl } from './text-size'
 import { elementProblems } from './problems'
 
 /** Ids of blocks in document order on one page (for ↑/↓ selection). */
@@ -249,6 +250,10 @@ function headingPart(el: Element): ElementText | null {
 
 interface TextOpts {
   name: string
+  /** Takes inline markup (bold, italic). */
+  rich?: boolean
+  /** The element's main text: its size is offered in the toolbar. */
+  sized?: boolean
   multiline?: boolean
   empty?: ReactNode
   prompt?: string
@@ -291,7 +296,20 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
     })
     if (renamed !== el.id) store.select({ type: 'element', id: renamed })
   }
-  const text = (p: ElementText, value: string, dv: string, opts: TextOpts) => (
+  const size: SizeControl = {
+    value: el.textSize,
+    inherited: form.settings.textSize ?? 'md',
+    onChange: (v: TextSize | undefined) =>
+      store.edit((f) =>
+        updateElement(f, el.id, (x) => {
+          const out = { ...x } as Record<string, unknown>
+          if (v) out.textSize = v
+          else delete out.textSize
+          return out as unknown as typeof x
+        }),
+      ),
+  }
+  const text = (p: ElementText, value: string, dv: string, { sized, ...opts }: TextOpts) => (
     <InlineText
       editKey={textKey.element(el.id, p)}
       value={value}
@@ -301,6 +319,7 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
       active={selected}
       activate={activate}
       onCommit={commit(p)}
+      size={sized ? size : undefined}
       {...opts}
     />
   )
@@ -308,6 +327,7 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
     text('description', value ?? '', dv ?? '', {
       name: 'description',
       multiline: true,
+      rich: true,
       prompt,
       block: true,
       className: DESCRIPTION,
@@ -318,11 +338,13 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
   const indicators = editing ? null : <Indicators el={el} form={form} />
   const labelEditor = (end?: ReactNode) =>
     el.kind === 'section'
-      ? text('title', labelText, labelDv, { name: 'section title', empty: 'Untitled section', end })
+      ? text('title', labelText, labelDv, { name: 'section title', empty: 'Untitled section', end, rich: true, sized: true })
       : text('label', labelText, labelDv, {
           name: el.kind === 'repeater' ? 'repeater label' : 'question label',
           empty: 'Untitled question',
           end,
+          rich: true,
+          sized: true,
         })
   const label = labelEditor()
 
@@ -372,23 +394,27 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
                 dir={place.dir}
                 lang={place.lang}
                 style={place.text}
-                className={cn('df-label text-xl', place.lang !== 'dv' && 'tracking-tight')}
+                {...sizeOf(el, form)}
+                className={cn('df-label df-text-xl', place.lang !== 'dv' && 'tracking-tight')}
               >
-                {text('text', el.text ?? '', el.textDv ?? '', { name: 'heading', empty: 'Add text…' })}
+                {text('text', el.text ?? '', el.textDv ?? '', { name: 'heading', empty: 'Add text…', rich: true, sized: true })}
               </h3>
             ) : el.contentType === 'paragraph' ? (
-              text('text', el.text ?? '', el.textDv ?? '', {
+              <div className="df-text-base" {...sizeOf(el, form)}>
+              {text('text', el.text ?? '', el.textDv ?? '', {
                 name: 'paragraph',
                 multiline: true,
                 block: true,
+                rich: true,
+                sized: true,
                 empty: 'Add text…',
-                className: 'text-base',
                 style: place.text,
                 display:
                   el.text || el.textDv ? (
                     <Markdown text={el.text ?? ''} dv={el.textDv} align={place.align} measure rtl={place.dir === 'rtl'} />
                   ) : undefined,
-              })
+              })}
+              </div>
             ) : (
               <ContentView el={el} placeholder={<span className="text-muted-foreground">Empty text block</span>} />
             )}
@@ -525,7 +551,7 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
               if (e.target === e.currentTarget && !selected) store.select({ type: 'element', id: el.id })
             }}
             className={cn(
-              'relative -mx-3 rounded-sm border-s-[3px] border-transparent px-3 py-3 outline-none transition-colors motion-reduce:transition-none',
+              'relative -mx-3 rounded-sm border-s-[3px] border-transparent px-3 py-2 outline-none transition-colors motion-reduce:transition-none',
               'hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50',
               (selected || highlighted) && 'bg-accent hover:bg-accent',
               (selected || (store.readOnly && highlighted)) && 'border-marker-edge',
@@ -546,7 +572,7 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
                     'absolute flex size-7 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-muted focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 group-hover/block:opacity-100 motion-reduce:transition-none',
                     // A half-width block's start edge is its neighbour's end edge, so the handle sits
                     // on the top edge (mirroring the actions button) instead of in the gutter.
-                    half ? '-top-3.5 start-2 z-10 border bg-card hover:bg-muted' : '-start-9 top-3',
+                    half ? '-top-3.5 start-2 z-10 border bg-card hover:bg-muted' : '-start-9 top-2',
                     selected && 'opacity-100',
                   )}
                   onClick={(e) => e.stopPropagation()}
@@ -659,7 +685,9 @@ export function CanvasList({
   elements: Element[]
 }) {
   return (
-    <QuestionGrid className="gap-5">
+    // Blocks carry py-2 of their own: the gap makes up the rest of the form's question spacing,
+    // so the canvas keeps the published rhythm.
+    <QuestionGrid className="gap-[max(0.25rem,calc(var(--df-space,1.5rem)-1rem))]">
       {elements.map((el, index) => (
         <Block key={el.id} el={el} form={form} loc={{ ...container, index }} />
       ))}
@@ -734,7 +762,7 @@ export function Canvas() {
           {...scope}
           className={cn(
             scope.className,
-            '@container mx-auto flex w-full max-w-[var(--df-sheet,40rem)] flex-col gap-6 rounded-md border bg-card p-5 text-foreground sm:p-10 sm:ps-12',
+            '@container mx-auto flex w-full max-w-[var(--df-sheet,40rem)] flex-col gap-6 rounded-md border bg-card p-5 text-foreground sm:p-8 sm:ps-12',
           )}
           dir={sheetDir}
           lang={textLang(leadText(form.settings.title, form.settings.titleDv))}
@@ -761,6 +789,7 @@ export function Canvas() {
                   value={form.settings.title}
                   dv={form.settings.titleDv ?? ''}
                   split={titlePlace.align === 'auto'}
+                  rich
                   name="form title"
                   dir={sheetDir}
                   active={formSelected}
@@ -778,6 +807,7 @@ export function Canvas() {
                     name="form description"
                     dir={descPlace.dir}
                     multiline
+                    rich
                     block
                     active={formSelected}
                     activate={activateForm}
@@ -824,6 +854,7 @@ export function Canvas() {
                 value={page.title ?? ''}
                 dv={page.titleDv ?? ''}
                 split={pagePlace.align === 'auto'}
+                rich
                 name="page title"
                 dir={pagePlace.dir}
                 active={pageSelected}
@@ -841,6 +872,7 @@ export function Canvas() {
                 name="page description"
                 dir={pagePlace.dir}
                 multiline
+                rich
                 block
                 active={pageSelected}
                 activate={activatePage}

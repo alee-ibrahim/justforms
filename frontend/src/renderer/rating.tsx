@@ -33,7 +33,7 @@ export default function RatingControl({ field, path, describedBy, labelledBy }: 
           value={String(n)}
           id={n === 1 ? controlId(path) : undefined}
           aria-label={fmt(MSG.ratingItem, { n, max })}
-          className="h-12 min-w-12 text-base tabular-nums sm:h-11 sm:min-w-11 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+          className="h-[var(--df-control-h)] min-w-[var(--df-control-h)] text-base tabular-nums data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
         >
           {n}
         </ToggleGroupItem>

@@ -138,7 +138,7 @@ function OptionRow({
   const move = (delta: number) => {
     store.edit((f) => moveOption(f, field.id, option.value, delta))
   }
-  const onEditKey = (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>, c: EditControls) => {
+  const onEditKey = (e: KeyboardEvent<HTMLElement>, c: EditControls) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       c.finish(true)
@@ -187,7 +187,9 @@ function OptionRow({
               variant="ghost"
               size="icon-sm"
               lang="en"
-              className="shrink-0 cursor-grab touch-none text-muted-foreground"
+              // With a mouse, the grip and the remove button sit in the margins, so a selected
+              // option keeps the published width.
+              className="shrink-0 cursor-grab touch-none text-muted-foreground pointer-fine:absolute pointer-fine:-start-9"
               aria-label={`Reorder option ${index + 1}`}
               {...attributes}
               {...listeners}
@@ -213,6 +215,7 @@ function OptionRow({
           placeholder={`Option ${index + 1}`}
           className="w-full"
           block
+          rich
           onEditKey={onEditKey}
           onIdleKey={onIdleKey}
           onCommit={(text, dv) => store.edit((f) => renameOption(f, field.id, option.value, text, dv))}
@@ -221,6 +224,7 @@ function OptionRow({
       {active && (
         <RemoveButton
           label={`Remove option ${index + 1}`}
+          className="pointer-fine:absolute pointer-fine:-end-9"
           disabled={options.length < 2}
           disabledReason="A question needs at least one option"
           onClick={() => store.edit((f) => removeOption(f, field.id, option.value))}
@@ -242,7 +246,7 @@ function OptionFrame({ compact, mark, children }: { compact: boolean; mark: Reac
     )
   return (
     <FieldLabel className="min-w-0 flex-1">
-      <UiField orientation="horizontal" className="min-h-12 items-center gap-3">
+      <UiField orientation="horizontal" className="items-center gap-3">
         {mark}
         <FieldContent>
           <FieldTitle className="w-full text-base font-normal">{children}</FieldTitle>
@@ -257,8 +261,10 @@ function RemoveButton({
   disabled,
   disabledReason,
   onClick,
+  className,
 }: {
   label: string
+  className?: string
   disabled?: boolean
   disabledReason?: string
   onClick: () => void
@@ -266,7 +272,7 @@ function RemoveButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className="inline-flex" tabIndex={disabled ? 0 : undefined} lang="en">
+        <span className={cn('inline-flex', className)} tabIndex={disabled ? 0 : undefined} lang="en">
           <Button
             variant="ghost"
             size="icon-sm"
@@ -292,7 +298,7 @@ function NewOptionRow({ field, after, compact }: { field: ChoiceField; after: nu
   const { dir } = useRenderer()
   const position = after + 2
   // Spacers where the other rows have their grip and remove buttons, so the cards line up.
-  const spacer = <span aria-hidden className="w-8 shrink-0 pointer-coarse:w-11" />
+  const spacer = <span aria-hidden className="w-8 shrink-0 pointer-coarse:w-11 pointer-fine:hidden" />
   return (
     <div className="flex items-center gap-1">
       {spacer}
@@ -306,6 +312,7 @@ function NewOptionRow({ field, after, compact }: { field: ChoiceField; after: nu
           placeholder={`Option ${position}`}
           className="w-full"
           block
+          rich
           onEditKey={(e, c) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
@@ -388,8 +395,8 @@ export function OptionList({ field, active }: { field: ChoiceField; active: bool
       </DndContext>
       {newAfter === -1 && <NewOptionRow field={field} after={-1} compact={dropdown} />}
       {field.allowOther && (
-        <div className="flex items-center gap-1">
-          {active && <span aria-hidden className="w-8 shrink-0 pointer-coarse:w-11" />}
+        <div className="relative flex items-center gap-1">
+          {active && <span aria-hidden className="w-8 shrink-0 pointer-coarse:w-11 pointer-fine:hidden" />}
           <OptionFrame compact={dropdown} mark={<Mark multi={field.type === 'multi_choice'} />}>
             <InlineText
               editKey={textKey.element(field.id, 'otherLabel')}
@@ -404,14 +411,15 @@ export function OptionList({ field, active }: { field: ChoiceField; active: bool
               placeholder={MSG.other}
               className="w-full"
               block
+              rich
               onCommit={(text, dv) => store.edit((f) => setElementText(f, field.id, 'otherLabel', text, dv).form)}
             />
           </OptionFrame>
-          {active && <RemoveButton label="Remove “Other”" onClick={() => store.edit((f) => setAllowOther(f, field.id, false))} />}
+          {active && <RemoveButton label="Remove “Other”" className="pointer-fine:absolute pointer-fine:-end-9" onClick={() => store.edit((f) => setAllowOther(f, field.id, false))} />}
         </div>
       )}
       {field.allowOther && joinText(field.otherHelp, field.otherHelpDv) && (
-        <div className={cn('text-base text-muted-foreground', active && 'ps-9 pointer-coarse:ps-12')}>
+        <div className={cn('text-base text-muted-foreground', active && 'pointer-coarse:ps-12')}>
           <Markdown
             text={field.otherHelp ?? ''}
             dv={field.otherHelpDv}

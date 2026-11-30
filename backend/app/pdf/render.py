@@ -28,7 +28,9 @@ left-to-right run placed against that edge, so its words and numbers keep their 
 from __future__ import annotations
 
 import io
+import re
 import struct
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal
@@ -71,6 +73,7 @@ from app.schemas.form import (
     TimeField,
     YesNoField,
 )
+from app.text.markup import parse_inline
 
 INK = (24, 32, 58)
 MUTED = (90, 99, 128)
@@ -193,6 +196,81 @@ def isolate_text(text: str, direction: Direction) -> str:
 
 
 LRI, RLI, PDI = "\u2066", "\u2067", "\u2069"
+
+# Inline markup in one-line form texts (labels, titles, option labels, headings;
+# app/text/markup.py) is handed to fpdf2 as its own Markdown: bold runs between "**", the rest
+# escaped so nothing else is read as markup. Italic is printed upright: no italic face is
+# bundled, and Thaana is never slanted. A Thaana run is bold only when the Thaana face has a
+# real bold (never synthetic bold).
+_FPDF_MARKERS = ("**", "__", "~~", "--")
+_FPDF_BULLET = re.compile(r"^[ \t]*[*\-+] ")
+# Default-ignorable, zero width: keeps a literal "*" or "\" from touching a "**" marker, a
+# literal "](" from reading as a link, and a leading "- " from reading as a list item.
+WORD_JOINER = "\u2060"
+# textSize: scale of an element's main text (label, section or repeater title, heading).
+TEXT_SCALE = {"sm": 0.875, "md": 1.0, "lg": 1.25, "xl": 1.5}
+
+
+def escape_fpdf_markdown(text: str) -> str:
+    """``text`` as literal text inside fpdf2 Markdown (``markdown=True``): its markers
+    ("**", "__", "~~", "--") escaped, backslashes kept as typed, links broken up."""
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        if text[i] == "\\":
+            k = 0
+            while i < n and text[i] == "\\":
+                k += 1
+                i += 1
+            # fpdf2 halves a run of backslashes; an odd run before a marker escapes it.
+            if text[i : i + 2] in _FPDF_MARKERS:
+                out.append("\\" * (2 * k + 1) + text[i : i + 2])
+                i += 2
+            else:
+                out.append("\\" * (2 * k - 1))
+            continue
+        if text[i : i + 2] in _FPDF_MARKERS:
+            out.append("\\" + text[i : i + 2])
+            i += 2
+            continue
+        if text[i] == "]" and text[i + 1 : i + 2] == "(":
+            out.append("]" + WORD_JOINER)
+        else:
+            out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def inline_markdown(
+    text: str, bold_run: Callable[[str], bool], isolate: Callable[[str], str] | None = None
+) -> tuple[str, bool]:
+    """A one-line form text for fpdf2: ``(text, markdown)``. Runs that ``bold_run`` accepts
+    are wrapped in "**" and the text is fpdf2 Markdown (``markdown`` true); with no bold run
+    it is the plain text (markup removed) and ``markdown`` is false. ``isolate`` prepares
+    each run for the shaper (``isolate_text``)."""
+    runs = parse_inline(text)
+    prep = isolate or (lambda s: s)
+    if not any(r.bold and bold_run(r.text) for r in runs):
+        return "".join(prep(r.text) for r in runs), False
+    pieces: list[str] = []
+    for r in runs:
+        body = escape_fpdf_markdown(prep(r.text))
+        if r.bold and bold_run(r.text):
+            pieces += ["**", body, "**"]
+        else:
+            pieces.append(body)
+    out = ""
+    for piece in pieces:
+        if not piece:
+            continue
+        if out and out[-1] in "*\\" and piece[0] in "*\\":
+            out += WORD_JOINER
+        out += piece
+    if _FPDF_BULLET.match(out):
+        out = WORD_JOINER + out
+    return out, True
+
+
 # Space (mm) kept between the English and the Dhivehi part of a bilingual text on one row.
 BILINGUAL_GAP = 6.0
 # The Dhivehi part of a text with two parts is set this much larger again (on top of the 1.12
@@ -216,6 +294,9 @@ class _Doc(FPDF):
         self.add_font("latin", "", str(LATIN_REGULAR))
         self.add_font("latin", "B", str(LATIN_BOLD))
         add_thaana(self, src.thaana)
+        # A Thaana face without its own bold file is registered as bold too (same file):
+        # inline bold then leaves its Thaana runs regular rather than claiming a bold.
+        self.thaana_bold = src.thaana.bold != src.thaana.regular
         self.set_title(f"{src.form_title} {reference(src.seq)}")
         self.set_author(src.org_name or "JustForms")
         self.set_creator("JustForms")
@@ -281,6 +362,24 @@ class _Doc(FPDF):
         )
         return size
 
+    def inline(
+        self, text: str, direction: Direction, bold: bool, isolate: bool
+    ) -> tuple[str, bool]:
+        """A one-line form text with inline markup, ready for ``cell``/``multi_cell``:
+        ``(text, markdown)`` (``inline_markdown``). Already-bold text (Latin titles and
+        headings) shows no bold runs of its own; a Thaana run is bold only with a real
+        Thaana bold face."""
+        return inline_markdown(
+            text,
+            lambda run: not bold and (self.thaana_bold or not has_thaana(run)),
+            (lambda s: isolate_text(s, direction)) if isolate else None,
+        )
+
+    def text_scale(self, el: Any) -> float:
+        """``textSize`` of an element's main text, else the form's, as a factor."""
+        size = getattr(el, "text_size", None) or self.src.form.settings.text_size or "md"
+        return TEXT_SCALE.get(size, 1.0)
+
     def start_align(self) -> str:
         """The sheet's start edge, for English system lines."""
         return "right" if self.rtl else "left"
@@ -300,9 +399,12 @@ class _Doc(FPDF):
         align: str | None = None,
         per_line: bool = False,
         split: bool = False,
+        inline: bool = False,
     ) -> float:
-        """A paragraph. ``content`` text is shaped in its own direction and face (``_font``);
-        ``latin`` (Latin-only answers, English labels) is shaped left to right. ``align`` is
+        """A paragraph. ``inline``: a one-line form text whose ``**bold**`` runs are shown
+        (app/text/markup.py; a ``PairText`` always is one). ``content`` text is shaped in
+        its own direction and face (``_font``); ``latin`` (Latin-only answers, English
+        labels) is shaped left to right. ``align`` is
         ``left``/``center``/``right``; by default content follows its own direction and
         English system text the sheet's start edge. Returns the height it takes, gap
         included; ``dry_run`` only measures.
@@ -318,6 +420,7 @@ class _Doc(FPDF):
         if not text:
             return 0.0
         if isinstance(text, PairText):
+            inline = True
             if text.is_pair and content and not latin:
                 one_line = not any(c in text.primary + text.dv for c in "\r\n")
                 if split and one_line:
@@ -341,6 +444,7 @@ class _Doc(FPDF):
                     dry_run=dry_run,
                     align="left" if split else align,
                     per_line=per_line,
+                    inline=True,
                 )
                 second = self.text_block(
                     text.dv,
@@ -352,6 +456,7 @@ class _Doc(FPDF):
                     dry_run=dry_run,
                     align="right" if split else align,
                     per_line=per_line,
+                    inline=True,
                 )
                 return first + second
             text = str(text) if latin or not content else text.lead
@@ -377,6 +482,7 @@ class _Doc(FPDF):
                     line=line,
                     dry_run=dry_run,
                     align=own if per_line or align is None else align,
+                    inline=inline,
                 )
             if not lines[-1]["text"].strip():
                 total += gap
@@ -387,7 +493,11 @@ class _Doc(FPDF):
         direction: Direction = text_direction(text, self.sheet_dir) if content else "ltr"
         thaana = content and has_thaana(text)
         self._font(text if content else None, size, bold, direction=direction)
-        if content and has_thaana(text) and any(ch.isascii() and ch.isalpha() for ch in text):
+        isolate = content and has_thaana(text) and any(ch.isascii() and ch.isalpha() for ch in text)
+        markdown = False
+        if inline and content:
+            text, markdown = self.inline(text, direction, bold, isolate)
+        elif isolate:
             text = isolate_text(text, direction)
         self.set_text_color(*color)
         if align is None:
@@ -401,19 +511,41 @@ class _Doc(FPDF):
         line_h = line or size * (0.62 if thaana else 0.5)
         if dry_run:
             height = self.multi_cell(
-                0, line_h, text, align=cell_align, dry_run=True, output="HEIGHT"
+                0,
+                line_h,
+                text,
+                align=cell_align,
+                dry_run=True,
+                output="HEIGHT",
+                markdown=markdown,
             )
             assert isinstance(height, float | int)
             return float(height) + gap
         if justify:
             self._justify_last = cell_align
             try:
-                self.multi_cell(0, line_h, text, align=Align.J, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                self.multi_cell(
+                    0,
+                    line_h,
+                    text,
+                    align=Align.J,
+                    new_x=XPos.LMARGIN,
+                    new_y=YPos.NEXT,
+                    markdown=markdown,
+                )
             finally:
                 self._justify_last = None
             self.ln(gap)
             return 0.0
-        self.multi_cell(0, line_h, text, align=cell_align, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        self.multi_cell(
+            0,
+            line_h,
+            text,
+            align=cell_align,
+            new_x=XPos.LMARGIN,
+            new_y=YPos.NEXT,
+            markdown=markdown,
+        )
         self.ln(gap)
         return 0.0
 
@@ -433,12 +565,14 @@ class _Doc(FPDF):
         fit side by side."""
         ltr, rtl = parts["ltr"], parts["rtl"]
         mixed = any(c.isascii() and c.isalpha() for c in rtl)
-        shown_rtl = isolate_text(rtl, "rtl") if mixed else rtl
+        # Both parts are one-line form texts: their bold runs show (``inline``).
+        shown_rtl, rtl_md = self.inline(rtl, "rtl", False, mixed)
+        shown_ltr, ltr_md = self.inline(ltr, "ltr", bold, False)
         rtl_size = size * DV_PART_SCALE
         self._font(rtl, rtl_size, False, direction="rtl")
-        rtl_w = self.get_string_width(shown_rtl)
+        rtl_w = self.get_string_width(shown_rtl, markdown=rtl_md)
         self._font(ltr, size, bold, direction="ltr")
-        ltr_w = self.get_string_width(ltr)
+        ltr_w = self.get_string_width(shown_ltr, markdown=ltr_md)
         if ltr_w + rtl_w + BILINGUAL_GAP > self.w - self.l_margin - self.r_margin:
             first = self.text_block(
                 ltr,
@@ -449,6 +583,7 @@ class _Doc(FPDF):
                 line=line,
                 dry_run=dry_run,
                 align="left",
+                inline=True,
             )
             second = self.text_block(
                 rtl,
@@ -459,6 +594,7 @@ class _Doc(FPDF):
                 line=line,
                 dry_run=dry_run,
                 align="right",
+                inline=True,
             )
             return first + second
         line_h = line or rtl_size * 0.62
@@ -469,10 +605,10 @@ class _Doc(FPDF):
         y = self.get_y()
         self.set_text_color(*color)
         self.set_xy(self.l_margin, y)
-        self.cell(ltr_w, line_h, ltr, align=Align.L)
+        self.cell(ltr_w, line_h, shown_ltr, align=Align.L, markdown=ltr_md)
         self._font(rtl, rtl_size, False, direction="rtl")
         self.set_xy(self.w - self.r_margin - rtl_w, y)
-        self.cell(rtl_w, line_h, shown_rtl, align=Align.R)
+        self.cell(rtl_w, line_h, shown_rtl, align=Align.R, markdown=rtl_md)
         self.set_xy(self.l_margin, y + line_h)
         self.ln(gap)
         return 0.0
@@ -485,10 +621,12 @@ class _Doc(FPDF):
         dry_run: bool = False,
         align: str | None = None,
         split: bool = False,
+        scale: float = 1.0,
     ) -> float:
         """A question label: ink-muted, and a Thaana label as large as its answer (a label with
-        both parts takes the size of its English part; its Dhivehi part is scaled up)."""
-        size = 9 * (DV_LABEL_SCALE if has_thaana(lead_text(text)) else 1)
+        both parts takes the size of its English part; its Dhivehi part is scaled up).
+        ``scale``: the element's ``textSize`` (``text_scale``)."""
+        size = 9 * scale * (DV_LABEL_SCALE if has_thaana(lead_text(text)) else 1)
         return self.text_block(
             text, size=size, color=LABEL, gap=gap, dry_run=dry_run, align=align, split=split
         )
@@ -610,9 +748,9 @@ def _answer(doc: _Doc, fld: FieldElement, value: Any, src: PdfInput) -> None:
     align = doc.field_align(fld, label)
     split = doc.split_for(fld)
     if isinstance(fld, SignatureField) and fld.id in src.signatures:
-        _signature(doc, label, src.signatures[fld.id], align, split)
+        _signature(doc, label, src.signatures[fld.id], align, split, doc.text_scale(fld))
         return
-    doc.label(label, align=align, split=split)
+    doc.label(label, align=align, split=split, scale=doc.text_scale(fld))
     if isinstance(fld, FileField):
         refs = value if isinstance(value, list) else []
         shown = 0
@@ -677,20 +815,27 @@ def _png_size(png: bytes) -> tuple[int, int] | None:
 SIGNATURE_WIDTH = 70.0
 
 
-def _signature(doc: _Doc, label: str, sig: SignatureInfo, align: str, split: bool = False) -> None:
+def _signature(
+    doc: _Doc,
+    label: str,
+    sig: SignatureInfo,
+    align: str,
+    split: bool = False,
+    scale: float = 1.0,
+) -> None:
     """The label, the statement the signer saw, the server-rendered image and its baseline,
     kept together: when they don't fit, the page breaks before the label, so the image is
     never separated from its statement."""
     width = SIGNATURE_WIDTH
     px = _png_size(sig.png)
     image_h = width * px[1] / px[0] if px else 40.0
-    needed = doc.label(label, dry_run=True, align=align, split=split) + image_h + 5
+    needed = doc.label(label, dry_run=True, align=align, split=split, scale=scale) + image_h + 5
     if sig.attestation:
         needed += doc.text_block(sig.attestation, size=10, gap=1, dry_run=True, align=align)
     top_of_page = doc.get_y() <= doc.t_margin + 1
     if not top_of_page and doc.get_y() + needed > doc.page_break_trigger:
         doc.add_page()
-    doc.label(label, align=align, split=split)
+    doc.label(label, align=align, split=split, scale=scale)
     if sig.attestation:
         doc.text_block(sig.attestation, size=10, gap=1, align=align)
     if doc.get_y() + image_h > doc.page_break_trigger:
@@ -718,7 +863,7 @@ def _elements(doc: _Doc, elements: list[Any], visible: set[str], src: PdfInput) 
             if el.content_type == "heading" and heading:
                 doc.text_block(
                     heading,
-                    size=12,
+                    size=12 * doc.text_scale(el),
                     bold=not has_thaana(heading.lead),
                     gap=2,
                     align=doc.field_align(el, heading),
@@ -730,7 +875,7 @@ def _elements(doc: _Doc, elements: list[Any], visible: set[str], src: PdfInput) 
             if title:
                 doc.text_block(
                     title,
-                    size=11.5,
+                    size=11.5 * doc.text_scale(el),
                     bold=not has_thaana(title.lead),
                     gap=2,
                     align=doc.field_align(el, title),
@@ -760,7 +905,7 @@ def leaf_fields(elements: list[Any]) -> list[FieldElement]:
 def _repeater(doc: _Doc, rep: RepeaterElement, src: PdfInput) -> None:
     label = pair_of(rep, "label")
     align = doc.field_align(rep, label)
-    doc.label(label, gap=1, align=align, split=doc.split_for(rep))
+    doc.label(label, gap=1, align=align, split=doc.split_for(rep), scale=doc.text_scale(rep))
     rows = src.data.get(rep.id)
     rows = rows if isinstance(rows, list) else []
     fields = [f for f in leaf_fields(rep.elements) if not isinstance(f, HiddenField)]

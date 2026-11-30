@@ -45,9 +45,11 @@ const schema = {
           kind: 'field',
           id: 'join',
           type: 'single_choice',
-          label: 'Will you join the next programme?',
-          labelDv: 'ދެން ހިންގޭ ޕްރޮގްރާމްގައި ބައިވެރިވެވޭނެތަ؟',
-          description: 'Choose one.',
+          // Inline markup and a larger label size (docs/DESIGN.md 16.6).
+          label: 'Will you join the **next programme**?',
+          labelDv: 'ދެން ހިންގޭ **ޕްރޮގްރާމްގައި** ބައިވެރިވެވޭނެތަ؟',
+          textSize: 'lg',
+          description: 'Choose *one*.',
           descriptionDv: 'އެއް ޖަވާބެއް ޚިޔާރުކުރައްވާ.',
           required: true,
           options: [
@@ -250,6 +252,29 @@ await shot('builder-inline-edit-long-label', { width: 1440, height: 1000 }, asyn
   await p.locator('[data-inline-text="el:recommend:label"]').first().click()
   await p.locator('[data-inline-text="el:recommend:label"]').first().click().catch(() => {})
   await p.getByLabel('Edit question label, Dhivehi').first().waitFor({ timeout: 10000 })
+})
+// WYSIWYG editing: the selected question's label edited in place, with the format toolbar.
+await shot('builder-inline-edit-toolbar', { width: 1440, height: 1000 }, async (p) => {
+  await builder(p)
+  await p.locator('[data-inline-text="el:join:label"]').first().click()
+  const en = p.getByLabel('Edit question label, English').first()
+  await en.waitFor({ timeout: 10000 })
+  // Select "next programme" so the toolbar shows Bold on.
+  await en.evaluate((el) => {
+    const strong = el.querySelector('strong')
+    if (!strong) return
+    const range = document.createRange()
+    range.selectNodeContents(strong)
+    const sel = document.getSelection()
+    sel?.removeAllRanges()
+    sel?.addRange(range)
+  })
+  await p.locator('[data-format-toolbar]').first().waitFor({ timeout: 10000 })
+})
+await shot('builder-inline-edit-toolbar-phone', PHONE, async (p) => {
+  await builder(p)
+  await p.locator('[data-inline-text="el:join:label"]').first().click()
+  await p.locator('[data-format-toolbar]').first().waitFor({ timeout: 10000 })
 })
 await shot('builder-form-title-inspector', { width: 1440, height: 1000 }, async (p) => {
   await builder(p)

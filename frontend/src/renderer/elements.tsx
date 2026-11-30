@@ -26,10 +26,11 @@ import { type AnswerPath, controlId, pathKey, useRenderer } from './context'
 import { FieldControl } from './fields'
 import { Markdown } from './markdown'
 import { FormText } from '@/thaana/form-text'
+import { stripInline } from '@/schema/markup'
 import { isPair, leadText } from '@/schema/texts'
 
 import { En } from './msg'
-import { isGroupControl, placement, widthClass } from './util'
+import { isGroupControl, placement, sizeOf, widthClass } from './util'
 
 /** Help text may hold lists and paragraphs, so it is a div styled like FieldDescription. */
 /** Help text: each paragraph is capped at a reading width (`Markdown measure`). */
@@ -81,10 +82,8 @@ export function QuestionView({
   // The question is one block in its label's direction (Thaana right to left, English left to
   // right), aligned by its own `align` or the form default.
   const place = placement(leadText(field.label, field.labelDv), field.align, ctx.form.settings.align, ctx.dir)
-  const labelClass = cn(
-    'df-label text-lg leading-snug',
-    invalid && 'text-destructive',
-  )
+  const labelClass = cn('df-label df-text-lg leading-snug', invalid && 'text-destructive')
+  const labelSize = sizeOf(field, ctx.form)
   // Half-width pairs: the control sits at the bottom of the cell so a neighbour's help text or
   // badge doesn't push one input below the other.
   const half = field.width === 'half'
@@ -97,10 +96,10 @@ export function QuestionView({
   const pair = label === undefined && isPair(field.label, field.labelDv)
   // A required question's "*" is decorative: the control's `aria-required`, or the label's
   // hidden "required", tells assistive technology. A label that already ends with a typed (or
-  // imported) "*" gets no second one.
+  // imported) "*" gets no second one; a bold label ("**Name**") is not a typed star.
   const labelSays = LABEL_SAYS_REQUIRED.has(field.type)
   const star = /\*\s*$/
-  const typed = star.test(field.label) || (!field.label.trim() && star.test(field.labelDv ?? ''))
+  const typed = star.test(stripInline(field.label)) || (!field.label.trim() && star.test(stripInline(field.labelDv ?? '')))
   const after = (
     <>
       {required && !typed && (
@@ -140,9 +139,9 @@ export function QuestionView({
       labelledBy={labelId}
     />
   )
-  // Help text belongs to its label (6px under it); the control sits 12px below (the frame's
-  // gap-3; a fieldset's legend sits outside the flex gap, hence its mb-3), and questions are
-  // --df-space apart (24px or more), so each label reads with its field.
+  // Help text belongs to its label (4px under it); the control sits --df-label-gap (8px) below
+  // (the frame's gap; a fieldset's legend sits outside the flex gap, hence its margin), and
+  // questions are --df-space apart (18px or more), so each label reads with its field.
   const help =
     description !== undefined
       ? description
@@ -151,7 +150,7 @@ export function QuestionView({
         )
   const body = (
     <>
-      {help && <div className="-mt-1.5">{help}</div>}
+      {help && <div className="-mt-1">{help}</div>}
       {invalid && (
         <FieldError id={errId} className="text-base">
           {/* System messages are English runs; a builder's own pattern message is content. */}
@@ -176,7 +175,7 @@ export function QuestionView({
   // and nothing moves when errors appear. Only the label and the message turn red: help text and
   // a signing statement must not read as part of the error.
   const frame = cn(
-    'relative gap-3 rounded-sm transition-colors motion-reduce:transition-none data-[invalid=true]:text-foreground',
+    'relative gap-[var(--df-label-gap)] rounded-sm transition-colors motion-reduce:transition-none data-[invalid=true]:text-foreground',
     half && 'h-full',
     invalid &&
       'before:absolute before:inset-y-0 before:-start-[15px] before:w-[3px] before:rounded-full before:bg-destructive',
@@ -186,7 +185,7 @@ export function QuestionView({
     return (
       <DirectionProvider dir={place.dir}>
         <FieldSet className={frame} data-invalid={invalid || undefined} dir={place.dir} lang={place.lang} style={place.text}>
-          <FieldLegend id={labelId} className={cn(labelClass, 'mb-3 w-full data-[variant=legend]:text-lg')}>
+          <FieldLegend id={labelId} className={cn(labelClass, 'mb-[var(--df-label-gap)] w-full')} {...labelSize}>
             {heading}
           </FieldLegend>
           {body}
@@ -196,7 +195,7 @@ export function QuestionView({
   return (
     <DirectionProvider dir={place.dir}>
       <Field className={frame} data-invalid={invalid || undefined} dir={place.dir} lang={place.lang} style={place.text}>
-        <FieldLabel htmlFor={cid} id={labelId} className={cn(labelClass, 'block w-full')}>
+        <FieldLabel htmlFor={cid} id={labelId} className={cn(labelClass, 'block w-full')} {...labelSize}>
           {heading}
         </FieldLabel>
         {body}
@@ -215,18 +214,19 @@ export function ContentView({ el, placeholder }: { el: ContentElement; placehold
           dir={place.dir}
           lang={place.lang}
           style={place.text}
-          className={cn('df-label text-xl', place.lang !== 'dv' && 'tracking-tight')}
+          {...sizeOf(el, form)}
+          className={cn('df-label df-text-xl', place.lang !== 'dv' && 'tracking-tight')}
         >
           {el.text || el.textDv ? <FormText text={el.text ?? ''} dv={el.textDv} split={place.align === 'auto'} /> : placeholder}
         </h3>
       )
     case 'paragraph':
       return el.text || el.textDv ? (
-        <div dir={place.dir} lang={place.lang}>
-          <Markdown text={el.text ?? ''} dv={el.textDv} className="text-base" align={place.align} measure rtl={place.dir === 'rtl'} />
+        <div dir={place.dir} lang={place.lang} className="df-text-base" {...sizeOf(el, form)}>
+          <Markdown text={el.text ?? ''} dv={el.textDv} align={place.align} measure rtl={place.dir === 'rtl'} />
         </div>
       ) : (
-        <p className="text-base" dir={place.dir} style={place.text}>
+        <p className="df-text-base" dir={place.dir} style={place.text} {...sizeOf(el, form)}>
           {placeholder}
         </p>
       )
@@ -253,15 +253,14 @@ export function SectionFrame({
   const place = placement(leadText(el.title, el.titleDv) || leadText(el.description, el.descriptionDv), el.align, form.settings.align, dir)
   // The heading block takes the section's direction; its questions each take their own.
   return (
-    <FieldSet className="gap-4">
+    <FieldSet className="gap-3">
       {(title ?? (el.title || el.titleDv)) && (
         <FieldLegend
           dir={place.dir}
           lang={place.lang}
           style={place.text}
-          className={cn(
-            'df-label mb-4 w-full text-lg data-[variant=legend]:text-lg',
-          )}
+          {...sizeOf(el, form)}
+          className="df-label df-text-lg mb-[var(--df-label-gap)] w-full leading-snug"
         >
           {title ?? <FormText text={el.title ?? ''} dv={el.titleDv} split={place.align === 'auto'} />}
         </FieldLegend>

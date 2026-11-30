@@ -47,7 +47,15 @@ export function BilingualField({
   const [touched, setTouched] = useState(false)
   const shown = error && (touched || publishTried) ? error : null
   const clean = (text: string) => (multiline ? text : oneLine(text))
-  const box = cn('min-h-0 text-base md:text-base', multiline ? cn('min-h-16', PER_LINE) : 'py-1.5')
+  // Compact boxes: the part is named by a small tag at the box's end, not a row of its own.
+  const box = cn('min-h-0 py-1.5 text-base md:text-base', multiline ? cn('min-h-14', PER_LINE) : '')
+  const tag = (name: string) => (
+    <InputGroupAddon align="inline-end" lang="en" dir="ltr" className="self-start pt-2 pe-2.5">
+      <InputGroupText className="text-xs" aria-hidden>
+        {name}
+      </InputGroupText>
+    </InputGroupAddon>
+  )
   return (
     <Field
       data-invalid={shown ? true : undefined}
@@ -59,11 +67,8 @@ export function BilingualField({
       }}
     >
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         <InputGroup>
-          <InputGroupAddon align="block-start" lang="en" dir="ltr">
-            <InputGroupText>English</InputGroupText>
-          </InputGroupAddon>
           <InputGroupTextarea
             id={id}
             rows={1}
@@ -76,11 +81,9 @@ export function BilingualField({
             onKeyDown={multiline ? undefined : blockEnter}
             onChange={(e) => onChange(clean(e.target.value), dv)}
           />
+          {tag('EN')}
         </InputGroup>
         <InputGroup>
-          <InputGroupAddon align="block-start" lang="en" dir="ltr">
-            <InputGroupText>Dhivehi</InputGroupText>
-          </InputGroupAddon>
           <InputGroupTextarea
             id={`${id}-dv`}
             rows={1}
@@ -92,6 +95,7 @@ export function BilingualField({
             onKeyDown={multiline ? undefined : blockEnter}
             onChange={(e) => onChange(value, clean(e.target.value))}
           />
+          {tag('DV')}
         </InputGroup>
       </div>
       {description && <FieldDescription>{description}</FieldDescription>}

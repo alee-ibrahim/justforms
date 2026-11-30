@@ -26,6 +26,7 @@ from app.importers.jotform.text import IdPool, option_values, snake
 from app.schemas.bilingual import split_document
 from app.schemas.direction import is_rtl
 from app.schemas.form import SCHEMA_VERSION, Form
+from app.text.markup import strip_inline
 
 # The "not imported" entry for the form's cover/header image; the import endpoints drop it
 # again when the logo was downloaded and becomes the form's own logo.
@@ -105,6 +106,9 @@ ADDRESS_PARTS = {
 YES = {"yes", "އާން"}
 NO = {"no", "ނޫން"}
 DEFAULT_SUBMIT = {"submit", "send", "ހުށަހަޅާ"}
+# A heading's level (Jotform's headerType Large / Default / Small) as textSize; Default (h2)
+# keeps the form's size.
+HEADING_SIZES = {"h1": "lg", "h3": "sm", "h4": "sm", "h5": "sm", "h6": "sm"}
 
 OPS = {
     "equals": "eq",
@@ -206,7 +210,7 @@ def _item(
     return ReportItem(
         qid=q.qid,
         jotform_type=q.type,
-        label=label[:200],
+        label=strip_inline(label)[:200],
         status=status,  # type: ignore[arg-type]
         justforms_type=justforms,
         element_id=el["id"] if el else None,
@@ -327,6 +331,10 @@ def _convert_question(ctx: _Ctx, q: JfQuestion) -> None:
             return
         el = {"kind": "content", "id": ctx.pool.numbered("heading"), "contentType": "heading"}
         el["text"] = q.text
+        # Jotform's Large / Small heading sizes (h1 / h3 and smaller) as textSize.
+        size = HEADING_SIZES.get(str(q.props.get("level", "h2")))
+        if size:
+            el["textSize"] = size
         ctx.add(el, q.qid)
         if q.subtext:
             ctx.add(
@@ -549,7 +557,7 @@ def _convert_question(ctx: _Ctx, q: JfQuestion) -> None:
             regular = regular[:1000]
             notes.append("Only the first 1000 options were imported.")
             status = "changed"
-        lowered = {o.lower() for o in regular}
+        lowered = {strip_inline(o).lower() for o in regular}
         if (
             t == "control_radio"
             and not has_other
@@ -710,11 +718,10 @@ def _term(ctx: _Ctx, term: dict[str, Any]) -> tuple[dict[str, Any] | None, str, 
     ftype = el["type"]
     text = str(value if value is not None else "")
     if ftype in ("single_choice", "multi_choice"):
-        match = next((o["value"] for o in el["options"] if o["label"] == text), None)
+        labels = [(o["value"], strip_inline(o["label"])) for o in el["options"]]
+        match = next((v for v, label in labels if label == text), None)
         if match is None:
-            match = next(
-                (o["value"] for o in el["options"] if o["label"].lower() == text.lower()), None
-            )
+            match = next((v for v, label in labels if label.lower() == text.lower()), None)
         if match is None:
             return None, readable, "It compares with an option the question does not have."
         if ftype == "multi_choice":

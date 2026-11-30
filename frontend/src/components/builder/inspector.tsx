@@ -52,6 +52,7 @@ import { textDirection } from '@/schema/direction'
 
 import { AlignField } from './align-field'
 import { FormAlign } from './form-align'
+import { TextSizeField } from './text-size-field'
 
 import { duplicate, requestConvert, requestDelete, wrap } from './actions'
 import { convertKind, convertTargets, type ConvertTarget, TARGET_LABELS } from './convert'
@@ -263,7 +264,7 @@ function OptionRow({
         <TooltipContent>{`Reorder option ${index + 1}`}</TooltipContent>
       </Tooltip>
       <div
-        className="flex min-w-0 flex-1 flex-col gap-1"
+        className="grid min-w-0 flex-1 grid-cols-2 gap-1"
         onBlur={(e) => {
           if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
           const parts = settle(option.label, option.labelDv ?? '')
@@ -276,7 +277,7 @@ function OptionRow({
           dir="ltr"
           value={option.label}
           placeholder={`Option ${index + 1}`}
-          className="min-h-0 py-1.5"
+          className="min-h-0 resize-none py-1"
           onKeyDown={blockEnter}
           onChange={(e) => onChange(oneLine(e.target.value), option.labelDv ?? '')}
         />
@@ -286,7 +287,7 @@ function OptionRow({
           dir="rtl"
           value={option.labelDv ?? ''}
           placeholder="Dhivehi"
-          className="min-h-0 py-1.5 placeholder:font-sans"
+          className="min-h-0 resize-none py-1 placeholder:font-sans"
           onKeyDown={blockEnter}
           onChange={(e) => onChange(option.label, oneLine(e.target.value))}
         />
@@ -862,6 +863,13 @@ function FieldPanel({ field, form }: { field: FieldElement; form: Form }) {
               inherited={form.settings.align ?? 'auto'}
               onChange={(align) => update({ align })}
             />
+            <TextSizeField
+              id="el-size"
+              label="Label size"
+              value={field.textSize}
+              inherited={form.settings.textSize ?? 'md'}
+              onChange={(textSize) => update({ textSize })}
+            />
           </FieldGroup>
         </GroupContent>
       </AccordionItem>
@@ -1030,12 +1038,21 @@ function ContainerPanel({ el, form }: { el: Extract<Element, { kind: 'section' |
                 />
               ))}
             {!(el.kind === 'content' && el.contentType !== 'heading' && el.contentType !== 'paragraph') && (
-              <AlignField
-                id="el-align"
-                value={el.align}
-                inherited={form.settings.align ?? 'auto'}
-                onChange={(align) => update({ align })}
-              />
+              <>
+                <AlignField
+                  id="el-align"
+                  value={el.align}
+                  inherited={form.settings.align ?? 'auto'}
+                  onChange={(align) => update({ align })}
+                />
+                <TextSizeField
+                  id="el-size"
+                  label={el.kind === 'content' ? 'Text size' : 'Title size'}
+                  value={el.textSize}
+                  inherited={form.settings.textSize ?? 'md'}
+                  onChange={(textSize) => update({ textSize })}
+                />
+              </>
             )}
           </FieldGroup>
         </GroupContent>
@@ -1159,6 +1176,7 @@ function FormPanel({ form }: { form: Form }) {
         dv={form.settings.descriptionDv ?? ''}
         onChange={(description, descriptionDv) => setSettings({ description, descriptionDv })}
       />
+      <TextSizeField id="form-size" value={form.settings.textSize} onChange={(textSize) => setSettings({ textSize: textSize === 'md' ? undefined : textSize })} />
       <AlignField
         id="form-title-align"
         label="Title alignment"

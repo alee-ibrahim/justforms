@@ -38,6 +38,13 @@ Every element (and page) may have align "auto"|"left"|"center"|"right"|"justify"
 (settings.align is the form default, settings.titleAlign the title's); "auto" follows the
 text's own direction; "justify" justifies paragraphs. Leave align unset unless the person
 asks for an alignment.
+One-line texts (labels, section and repeater titles, option labels, heading text, page
+titles, the form title, otherLabel, and their Dv parts) may mark a few words **bold** or
+*italic* (no nesting, no links). Use it sparingly, only to stress a key word or when the
+paper form does; never bold a whole label just to make it stand out. Every element may have
+textSize "sm"|"md"|"lg"|"xl" (the size of its label, title or heading text: 0.875, 1, 1.25,
+1.5 times normal); settings.textSize is the form default ("md" when unset). Leave textSize
+unset unless the person asks for bigger or smaller text or the paper form clearly has it.
 Every element may have visibleIf; questions may have requiredIf. Page visibleIf and page
 navigation may only read questions on earlier pages, navigation only jumps forward, and
 logic must never form a cycle (a question that depends on itself through other rules)."""

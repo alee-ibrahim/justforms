@@ -52,7 +52,7 @@ export default function DatePicker({ field, path, invalid, describedBy }: Contro
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
           className={cn(
-            'h-12 w-full max-w-64 justify-start border-input text-base font-normal sm:h-11',
+            'h-[var(--df-control-h)] w-full max-w-64 justify-start border-input text-base font-normal',
             !iso && 'text-muted-foreground',
           )}
         >

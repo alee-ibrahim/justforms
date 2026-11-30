@@ -134,6 +134,24 @@
           "default": null,
           "title": "Textdv"
         },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
+        },
         "visibleIf": {
           "anyOf": [
             {
@@ -316,6 +334,24 @@
           "title": "Sensitive",
           "type": "boolean"
         },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
+        },
         "type": {
           "const": "date",
           "title": "Type",
@@ -486,6 +522,24 @@
           "default": false,
           "title": "Sensitive",
           "type": "boolean"
+        },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
         },
         "type": {
           "const": "email",
@@ -712,6 +766,24 @@
           "title": "Sensitive",
           "type": "boolean"
         },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
+        },
         "type": {
           "const": "file",
           "title": "Type",
@@ -882,6 +954,24 @@
           "default": false,
           "title": "Sensitive",
           "type": "boolean"
+        },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
         },
         "type": {
           "const": "hidden",
@@ -1082,6 +1172,24 @@
           "default": false,
           "title": "Sensitive",
           "type": "boolean"
+        },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
         },
         "type": {
           "const": "long_text",
@@ -1372,6 +1480,24 @@
           "title": "Sensitive",
           "type": "boolean"
         },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
+        },
         "type": {
           "const": "multi_choice",
           "title": "Type",
@@ -1618,6 +1744,24 @@
           ],
           "default": null,
           "title": "Step"
+        },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
         },
         "type": {
           "const": "number",
@@ -2118,6 +2262,24 @@
           "title": "Sensitive",
           "type": "boolean"
         },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
+        },
         "type": {
           "const": "phone",
           "title": "Type",
@@ -2295,6 +2457,24 @@
           "default": false,
           "title": "Sensitive",
           "type": "boolean"
+        },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
         },
         "type": {
           "const": "rating",
@@ -2609,6 +2789,24 @@
           "title": "Minrows",
           "type": "integer"
         },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
+        },
         "visibleIf": {
           "anyOf": [
             {
@@ -2842,6 +3040,24 @@
           "title": "Kind",
           "type": "string"
         },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
+        },
         "title": {
           "anyOf": [
             {
@@ -3031,6 +3247,24 @@
           ],
           "default": null,
           "title": "Successmessagedv"
+        },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
         },
         "theme": {
           "$ref": "#/$defs/Theme"
@@ -3281,6 +3515,24 @@
           "title": "Sensitive",
           "type": "boolean"
         },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
+        },
         "type": {
           "const": "short_text",
           "title": "Type",
@@ -3477,6 +3729,24 @@
           "default": false,
           "title": "Sensitive",
           "type": "boolean"
+        },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
         },
         "type": {
           "const": "signature",
@@ -3750,6 +4020,24 @@
           "title": "Sensitive",
           "type": "boolean"
         },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
+        },
         "type": {
           "const": "single_choice",
           "title": "Type",
@@ -3955,6 +4243,24 @@
           "title": "Sensitive",
           "type": "boolean"
         },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
+        },
         "type": {
           "const": "time",
           "title": "Type",
@@ -4125,6 +4431,24 @@
           "default": false,
           "title": "Sensitive",
           "type": "boolean"
+        },
+        "textSize": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textsize"
         },
         "type": {
           "const": "yes_no",

@@ -24,6 +24,7 @@ from app.ai.providers.http import clean_schema
 from app.ai.types import ToolSpec
 from app.schemas.bilingual import split_document, text_of
 from app.schemas.form import ID_PATTERN, Form
+from app.text.markup import strip_inline
 
 ID_RE = re.compile(ID_PATTERN)
 CONTAINER_KINDS = ("section", "repeater")
@@ -74,10 +75,19 @@ AlignArg = Annotated[
 ]
 
 
+TextSizeArg = Annotated[
+    Literal["sm", "md", "lg", "xl"],
+    Field(
+        description='Default size of question labels, titles and headings ("md" when unset). '
+        "Set it only when the person asks for bigger or smaller text."
+    ),
+]
+
+
 class UpdateSettings(Args):
-    """Change the form title, description, submit button label, success message or text
-    alignment (``align``: the form default; ``titleAlign``: the title and description). Pass
-    null to clear an optional value."""
+    """Change the form title, description, submit button label, success message, text
+    alignment (``align``: the form default; ``titleAlign``: the title and description) or
+    default text size (``textSize``). Pass null to clear an optional value."""
 
     title: Text | None = None
     title_dv: Text | None = None
@@ -89,6 +99,7 @@ class UpdateSettings(Args):
     success_message_dv: Text | None = None
     align: AlignArg | None = None
     title_align: AlignArg | None = None
+    text_size: TextSizeArg | None = None
 
 
 class AddPage(Args):
@@ -427,7 +438,7 @@ class WorkingCopy:
             else:
                 raise ToolFailure("Each option must be a label or a {value, label} object.")
             if value is None or str(value).strip() == "":
-                value = unique_id(slug_id(label, f"option_{i + 1}"), taken)
+                value = unique_id(slug_id(strip_inline(label), f"option_{i + 1}"), taken)
             else:
                 value = str(value)
                 taken.add(value)
@@ -462,7 +473,7 @@ class WorkingCopy:
                 or ""
             )
             fallback = str(el.get("type") or el.get("contentType") or kind)
-            el["id"] = unique_id(slug_id(label, fallback), taken)
+            el["id"] = unique_id(slug_id(strip_inline(label), fallback), taken)
         if isinstance(el.get("options"), list):
             el["options"] = self._options(el["options"])
         if kind in CONTAINER_KINDS:
@@ -542,7 +553,7 @@ class WorkingCopy:
             True,
             {"pageId": page_id},
             action="Added page",
-            label=args.title or f"Page {position + 1}",
+            label=strip_inline(args.title) or f"Page {position + 1}",
             target_id=page_id,
             changed=True,
         )

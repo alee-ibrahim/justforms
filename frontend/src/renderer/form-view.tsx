@@ -717,7 +717,7 @@ export function FormRenderer({
           )}
         >
           {pageIndexInPath > 0 && (
-            <Button type="button" variant="outline" className="h-12 px-4 text-base" onClick={back}>
+            <Button type="button" variant="outline" className="h-[var(--df-control-h)] px-4 text-base" onClick={back}>
               <ChevronLeftIcon className="rtl:rotate-180" />
               {joinText(form.settings.backLabel, form.settings.backLabelDv) ? (
                 <ButtonText text={form.settings.backLabel} dv={form.settings.backLabelDv} />
@@ -728,7 +728,7 @@ export function FormRenderer({
           )}
           <Button
             type="button"
-            className={cn('ms-auto h-12 px-5 text-base', theme.buttonFullWidth && 'max-md:flex-1')}
+            className={cn('ms-auto h-[var(--df-control-h)] px-5 text-base', theme.buttonFullWidth && 'max-md:flex-1')}
             onClick={next}
             disabled={pageUploading || phase === 'submitting'}
             aria-describedby={pageUploading ? 'upload-wait' : undefined}
@@ -771,7 +771,7 @@ export function FormRenderer({
           <div
             ref={sheetRef}
             className={cn(
-              '@container mx-auto flex w-full max-w-[var(--df-sheet,40rem)] flex-col gap-6 bg-card p-5 md:p-10',
+              '@container mx-auto flex w-full max-w-[var(--df-sheet,40rem)] flex-col gap-6 bg-card p-5 md:p-8',
               fullPage && 'md:rounded-md md:border',
               // Embedded: no card, but the page's padding, so nothing touches the host page's edges.
               embed && 'bg-transparent',

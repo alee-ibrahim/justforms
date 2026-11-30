@@ -221,8 +221,18 @@
       'Noto Sans Thaana', sans-serif;
     --df-fit: 1;
     --df-k: calc(var(--df-text-scale, 1) * var(--df-fit));
-    /* Space between questions, with the theme's density. */
-    --df-space: calc(var(--df-gap, 2rem) * var(--df-fit));
+    /* Space between questions, with the theme's density (compact, Google-Forms-like rhythm:
+       three quarters of the theme's gap). */
+    --df-space: calc(var(--df-gap, 2rem) * var(--df-fit) * 0.75);
+    /* Density of answer boxes and choice cards (DESIGN-SYSTEM 6). 44px is the floor wherever a
+       finger may tap; a mouse pointer gets 40px choice rows. Answer boxes stay 44px: a Thaana
+       placeholder or answer (1.3x, with fili) needs the room. */
+    --df-control-h: 2.75rem;
+    --df-choice-h: 2.75rem;
+    --df-choice-py: 0.25rem;
+    --df-choice-px: 0.75rem;
+    /* A label to its control (help text sits closer, under the label). */
+    --df-label-gap: 0.5rem;
     --text-xs: calc(0.75rem * var(--df-k));
     --text-xs--line-height: calc(1rem * var(--df-k));
     --text-sm: calc(0.875rem * var(--df-k));
@@ -362,6 +372,97 @@
   .df-label :lang(dv) {
     font-weight: 400;
   }
+  /* Bold runs (`**bold**`, docs/DESIGN.md 16.6) stand out from a semibold label; Thaana bold is
+     the face's own 700 (MV Faseyha, Noto Sans Thaana), never synthetic (font-synthesis: none
+     keeps a single-weight face such as Faruma regular). */
+  [data-df-theme] :is(strong, b),
+  .df-label :is(strong, b),
+  .df-label :is(strong, b):lang(en) {
+    font-weight: 750;
+  }
+  [data-df-theme] :is(strong, b):lang(dv),
+  .df-label :is(strong, b):lang(dv) {
+    font-weight: 700;
+  }
+}
+
+/* An element's main text at its size (`textSize` as data-df-size on the text: x0.875 / 1.25 / 1.5;
+   DESIGN.md 16.6). Steps of the form's own type scale, so the theme's text size and
+   Thaana's 1.3x still apply: --text-* is resolved on the text itself (Thaana or Latin).
+   Unlayered so it beats the size utilities the generated components carry. */
+[data-df-size='sm'] {
+  --df-size: 0.875;
+}
+[data-df-size='lg'] {
+  --df-size: 1.25;
+}
+[data-df-size='xl'] {
+  --df-size: 1.5;
+}
+.df-text-base {
+  font-size: calc(var(--text-base) * var(--df-size, 1));
+  line-height: calc(var(--text-base--line-height) * var(--df-size, 1));
+}
+.df-text-lg {
+  font-size: calc(var(--text-lg) * var(--df-size, 1));
+}
+.df-text-xl {
+  font-size: calc(var(--text-xl) * var(--df-size, 1));
+  line-height: calc(var(--text-xl--line-height) * var(--df-size, 1));
+}
+
+/* Choice cards (shadcn FieldLabel around a horizontal Field): compact rows, the mark centred on
+   the text. Restyled from outside so components/ui stays generated. */
+[data-df-theme] [data-slot='field-label'] > [data-slot='field'][data-orientation='horizontal'] {
+  min-height: var(--df-choice-h);
+  padding: var(--df-choice-py) var(--df-choice-px);
+  align-items: center;
+}
+[data-df-theme] [data-slot='field-label'] > [data-slot='field'][data-orientation='horizontal'] > :is([role='radio'], [role='checkbox']),
+[data-df-theme] [data-slot='field-label'] > [data-slot='field'][data-orientation='horizontal'] > div > :is([role='radio'], [role='checkbox']) {
+  margin-top: 0;
+}
+/* Answer boxes: one height for inputs, selects and pickers. */
+[data-df-theme] .df-control {
+  min-height: var(--df-control-h);
+}
+@media (pointer: fine) {
+  [data-df-theme] {
+    --df-choice-h: 2.5rem;
+  }
+}
+
+/* The canvas's in-place editors (builder/inline-text.tsx): the text itself, editable, with no
+   box around it. The part being typed in gets a focus ring drawn outside the text (an outline
+   never moves anything); an empty part shows its prompt faintly. */
+.df-editor {
+  border-radius: 2px;
+  outline-offset: 3px;
+  caret-color: var(--primary);
+}
+.df-editor:focus {
+  outline: 2px solid color-mix(in oklab, var(--ring) 55%, transparent);
+}
+.df-editor:not(:focus) {
+  outline: 1px dashed var(--input);
+}
+.df-editor:empty::before {
+  content: attr(data-placeholder);
+}
+.df-editor:empty::before,
+.df-ghost {
+  color: var(--muted-foreground);
+  opacity: 0.75;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+/* English prompts inside a Thaana part read at the Latin size. */
+.df-editor:lang(dv):empty::before,
+:lang(dv) > .df-ghost {
+  font-size: calc(1em / 1.3);
 }
 
 /* Touch screens: every studio control is at least 44x44px (DESIGN-SYSTEM 6, WCAG 2.5.5).

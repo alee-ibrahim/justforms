@@ -75,7 +75,7 @@ export function SuccessScreen({
         </span>
       </div>
       {onAnother && (
-        <Button type="button" variant="outline" className="h-12 self-start text-base" onClick={onAnother}>
+        <Button type="button" variant="outline" className="h-[var(--df-control-h)] self-start text-base" onClick={onAnother}>
           <En>{msgs.submitAnother}</En>
         </Button>
       )}
