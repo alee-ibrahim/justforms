@@ -3213,6 +3213,18 @@
           "default": null,
           "title": "Size"
         },
+        "sizeControl": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sizecontrol"
+        },
         "submitLabel": {
           "anyOf": [
             {

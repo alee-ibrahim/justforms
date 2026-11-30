@@ -273,6 +273,17 @@ for (const size of SIZES) {
   await shot(`public-size-${size}-desktop`, DESKTOP, sized)
 }
 
+// The respondent's own size: the owner left Medium, the respondent picks Large in the header's
+// "Text size" buttons; the choice is remembered on the device (the shot is taken after a reload).
+await shot('public-size-respondent-lg-phone', PHONE, async (p) => {
+  await p.goto(`${base}/${sizeSlug('md')}`)
+  const large = p.getByRole('group', { name: 'Text size' }).getByRole('button', { name: 'Large' })
+  await large.click()
+  await p.reload()
+  await p.getByRole('group', { name: 'Text size' }).getByRole('button', { name: 'Large', pressed: true }).waitFor()
+  await p.locator('[data-df-form="lg"]').waitFor()
+})
+
 const builder = async (p) => {
   await p.goto(`${base}/forms/f1/edit`)
   await p.getByText('Maybe/Undecided').first().waitFor({ timeout: 15000 })

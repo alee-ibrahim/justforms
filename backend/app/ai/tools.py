@@ -91,12 +91,21 @@ FormSizeArg = Annotated[
     ),
 ]
 
+SizeControlArg = Annotated[
+    bool,
+    Field(
+        description="Whether respondents see a Small/Medium/Large control on the public form "
+        "to change its size for themselves (on when unset). Set false only when the person "
+        "asks to hide it."
+    ),
+]
+
 
 class UpdateSettings(Args):
     """Change the form title, description, submit button label, success message, text
     alignment (``align``: the form default; ``titleAlign``: the title and description),
-    default text size (``textSize``) or the size of the whole form (``size``). Pass null to
-    clear an optional value."""
+    default text size (``textSize``), the size of the whole form (``size``) or whether
+    respondents may change that size (``sizeControl``). Pass null to clear an optional value."""
 
     title: Text | None = None
     title_dv: Text | None = None
@@ -110,6 +119,7 @@ class UpdateSettings(Args):
     title_align: AlignArg | None = None
     text_size: TextSizeArg | None = None
     size: FormSizeArg | None = None
+    size_control: SizeControlArg | None = None
 
 
 class AddPage(Args):
@@ -528,7 +538,8 @@ class WorkingCopy:
         for key in args.model_fields_set:
             camel = to_camel(key)
             value = getattr(args, key)
-            if value is None:
+            # sizeControl is on while unset: store only "off".
+            if value is None or (camel == "sizeControl" and value is True):
                 if camel == "title":
                     raise ToolFailure("The form needs a title.")
                 settings.pop(camel, None)
