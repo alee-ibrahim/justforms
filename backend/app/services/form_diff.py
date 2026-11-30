@@ -121,6 +121,7 @@ SETTINGS_PROPS: dict[str, tuple[str, str]] = _with_dv(
         "align": ("Text alignment", "align"),
         "titleAlign": ("Title alignment", "align"),
         "textSize": ("Text size", "size"),
+        "size": ("Form size", "formsize"),
         "submitLabel": ("Submit button text", "text"),
         "nextLabel": ("Next button text", "text"),
         "backLabel": ("Back button text", "text"),
@@ -131,6 +132,7 @@ SETTINGS_PROPS: dict[str, tuple[str, str]] = _with_dv(
 )
 
 SIZE_WORDS = {"sm": "Small", "md": "Normal", "lg": "Large", "xl": "Extra large"}
+FORM_SIZE_WORDS = {"sm": "Small", "md": "Medium", "lg": "Large"}
 ALIGN_WORDS = {
     "auto": "Automatic",
     "left": "Left",
@@ -367,6 +369,8 @@ def display(kind: str, value: Any, doc: Doc) -> list[Piece] | None:
         return [word(ALIGN_WORDS.get(str(value), "Automatic"))]
     if kind == "size":
         return [word(SIZE_WORDS.get(str(value), "Normal"))]
+    if kind == "formsize":
+        return [word(FORM_SIZE_WORDS.get(str(value), "Medium"))]
     if kind == "logic":
         return condition_text(value, doc)
     if kind == "nav":

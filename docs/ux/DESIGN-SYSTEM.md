@@ -301,8 +301,8 @@ Base unit 4px (Tailwind default). Two densities:
 |---|---|---|
 | Control height | 32px (`h-8`, shadcn default) | 48px on phones, 44px ≥ sm (`h-12 sm:h-11`), 48px ≥ 1024px |
 | Touch target | 32px with 8px gap with a mouse; ≥ 44×44px on touch screens (`pointer: coarse` rules in `index.css`) | ≥ 44×44px always |
-| Field-to-field gap | 16px in inspector | 32px between questions (`gap-(--df-space)`, theme density), 36px ≥ 1024px |
-| Label to input | 8px | 12px (`gap-3`); help text sits between label and input, 6px under the label (`-mt-1.5`). Always well under the question gap (24px compact) |
+| Field-to-field gap | 16px in inspector | 30px between questions at Medium (`gap-(--df-space)` = theme density gap x `--df-scale`, 32px comfortable), 34px ≥ 1024px, never under 24px |
+| Label to input | 8px | 8px x `--df-scale` (`--df-label-gap`); help text sits between label and input, 4px under the label (`-mt-1`), 15px x scale (Thaana 1.3x), line-height 1.5 Latin / 1.75 Thaana, sized per paragraph from its own script. Always well under the question gap |
 | Panel padding | 12–16px | sheet padding 20px phone, 40px tablet, 44px ≥ 1024px |
 | Table row | 40px | n/a |
 
@@ -319,10 +319,15 @@ page. Inside every form root (`[data-df-theme]`) a viewport media query sets:
 
 - `--df-fit: 1.125`: every form `--text-*` (Latin and Thaana) is multiplied by it on top of the
   theme's text size, so S/M/L/XL keep their steps (M: body 18px, questions 21px);
-- `--spacing: 0.2727rem` (x1.09): Tailwind's spacing unit inside the form only, so 44px
-  controls become 48px and icons, padding and gaps grow in proportion;
-- `--df-space` = `--df-gap` x `--df-fit`: the space between questions (theme density);
+- `--df-pad: 1.09`: Tailwind's spacing unit inside the form (`--spacing` = 0.25rem x
+  `--df-pad` x `--df-scale`), so controls, icons, padding and gaps grow in proportion;
+- `--df-space` = `--df-gap` x `--df-fit` x `--df-scale` (min 24px): the space between questions;
 - `--df-sheet` = `--df-page-width` x 1.2: narrow 40.8rem, standard 48rem, wide 57.6rem.
+
+**Form size (`settings.size`).** `--df-scale` on the form root (Small 0.875, Medium 0.9375,
+Large 1.125; Medium is a step under the plain type scale so phones aren't oversized) multiplies
+`--df-k`, `--spacing`, `--df-space`, `--df-control-h` (floor 44px) and `--df-choice-h` (floor
+44px on touch, 40px with a mouse) together.
 
 Below 1024px nothing changes. The builder canvas, preview and submission sheet render the same
 sizes as the public page at the same screen width. Studio phone previews

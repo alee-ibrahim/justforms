@@ -214,25 +214,34 @@
   /* A form theme (docs/ux/FORM-THEME-SCREENS.md 3.5): the form root carries data-df-theme; the
      theme's variables (--df-*) come from its stylesheet (public pages) or inline (studio). The
      form's own type scale (16 / 19 / 23 / 28 / 33 at text size M) is multiplied by the theme's
-     text size and, on desktops, by --df-fit (DESIGN-SYSTEM 4.2, 6). Thaana sizes below scale
-     the same way. */
+     text size, by the form's size (--df-scale, settings.size) and, on desktops, by --df-fit
+     (DESIGN-SYSTEM 4.2, 6). Thaana sizes below scale the same way. */
   [data-df-theme] {
     font-family: var(--df-font-latin, 'Inter Variable'), 'Inter Fallback', Roboto, 'Segoe UI', 'Helvetica Neue', Arial, 'MV Faseyha', Faruma,
       'Noto Sans Thaana', sans-serif;
+    /* The form's size (settings.size, data-df-form on this root): one multiplier for text,
+       Tailwind's spacing unit (paddings and gaps), answer boxes, choice cards and the space
+       between questions, so a form keeps its proportions at every size. Medium (unset) sits a
+       step under the plain type scale so phones aren't oversized. */
+    --df-scale: 0.9375;
     --df-fit: 1;
-    --df-k: calc(var(--df-text-scale, 1) * var(--df-fit));
-    /* Space between questions, with the theme's density (compact, Google-Forms-like rhythm:
-       three quarters of the theme's gap). */
-    --df-space: calc(var(--df-gap, 2rem) * var(--df-fit) * 0.75);
+    /* Desktops grow the spacing unit a little (x1.09) with the type (x1.125). */
+    --df-pad: 1;
+    --df-k: calc(var(--df-text-scale, 1) * var(--df-fit) * var(--df-scale));
+    --spacing: calc(0.25rem * var(--df-pad) * var(--df-scale));
+    /* Space between questions: the theme's density gap (32px comfortable, 36px on desktops), at
+       the form's size, never under 24px, so each question reads as its own block. The tighter
+       label-to-control and option-to-option spacing below keep a question together. */
+    --df-space: max(1.5rem, calc(var(--df-gap, 2rem) * var(--df-fit) * var(--df-scale)));
     /* Density of answer boxes and choice cards (DESIGN-SYSTEM 6). 44px is the floor wherever a
-       finger may tap; a mouse pointer gets 40px choice rows. Answer boxes stay 44px: a Thaana
-       placeholder or answer (1.3x, with fili) needs the room. */
-    --df-control-h: 2.75rem;
-    --df-choice-h: 2.75rem;
-    --df-choice-py: 0.25rem;
-    --df-choice-px: 0.75rem;
+       finger may tap (any size); a mouse pointer gets 40px choice rows at small. Answer boxes
+       never go under 44px: a Thaana placeholder or answer (1.3x, with fili) needs the room. */
+    --df-control-h: max(2.75rem, calc(2.75rem * var(--df-pad) * var(--df-scale)));
+    --df-choice-h: var(--df-control-h);
+    --df-choice-py: var(--spacing);
+    --df-choice-px: calc(var(--spacing) * 3);
     /* A label to its control (help text sits closer, under the label). */
-    --df-label-gap: 0.5rem;
+    --df-label-gap: calc(var(--spacing) * 2);
     --text-xs: calc(0.75rem * var(--df-k));
     --text-xs--line-height: calc(1rem * var(--df-k));
     --text-sm: calc(0.875rem * var(--df-k));
@@ -248,15 +257,22 @@
     --text-3xl: calc(2.0625rem * var(--df-k));
     --text-3xl--line-height: calc(2.5rem * var(--df-k));
   }
+  /* The form's size (settings.size): small and large around medium. */
+  [data-df-theme][data-df-form='sm'] {
+    --df-scale: 0.875;
+  }
+  [data-df-theme][data-df-form='lg'] {
+    --df-scale: 1.125;
+  }
   /* The sheet's width: the theme's page width (40rem standard), a fifth wider on desktops. */
   :root,
   [data-df-theme] {
     --df-sheet: var(--df-page-width, 40rem);
   }
   /* Desktops (DESIGN-SYSTEM 6): the form steps up one size. Type x1.125 (body 18px, questions
-     21px at text size M), Tailwind's spacing unit x1.09 inside the form (44px controls become
-     48px, padding and gaps grow with them) and the sheet x1.2 (standard 48rem). Phone previews
-     in the studio (data-df-device="phone") keep phone sizes on any screen. */
+     21px at text size M, before the form's size), Tailwind's spacing unit x1.09 inside the form
+     (padding, gaps and controls grow with it) and the sheet x1.2 (standard 48rem). Phone
+     previews in the studio (data-df-device="phone") keep phone sizes on any screen. */
   @media (width >= 64rem) {
     :root,
     [data-df-theme] {
@@ -264,7 +280,7 @@
     }
     [data-df-theme]:not([data-df-device='phone'], [data-df-device='phone'] *) {
       --df-fit: 1.125;
-      --spacing: 0.2727rem;
+      --df-pad: 1.09;
     }
     [data-df-device='phone'],
     [data-df-device='phone'] [data-df-theme] {
@@ -346,8 +362,9 @@
     font-size: calc(1em / 1.3);
   }
   /* The reverse: a Latin run inside Dhivehi text ("PPY ގެ ...") is set back to the Latin size,
-     so it doesn't loom over the Thaana. */
-  :lang(dv) > span[lang='en'][dir='ltr'] {
+     so it doesn't loom over the Thaana; so is an English option ("Yes") or message isolated in
+     a Dhivehi question. */
+  :lang(dv) > :is(span, bdi)[lang='en'][dir='ltr'] {
     font-size: calc(1em / 1.3);
   }
   /* Thaana underlines sit below the lower vowel signs. */
@@ -417,6 +434,22 @@
   line-height: calc(var(--text-xl--line-height) * var(--df-size, 1));
 }
 
+/* Help text (questions, sections, repeaters): clearly smaller and lighter than the label, at
+   15px x the form's scale. Sized per paragraph or part from its own script, not from the
+   question's: an English help line under a Dhivehi label would otherwise inherit the Thaana
+   size and line-height. Latin reads at a normal 1.5 line-height; Thaana is 1.3x with room for
+   fili. */
+.df-help,
+.df-help :is(p, ul, li, [data-part]) {
+  font-size: calc(0.9375rem * var(--df-k, 1));
+  line-height: 1.5;
+}
+.df-help:lang(dv),
+.df-help :is(p, ul, li, [data-part]):lang(dv) {
+  font-size: calc(0.9375rem * 1.3 * var(--df-k, 1));
+  line-height: 1.75;
+}
+
 /* Choice cards (shadcn FieldLabel around a horizontal Field): compact rows, the mark centred on
    the text. Restyled from outside so components/ui stays generated. */
 [data-df-theme] [data-slot='field-label'] > [data-slot='field'][data-orientation='horizontal'] {
@@ -438,7 +471,14 @@
 }
 @media (pointer: fine) {
   [data-df-theme] {
-    --df-choice-h: 2.5rem;
+    --df-choice-h: max(2.5rem, calc(2.5rem * var(--df-pad) * var(--df-scale)));
+  }
+}
+/* Phones: what is typed never goes under 16px, so a small form doesn't make the browser zoom in
+   on focus. Resolved on the box itself (Thaana boxes are 1.3x anyway). */
+@media (pointer: coarse) {
+  [data-df-theme] :is(input, textarea, select):not([type='checkbox'], [type='radio'], [type='range']) {
+    font-size: max(1rem, var(--text-base));
   }
 }
 

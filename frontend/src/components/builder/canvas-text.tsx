@@ -419,7 +419,7 @@ export function OptionList({ field, active }: { field: ChoiceField; active: bool
         </div>
       )}
       {field.allowOther && joinText(field.otherHelp, field.otherHelpDv) && (
-        <div className={cn('text-base text-muted-foreground', active && 'pointer-coarse:ps-12')}>
+        <div className={cn('df-help text-muted-foreground', active && 'pointer-coarse:ps-12')}>
           <Markdown
             text={field.otherHelp ?? ''}
             dv={field.otherHelpDv}

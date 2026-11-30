@@ -42,7 +42,7 @@ export function OtherHelp({ field, id }: { field: OtherTexts; id: string }) {
       <Markdown
         text={field.otherHelp ?? ''}
         dv={field.otherHelpDv}
-        className="text-base text-muted-foreground"
+        className="df-help text-muted-foreground"
         align={place.align}
         measure
         rtl={place.dir === 'rtl'}

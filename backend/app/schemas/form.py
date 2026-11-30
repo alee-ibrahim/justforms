@@ -77,6 +77,13 @@ or paragraph's text): small, normal, large, extra large, a step of the form's ow
 still apply. ``settings.textSize`` is the form default; unset is ``md``. Bold and italic are
 inline markup in the text itself (``**bold**``, ``*italic*``, :mod:`app.text.markup`)."""
 
+FormSize = Literal["sm", "md", "lg"]
+"""Size of the whole filled-in form (``settings.size``): small, medium (unset) or large. One
+multiplier on the form root scales every text (Latin and Thaana alike), the help text, the
+answer boxes and choice cards, paddings and the space between questions, so the form keeps
+its proportions (touch targets never drop below 44px). Element ``textSize`` steps still apply
+on top. PDFs and emails ignore it."""
+
 
 # --------------------------------------------------------------------------------------
 # Conditions (section 5.1)
@@ -448,6 +455,8 @@ class Settings(SchemaModel):
     title_align: Align | None = None
     # Default size of every element's main text; unset is ``md`` (normal).
     text_size: TextSize | None = None
+    # Size of the whole filled-in form (text, controls, spacing); unset is ``md`` (medium).
+    size: FormSize | None = None
     submit_label: Text | None = None
     submit_label_dv: TextDv | None = None
     # The wizard's Next and Back buttons; English "Next"/"Back" when both parts are empty.

@@ -345,6 +345,12 @@ def test_update_settings() -> None:
     assert w.schema["pages"][1]["align"] == "left"
     assert w.run("update_field", {"id": "name", "changes": {"align": "right"}}).ok
     assert not w.run("update_settings", {"theme": {"accent": "#000000"}}).ok
+    # The whole form's size: small, medium (unset) or large.
+    assert w.run("update_settings", {"size": "lg"}).ok
+    assert w.schema["settings"]["size"] == "lg"
+    assert not w.run("update_settings", {"size": "xl"}).ok
+    assert w.run("update_settings", {"size": None}).ok
+    assert "size" not in w.schema["settings"]
 
 
 def test_flags_and_filled_in() -> None:
