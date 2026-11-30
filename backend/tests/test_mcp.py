@@ -388,7 +388,10 @@ async def test_submissions_follow_the_forms_ai_reading_setting(
     ok, out = await call(
         client, "query_submissions", {"formId": fid, "groupBy": [{"field": "atoll"}]}
     )
-    assert ok and out["matched"] == 5, out
+    assert ok and out["matched"] == {"submissions": 5}, out
+    # With reading answers off, groups under the minimum size merge into one.
+    assert len(out["groups"]) == 1 and out["groups"][0]["submissions"] == 5, out
+    assert out["groups"][0]["label"]["atoll"].startswith("Fewer than"), out
     # Reading answers is refused while the owner hasn't allowed AI to read them.
     ok, out = await call(client, "read_answers", {"formId": fid, "fields": ["mission"]})
     assert not ok and "Allow AI to read answers" in out["error"]
