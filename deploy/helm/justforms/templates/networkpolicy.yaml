@@ -37,7 +37,8 @@ spec:
           protocol: TCP
   {{- end }}
 ---
-# Backend: only the frontend may connect.
+# Backend: only the frontend may connect, plus `networkPolicy.mcp.from` (the MCP client) when
+# mcp.enabled.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -62,6 +63,13 @@ spec:
       ports:
         - port: http
           protocol: TCP
+    {{- if and .Values.mcp.enabled $np.mcp.from }}
+    - from:
+        {{- toYaml $np.mcp.from | nindent 8 }}
+      ports:
+        - port: http
+          protocol: TCP
+    {{- end }}
   {{- if $np.egress.enabled }}
   egress:
     {{- include "justforms.dnsEgress" . | nindent 4 }}

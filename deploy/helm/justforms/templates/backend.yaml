@@ -55,6 +55,18 @@ spec:
           {{- include "justforms.backendEnv" . | trim | nindent 10 }}
             - name: FORWARDED_ALLOW_IPS
               value: {{ $c.forwardedAllowIps | default (join "," .Values.trustedProxies) | default "127.0.0.1,::1" | quote }}
+            {{- if .Values.mcp.enabled }}
+            # MCP server for AI agent platforms (API only, not the worker)
+            - name: JUSTFORMS_MCP_USER_HEADER
+              value: {{ .Values.mcp.userHeader | quote }}
+            - name: JUSTFORMS_MCP_SCOPES
+              value: {{ join "," .Values.mcp.scopes | quote }}
+            - name: JUSTFORMS_MCP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.mcp.existingSecret | default .Values.existingSecret }}
+                  key: {{ .Values.mcp.existingSecretKey }}
+            {{- end }}
           {{- include "justforms.appVolumeMounts" (dict "root" . "storage" true) | nindent 10 }}
           securityContext:
             {{- toYaml .Values.containerSecurityContext | nindent 12 }}

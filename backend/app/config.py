@@ -1,6 +1,8 @@
 """Application settings, loaded from environment variables (prefix ``JUSTFORMS_``)."""
 
+import json
 import logging
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from itertools import pairwise
@@ -29,6 +31,13 @@ def _csv(value: object) -> object:
 
 
 CsvList = Annotated[list[str], NoDecode]
+
+# HTTP header names (RFC 9110 tokens, kept to letters, digits and "-").
+_HEADER_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,63}$")
+# Headers JustForms sets itself on provider requests; settings may not replace them.
+_RESERVED_HEADERS = frozenset(
+    {"authorization", "content-type", "content-length", "host", "transfer-encoding"}
+)
 
 # Thaana fonts a form theme offers by default (JUSTFORMS_THAANA_FONTS).
 DEFAULT_THAANA_FONTS = (
@@ -354,6 +363,22 @@ class Settings(BaseSettings):
     ai_max_form_chars: int = Field(default=80_000, ge=1000)
     # Scripted turns for the fake provider (JSON file; see app/ai/providers/fake.py).
     ai_fake_script: Path | None = None
+    # openai_compat only. Extra headers sent with every request, as a JSON object
+    # ({"X-Gateway-App": "forms"}), for gateways that want them.
+    ai_extra_headers: Annotated[dict[str, str], NoDecode] = Field(default_factory=dict)
+    # openai_compat only. Name of a header that carries the signed-in person's email on each
+    # request, for gateways that bill or check usage per person (e.g. X-End-User). Empty: none.
+    ai_user_header: str = ""
+
+    # -- MCP server (DESIGN 12.7) ------------------------------------------------------------
+    # Bearer token an MCP client (an AI agent platform) sends. Unset: /mcp answers 404.
+    mcp_token: SecretStr | None = None
+    # Header naming the person a tool call is for (their email). Asserted by the client
+    # under the token: only give the token to a client you trust to name people truthfully.
+    mcp_user_header: str = "X-MCP-User"
+    # What MCP clients may do: "read" (list forms, read submissions) and/or "write" (create,
+    # edit and publish forms). Each call still runs with the person's own form roles.
+    mcp_scopes: CsvList = Field(default_factory=lambda: ["read"])
 
     # -- branding (instance defaults; each organisation can override them in Settings) -------
     # Empty values fall back to JustForms' own identity.
@@ -405,6 +430,7 @@ class Settings(BaseSettings):
         "ai_vision_model",
         "ai_vision",
         "ai_fake_script",
+        "mcp_token",
         "brand_primary_color",
         "brand_support_url",
         "brand_logo_file",
@@ -434,11 +460,57 @@ class Settings(BaseSettings):
         "webhook_allowed_cidrs",
         "demo_login_emails",
         "thaana_fonts",
+        "mcp_scopes",
         mode="before",
     )
     @classmethod
     def _split_csv(cls, value: object) -> object:
         return _csv(value)
+
+    @field_validator("ai_extra_headers", mode="before")
+    @classmethod
+    def _extra_headers_json(cls, value: object) -> object:
+        # From the environment: a JSON object; empty (Compose passes unset variables as "")
+        # means none.
+        if isinstance(value, str):
+            if not value.strip():
+                return {}
+            try:
+                return json.loads(value)
+            except ValueError:
+                raise ValueError("JUSTFORMS_AI_EXTRA_HEADERS must be a JSON object") from None
+        return value
+
+    @field_validator("ai_extra_headers")
+    @classmethod
+    def _extra_headers(cls, value: dict[str, str]) -> dict[str, str]:
+        for name, header in value.items():
+            if not _HEADER_NAME.match(name):
+                raise ValueError(f"JUSTFORMS_AI_EXTRA_HEADERS: {name!r} is not a header name")
+            if name.lower() in _RESERVED_HEADERS:
+                raise ValueError(f"JUSTFORMS_AI_EXTRA_HEADERS: {name!r} can't be set here")
+            if any(c in header for c in "\r\n\0"):
+                raise ValueError(f"JUSTFORMS_AI_EXTRA_HEADERS: {name!r} has a line break")
+        return value
+
+    @field_validator("ai_user_header", "mcp_user_header")
+    @classmethod
+    def _header_name(cls, value: str) -> str:
+        value = value.strip()
+        if value and not _HEADER_NAME.match(value):
+            raise ValueError(f"{value!r} is not a header name")
+        if value.lower() in _RESERVED_HEADERS:
+            raise ValueError(f"{value!r} can't carry the person's email")
+        return value
+
+    @field_validator("mcp_scopes")
+    @classmethod
+    def _mcp_scopes(cls, value: list[str]) -> list[str]:
+        scopes = [v.strip().lower() for v in value]
+        for scope in scopes:
+            if scope not in ("read", "write"):
+                raise ValueError(f"JUSTFORMS_MCP_SCOPES: {scope!r} is not read or write")
+        return scopes
 
     @field_validator("demo_login_emails")
     @classmethod

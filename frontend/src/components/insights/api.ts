@@ -243,6 +243,8 @@ export function askErrorText(code: string | null | undefined): string {
   switch (code) {
     case 'ai_budget_exceeded':
       return "Today's AI allowance is used up. Try again tomorrow."
+    case 'provider_quota':
+      return "The AI service's usage limit has been reached. Try again later, or ask your administrator."
     case 'too_many_requests':
       return 'Too many questions in a short time. Wait a few minutes and ask again.'
     case 'too_large':

@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 import pytest
 
-from app.ai.providers import make_provider
+from app.ai.providers import for_user, make_provider
 from app.ai.providers.anthropic import AnthropicProvider
 from app.ai.providers.gemini import GeminiProvider
 from app.ai.providers.openai_compat import OpenAICompatProvider
@@ -292,3 +292,91 @@ async def test_missing_usage_is_estimated() -> None:
     assert out.usage.total == 0
     usage = usage_of(out, 1234)
     assert usage.input_tokens == 1234 and usage.output_tokens == 101
+
+
+async def test_gateway_headers_and_the_person() -> None:
+    """A model gateway gets the configured extra headers on every request, and the person's
+    email in the user header only on a provider scoped to them; the shared one never names
+    anyone."""
+    reply = {"choices": [{"message": {"content": "ok"}}]}
+    rec = Recorder((200, reply), (200, reply))
+    p = OpenAICompatProvider(
+        model="gateway-default",
+        base_url="https://gateway.internal/v1",
+        api_key=KEY,
+        client=rec.client(),
+        extra_headers={"X-Gateway-App": "forms"},
+        user_header="X-End-User",
+    )
+    scoped = for_user(p, "aisha@example.org")
+    assert scoped is not p
+    await scoped.run_turn("s", [ChatMessage("user", text="x")], [], max_output_tokens=5)
+    await p.run_turn("s", [ChatMessage("user", text="x")], [], max_output_tokens=5)
+    first, second = rec.requests
+    assert first.headers["x-end-user"] == "aisha@example.org"
+    assert first.headers["x-gateway-app"] == "forms"
+    assert first.headers["authorization"] == f"Bearer {KEY}"
+    assert "x-end-user" not in second.headers
+    assert second.headers["x-gateway-app"] == "forms"
+
+
+def test_for_user_without_a_user_header_is_the_same_provider() -> None:
+    p = OpenAICompatProvider(model="m", base_url="http://llm/v1")
+    assert for_user(p, "aisha@example.org") is p
+    g = GeminiProvider(model="g", api_key=KEY)
+    assert for_user(g, "aisha@example.org") is g
+
+
+def test_factory_passes_gateway_settings() -> None:
+    s = Settings(
+        environment="test",
+        ai_provider="openai_compat",
+        ai_model="m",
+        ai_base_url="https://gateway.internal/v1",
+        ai_extra_headers={"X-Gateway-App": "forms"},
+        ai_user_header="X-End-User",
+    )
+    p = make_provider(s)
+    assert isinstance(p, OpenAICompatProvider)
+    headers = for_user(p, "a@example.org").headers()  # type: ignore[attr-defined]
+    assert headers == {"X-Gateway-App": "forms", "X-End-User": "a@example.org"}
+
+
+def test_extra_headers_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JUSTFORMS_AI_EXTRA_HEADERS", '{"X-Gateway-App": "forms"}')
+    assert Settings(environment="test").ai_extra_headers == {"X-Gateway-App": "forms"}
+    # Compose passes unset variables as empty strings.
+    monkeypatch.setenv("JUSTFORMS_AI_EXTRA_HEADERS", "")
+    assert Settings(environment="test").ai_extra_headers == {}
+    monkeypatch.setenv("JUSTFORMS_AI_EXTRA_HEADERS", "X-Gateway-App: forms")
+    with pytest.raises(ValueError):
+        Settings(environment="test")
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"ai_extra_headers": {"Authorization": "Bearer x"}},
+        {"ai_extra_headers": {"Bad Header": "x"}},
+        {"ai_extra_headers": {"X-Ok": "a\r\nX-Injected: b"}},
+        {"ai_user_header": "Authorization"},
+        {"ai_user_header": "not a header"},
+        {"mcp_user_header": "Host"},
+        {"mcp_scopes": "read,admin"},
+    ],
+)
+def test_gateway_and_mcp_settings_are_checked(kwargs: dict[str, Any]) -> None:
+    with pytest.raises(ValueError):
+        Settings(**{"environment": "test", **kwargs})
+
+
+async def test_gateway_budget_used_up_is_a_quota_error() -> None:
+    """402 (a gateway's usage budget) is not retried and tells the studio what happened."""
+    rec = Recorder((402, {"error": {"code": "budget_exhausted"}}))
+    p = OpenAICompatProvider(model="m", base_url="http://gw/v1", client=rec.client())
+    with pytest.raises(ProviderError) as exc:
+        await p.run_turn("s", [ChatMessage("user", text="x")], [], max_output_tokens=10)
+    assert exc.value.code == "quota" and exc.value.outcome_code == "provider_quota"
+    assert len(rec.requests) == 1
+    assert ProviderError("unavailable").outcome_code == "provider_unavailable"
+    assert ProviderError("bad_response").outcome_code == "provider_error"

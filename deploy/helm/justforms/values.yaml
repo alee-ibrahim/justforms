@@ -240,10 +240,33 @@ ai:
   providerLabel: ""       # JUSTFORMS_AI_PROVIDER_LABEL: deprecated and ignored
   dailyTokensPerUser: ""  # JUSTFORMS_AI_DAILY_TOKENS_PER_USER (empty = app default)
   dailyTokensPerOrg: ""   # JUSTFORMS_AI_DAILY_TOKENS_PER_ORG (empty = app default)
+  # openai_compat behind a model gateway: headers sent with every request
+  # (JUSTFORMS_AI_EXTRA_HEADERS), and the name of a header that carries the signed-in
+  # person's email on each request (JUSTFORMS_AI_USER_HEADER), for gateways that check or
+  # bill usage per person. Put secret values in the key, not here.
+  extraHeaders: {}
+  userHeader: ""
   # Secret with the provider key. Required for gemini and anthropic; optional for
   # openai_compat (local servers usually need none). Give JustForms its own key.
   existingSecret: ""
   existingSecretKey: JUSTFORMS_AI_API_KEY
+
+# ------------------------------------------------------------------------------------------
+# MCP server (optional): forms and submissions as tools for an AI agent platform, at
+# http://<release>-backend:<backend.port>/mcp inside the cluster (never on the public route).
+# Each tool call runs as the person the client names in userHeader, with that person's own
+# roles. The client is trusted to name people truthfully: give the token to one trusted
+# client and allow only it in networkPolicy.mcp.from (docs/mcp.md).
+# ------------------------------------------------------------------------------------------
+mcp:
+  enabled: false
+  # read: list and read forms, count and read submissions (answers only on forms whose owner
+  # allowed AI to read them); write: create, edit and publish forms.
+  scopes: [read]          # JUSTFORMS_MCP_SCOPES
+  userHeader: X-MCP-User  # JUSTFORMS_MCP_USER_HEADER: header with the person's email
+  # Secret holding the client's bearer token (JUSTFORMS_MCP_TOKEN). Empty: existingSecret.
+  existingSecret: ""
+  existingSecretKey: JUSTFORMS_MCP_TOKEN
 
 # ------------------------------------------------------------------------------------------
 # Branding: instance defaults. Each organisation can override them in the studio
@@ -537,16 +560,24 @@ httpRoute:
 # NetworkPolicy (off by default)
 # ------------------------------------------------------------------------------------------
 # Ingress: frontend accepts traffic on its HTTP port from `frontend.from` peers (empty = any);
-# backend accepts traffic only from the frontend; worker accepts none.
+# backend accepts traffic only from the frontend (and `mcp.from` peers when mcp.enabled);
+# worker accepts none.
 # Egress (when egress.enabled): every pod may reach DNS; frontend may reach the backend;
-# backend and worker may reach `egress.to` rules (Postgres, Redis, SMTP, S3, IdP, webhook
-# receivers). Leave egress disabled unless you list all of those.
+# backend and worker may reach `egress.to` rules (Postgres, Redis, SMTP, S3, IdP, AI provider
+# or gateway, webhook receivers). Leave egress disabled unless you list all of those.
 networkPolicy:
   enabled: false
   frontend:
     from: []
     #  - namespaceSelector:
     #      matchLabels: {kubernetes.io/metadata.name: ingress-system}
+  # The MCP client's pods (mcp.enabled). Empty: no rule, so the client can't connect.
+  mcp:
+    from: []
+    #  - namespaceSelector:
+    #      matchLabels: {kubernetes.io/metadata.name: agent-platform}
+    #    podSelector:
+    #      matchLabels: {app.kubernetes.io/name: agent-platform}
   egress:
     enabled: false
     dnsNamespaceSelector:

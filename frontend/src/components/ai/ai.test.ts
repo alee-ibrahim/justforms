@@ -30,9 +30,10 @@ describe('parseSse', () => {
 
 describe('messages', () => {
   it('explains every error with a next step', () => {
-    for (const code of ['provider_unavailable', 'ai_budget_exceeded', 'tool_limit', 'form_too_large', 'unknown'])
+    for (const code of ['provider_unavailable', 'provider_quota', 'ai_budget_exceeded', 'tool_limit', 'form_too_large', 'unknown'])
       expect(errorText({ code })).toMatch(/\.$/)
     expect(errorText({ code: 'ai_budget_exceeded' })).toContain('resets tomorrow')
+    expect(errorText({ code: 'provider_quota' })).toContain('usage limit')
   })
 
   it('checks paper files', () => {

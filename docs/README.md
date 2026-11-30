@@ -11,6 +11,7 @@ Start with the [project README](../README.md) for a summary and the quickstart.
 | [Deployment](deployment.md) | Docker Compose (and its `dev`, Keycloak, tunnel profiles), Helm, upgrades and backups |
 | [Security](security.md) | Sessions, public forms, headers, signed PDFs and the verify page, reporting issues |
 | [Webhooks](webhooks.md) | Events, payloads and signature verification, with reference verifiers in [webhooks/](webhooks/) |
+| [MCP server](mcp.md) | Forms and submissions as tools for an AI agent platform: auth, the person on each call, tools, deployment |
 
 ## Building JustForms
 

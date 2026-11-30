@@ -968,6 +968,14 @@
             }
           }
         },
+        "mcp": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "array"
+            }
+          }
+        },
         "egress": {
           "type": "object",
           "properties": {
@@ -1025,6 +1033,44 @@
             "string",
             "integer"
           ]
+        },
+        "extraHeaders": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "userHeader": {
+          "type": "string"
+        },
+        "existingSecret": {
+          "type": "string"
+        },
+        "existingSecretKey": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ]
+          }
+        },
+        "userHeader": {
+          "type": "string",
+          "minLength": 1
         },
         "existingSecret": {
           "type": "string"

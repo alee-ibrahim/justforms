@@ -171,10 +171,16 @@ replacing the file.
   emptyDirs for `/etc/nginx/conf.d` (rendered templates), `/var/cache/nginx`, `/run` and
   `/tmp`. Backend, worker, migrate and frontend all satisfy `restricted`.
 - NetworkPolicies (`networkPolicy.enabled`): the frontend accepts HTTP from
-  `networkPolicy.frontend.from` (anyone when empty), the backend only from the frontend, the
-  worker from nobody. With `networkPolicy.egress.enabled`, egress is limited to DNS, frontend to
-  backend, and `networkPolicy.egress.to` for backend and worker (Postgres, Redis, SMTP, S3, IdP,
-  timestamp authority, webhook receivers).
+  `networkPolicy.frontend.from` (anyone when empty), the backend only from the frontend (and
+  from `networkPolicy.mcp.from` when `mcp.enabled`), the worker from nobody. With
+  `networkPolicy.egress.enabled`, egress is limited to DNS, frontend to backend, and
+  `networkPolicy.egress.to` for backend and worker (Postgres, Redis, SMTP, S3, IdP, AI provider
+  or gateway, timestamp authority, webhook receivers).
+- MCP server (`mcp.enabled`, off by default): AI agent platforms call
+  `http://<release>-backend:<backend.port>/mcp` inside the cluster. It is outside `/api`, so
+  the public route and the web container never serve it, and it refuses proxied requests. The
+  client sends the bearer token from `mcp.existingSecret` and names the person on each call in
+  `mcp.userHeader`; see [docs/mcp.md](../../../docs/mcp.md).
 
 ## Secrets
 
@@ -195,6 +201,7 @@ Create these before installing. Key names are the defaults; each is configurable
 | `captcha.existingSecret` | `JUSTFORMS_CAPTCHA_SECRET_KEY` (`captcha.existingSecretKey`) | turnstile, hcaptcha | Server-side verification key. Not used by `altcha`, which signs challenges with `JUSTFORMS_SECRET_KEY`. |
 | `errorTracking.existingSecret` | `JUSTFORMS_SENTRY_DSN` (`errorTracking.existingSecretKey`) | no | Error-tracking DSN, when it is kept in a Secret rather than `errorTracking.dsn` |
 | `ai.existingSecret` | `JUSTFORMS_AI_API_KEY` (`ai.existingSecretKey`) | gemini, anthropic (optional for openai_compat) | AI provider key. Use a key issued for JustForms only. |
+| `mcp.existingSecret` (empty: `existingSecret`) | `JUSTFORMS_MCP_TOKEN` (`mcp.existingSecretKey`) | with `mcp.enabled` | Bearer token of the one MCP client allowed to call the API's `/mcp` (long and random; the client keeps the same value) |
 
 Several of these may be the same Secret. For the signing certificate:
 
@@ -312,7 +319,13 @@ unless noted.
 | `ai.vision` | `""` | `JUSTFORMS_AI_VISION` (`true`/`false`; empty: on for gemini and anthropic, off for openai_compat) |
 | `ai.providerLabel` | `""` | `JUSTFORMS_AI_PROVIDER_LABEL`: deprecated and ignored (the studio never names the provider) |
 | `ai.dailyTokensPerUser` / `ai.dailyTokensPerOrg` | `""` | `JUSTFORMS_AI_DAILY_TOKENS_PER_USER` / `_PER_ORG` (empty: app defaults 300k / 3M) |
+| `ai.extraHeaders` | `{}` | `JUSTFORMS_AI_EXTRA_HEADERS` (JSON): headers sent with every request (`openai_compat` only, e.g. for a model gateway). No secrets here |
+| `ai.userHeader` | `""` | `JUSTFORMS_AI_USER_HEADER`: header that carries the signed-in person's email on each request, for gateways that check or bill usage per person (`openai_compat` only) |
 | `ai.existingSecret` / `.existingSecretKey` | `""` / `JUSTFORMS_AI_API_KEY` | `JUSTFORMS_AI_API_KEY` |
+| `mcp.enabled` | `false` | MCP server for AI agent platforms at the API's `/mcp` (docs/mcp.md); sets the variables below on the API only |
+| `mcp.scopes` | `[read]` | `JUSTFORMS_MCP_SCOPES`: `read` (list and read forms, count and read submissions), `write` (create, edit and publish forms) |
+| `mcp.userHeader` | `X-MCP-User` | `JUSTFORMS_MCP_USER_HEADER`: header in which the client names the person (their email) |
+| `mcp.existingSecret` / `.existingSecretKey` | `""` (= `existingSecret`) / `JUSTFORMS_MCP_TOKEN` | `JUSTFORMS_MCP_TOKEN` |
 | `webhooks.allowedCidrs` | `[]` | `JUSTFORMS_WEBHOOK_ALLOWED_CIDRS` (comma-joined) |
 | `errorTracking.dsn` | `""` | `JUSTFORMS_SENTRY_DSN`: Sentry-protocol DSN (Sentry, GlitchTip) for the API and worker; empty: off |
 | `errorTracking.existingSecret` / `.existingSecretKey` | `""` / `JUSTFORMS_SENTRY_DSN` | Read the DSN from a Secret instead (used when `dsn` is empty; optional key: missing means off) |
@@ -368,6 +381,7 @@ unless noted.
 | `httpRoute.longRequests.matches` / `.timeouts` | AI streams, uploads, downloads, exports, PDFs / `{request: 300s}` | A rule before the catch-all for requests that may run long (AI answers stream for up to `JUSTFORMS_AI_TURN_SECONDS`). Gateway API `HTTPRouteMatch` list; `[]` disables it |
 | `networkPolicy.enabled` | `false` | |
 | `networkPolicy.frontend.from` | `[]` | NetworkPolicy peers allowed to reach the frontend (empty: any) |
+| `networkPolicy.mcp.from` | `[]` | NetworkPolicy peers (the MCP client's pods) allowed to reach the backend when `mcp.enabled` (empty: none) |
 | `networkPolicy.egress.enabled` | `false` | Restrict egress too |
 | `networkPolicy.egress.dnsNamespaceSelector` | `kubernetes.io/metadata.name: kube-system` | Where cluster DNS runs |
 | `networkPolicy.egress.to` | `[]` | NetworkPolicy egress rules for backend and worker |

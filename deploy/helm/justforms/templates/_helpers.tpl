@@ -129,6 +129,15 @@ Validation: fail early on settings the backend would reject at start-up.
 {{- if and (has $v.ai.provider (list "gemini" "anthropic")) (not $v.ai.existingSecret) -}}{{- fail (printf "ai.existingSecret is required for ai.provider %s" $v.ai.provider) -}}{{- end -}}
 {{- if and (eq $v.ai.provider "openai_compat") (not $v.ai.baseUrl) -}}{{- fail "ai.baseUrl is required for ai.provider openai_compat" -}}{{- end -}}
 {{- end -}}
+{{- if and (or $v.ai.extraHeaders $v.ai.userHeader) (ne $v.ai.provider "openai_compat") -}}
+{{- fail "ai.extraHeaders and ai.userHeader are for ai.provider openai_compat only" -}}
+{{- end -}}
+{{- if $v.mcp.enabled -}}
+{{- if not $v.mcp.scopes -}}{{- fail "mcp.scopes needs read, write or both" -}}{{- end -}}
+{{- range $v.mcp.scopes -}}
+{{- if not (has . (list "read" "write")) -}}{{- fail (printf "mcp.scopes: %q is not read or write" .) -}}{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- if and $v.fonts.server.configMap $v.fonts.server.secret -}}
 {{- fail "fonts.server: set configMap or secret, not both" -}}
 {{- end -}}
@@ -383,6 +392,14 @@ env:
   {{- end }}
   {{- with $v.ai.dailyTokensPerOrg | toString }}
   - name: JUSTFORMS_AI_DAILY_TOKENS_PER_ORG
+    value: {{ . | quote }}
+  {{- end }}
+  {{- with $v.ai.extraHeaders }}
+  - name: JUSTFORMS_AI_EXTRA_HEADERS
+    value: {{ toJson . | quote }}
+  {{- end }}
+  {{- with $v.ai.userHeader }}
+  - name: JUSTFORMS_AI_USER_HEADER
     value: {{ . | quote }}
   {{- end }}
   {{- with $v.ai.existingSecret }}

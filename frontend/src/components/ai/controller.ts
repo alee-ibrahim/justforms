@@ -52,6 +52,8 @@ export function errorText(error: AiState['error']): string {
       return "You've sent a lot of requests. Wait a few minutes, then try again."
     case 'ai_budget_exceeded':
       return "You've used today's AI allowance. It resets tomorrow."
+    case 'provider_quota':
+      return "The AI service's usage limit has been reached. Try again later, or ask your administrator."
     case 'tool_limit':
     case 'no_valid_result':
       return "The AI couldn't finish this change. Try a smaller request, like one page at a time."
