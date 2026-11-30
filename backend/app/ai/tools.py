@@ -416,12 +416,12 @@ class WorkingCopy:
             if isinstance(opt, str):
                 label, value = opt, None
             elif isinstance(opt, dict):
-                label = opt.get("label")
-                if label is None:
+                raw = opt.get("label")
+                if raw is None:
                     # A Dhivehi-only option has no English label: its value is made from the
                     # position, never from Thaana.
-                    label = "" if opt.get("labelDv") or opt.get("label_dv") else opt.get("value")
-                label = str(label or "")
+                    raw = "" if opt.get("labelDv") or opt.get("label_dv") else opt.get("value")
+                label = str(raw or "")
                 label_dv = opt.get("labelDv", opt.get("label_dv"))
                 value = opt.get("value")
             else:
