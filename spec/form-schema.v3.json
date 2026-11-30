@@ -3196,6 +3196,23 @@
           "default": null,
           "title": "Nextlabeldv"
         },
+        "size": {
+          "anyOf": [
+            {
+              "enum": [
+                "sm",
+                "md",
+                "lg"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size"
+        },
         "submitLabel": {
           "anyOf": [
             {

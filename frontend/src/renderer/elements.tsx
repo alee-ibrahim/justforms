@@ -32,9 +32,10 @@ import { isPair, leadText } from '@/schema/texts'
 import { En } from './msg'
 import { isGroupControl, placement, sizeOf, widthClass } from './util'
 
-/** Help text may hold lists and paragraphs, so it is a div styled like FieldDescription. */
-/** Help text: each paragraph is capped at a reading width (`Markdown measure`). */
-export const DESCRIPTION = 'text-base text-muted-foreground'
+/** Help text may hold lists and paragraphs, so it is a div styled like FieldDescription; each
+ * paragraph is capped at a reading width (`Markdown measure`) and sized from its own script
+ * (`df-help` in index.css). */
+export const DESCRIPTION = 'df-help text-muted-foreground'
 
 /** Grid that pairs half-width questions on ≥ sm and stacks them on phones. */
 export function QuestionGrid({ children, className }: { children: ReactNode; className?: string }) {
@@ -141,7 +142,7 @@ export function QuestionView({
   )
   // Help text belongs to its label (4px under it); the control sits --df-label-gap (8px) below
   // (the frame's gap; a fieldset's legend sits outside the flex gap, hence its margin), and
-  // questions are --df-space apart (18px or more), so each label reads with its field.
+  // questions are --df-space apart (24px or more), so each label reads with its field.
   const help =
     description !== undefined
       ? description
