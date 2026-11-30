@@ -527,7 +527,21 @@ def test_pdf_explicit_alignment_stacks_the_two_parts() -> None:
     # English on its own line, the Dhivehi part on the next one, both at the left.
     x, thaana = _thaana_xs_on_line(page, "Full")
     assert x < width / 4 and not thaana
-    _x, below = _thaana_xs_on_line(page, "ފުރިހަމަ")
+    # Char boxes are (left, bottom, right, top). Thaana extraction order differs from the
+    # logical text, so find the Dhivehi part by position: the line right under "Full".
+    tp = page.get_textpage()
+    try:
+        full = tp.get_text_range()
+        _l, bottom, _r, _t = tp.get_charbox(full.find("Full"))
+        below = [
+            box[0]
+            for j, ch in enumerate(full)
+            if "ހ" <= ch <= "޿"
+            for box in [tp.get_charbox(j)]
+            if bottom - 30 < box[3] <= bottom + 1
+        ]
+    finally:
+        tp.close()
     assert below and max(below) < width / 2
     doc.close()
 

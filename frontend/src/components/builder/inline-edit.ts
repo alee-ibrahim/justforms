@@ -4,7 +4,7 @@
  * (or the same one when nothing changes), so one commit is one `store.edit`, one undo step.
  */
 import type { Element, Form, Option } from '@/schema'
-import { withDv } from '@/schema/texts'
+import { withDv } from '@/schema/text-parts'
 
 import { isAutoKey, keyFromLabel, renameId, uniqueId, updateElement, updatePage } from './tree'
 

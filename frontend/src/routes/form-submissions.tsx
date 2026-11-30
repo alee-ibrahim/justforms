@@ -62,7 +62,7 @@ import { useDelayed } from '@/lib/use-delayed'
 import { buildIndex } from '@/logic/form-index'
 import type { FieldElement, Form } from '@/schema'
 import { textLang } from '@/schema/direction'
-import { plainField } from '@/schema/texts'
+import { plainField } from '@/schema/text-parts'
 
 const TABS: Tab[] = ['new', 'in_review', 'approved', 'rejected', 'all']
 const APPROVAL_WORDS: Record<string, string> = { approved: 'Approved', rejected: 'Rejected', stopped: 'Stopped' }

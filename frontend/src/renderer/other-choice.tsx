@@ -80,3 +80,27 @@ export function OtherBox({
       />
   )
 }
+
+/** Under the "Other" choice: its help line (always) and its answer box (while chosen). */
+export function OtherExtras({
+  field,
+  base,
+  open,
+  value,
+  onChange,
+  autoFocus,
+}: {
+  field: OtherTexts
+  base: string
+  open: boolean
+  value: string
+  onChange: (text: string) => void
+  autoFocus?: boolean
+}) {
+  return (
+    <>
+      <OtherHelp field={field} id={`${base}-other-help`} />
+      {open && <OtherBox field={field} id={`${base}-other-text`} value={value} onChange={onChange} autoFocus={autoFocus} />}
+    </>
+  )
+}

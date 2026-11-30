@@ -1,7 +1,7 @@
 /** Typing helpers for boxes that edit the two parts of a form text (inspector and canvas). */
 import type { KeyboardEvent } from 'react'
 
-import { splitPair } from '@/schema/texts'
+import { splitPair } from '@/schema/text-parts'
 
 /** One-line boxes take no line breaks: pasted breaks become spaces. */
 export function oneLine(text: string): string {

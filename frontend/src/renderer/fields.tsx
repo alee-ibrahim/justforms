@@ -34,8 +34,7 @@ const RatingControl = lazy(() => import('./rating'))
 const MultiChoiceControl = lazy(() => import('./multi-choice'))
 const PhoneControl = lazy(() => import('./phone'))
 const OtherChoice = lazy(() => import('./other-choice'))
-const OtherHelp = lazy(() => import('./other-choice').then((m) => ({ default: m.OtherHelp })))
-const OtherBox = lazy(() => import('./other-choice').then((m) => ({ default: m.OtherBox })))
+const OtherExtras = lazy(() => import('./other-choice').then((m) => ({ default: m.OtherExtras })))
 
 /** Comfortable public sizing, applied at the call site (components/ui stays untouched). */
 export const CONTROL = 'h-12 text-base md:text-base sm:h-11'
@@ -363,18 +362,18 @@ function SingleChoiceControl({
           </ChoiceCard>
         )}
       </RadioGroup>
-      <Suspense fallback={null}>
-        {field.allowOther && <OtherHelp field={field} id={`${base}-other-help`} />}
-        {field.allowOther && otherOpen && (
-          <OtherBox
+      {field.allowOther && (
+        <Suspense fallback={null}>
+          <OtherExtras
             field={field}
-            id={`${base}-other-text`}
+            base={base}
+            open={otherOpen}
             value={isOther ? (current ?? '') : ''}
             onChange={(text) => set(text || undefined)}
             autoFocus={ctx.mode === 'fill'}
           />
-        )}
-      </Suspense>
+        </Suspense>
+      )}
     </div>
   )
 }

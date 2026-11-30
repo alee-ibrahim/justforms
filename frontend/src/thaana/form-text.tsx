@@ -6,7 +6,7 @@
  */
 import { Fragment, type ReactNode } from 'react'
 
-import { isMultiline, paragraphStyle, textDirection, textLines, type TextAlign, type TextDirection } from '@/schema/direction'
+import { isMultiline, paragraphStyle, textDirection, textLang, textLines, type TextAlign, type TextDirection } from '@/schema/direction'
 
 import { displayText } from './display'
 import { isMixed, isolateRuns } from './runs'
@@ -19,7 +19,7 @@ import { isMixed, isolateRuns } from './runs'
  *   part at the right; it wraps to English on top, Dhivehi below at the right, when there isn't
  *   room (`Bilingual`). `'inline'`: a row as wide as its parts (buttons).
  * - otherwise (an explicit left/center/right/justify): the parts stacked, English on top, both
- *   aligned as chosen (`Stacked`).
+ *   aligned as chosen (`Bilingual stacked`).
  *
  * `end` follows the primary part (the required "*"). A text with one part is shown on its own;
  * runs of the other script inside it are marked (`Isolated`). A mixed text in one part is never
@@ -41,7 +41,7 @@ export function FormText({
   const second = dv?.trim() ? dv : ''
   if (second && text.trim()) {
     const parts = { ltr: text, rtl: second }
-    return split ? <Bilingual parts={parts} inline={split === 'inline'} end={end} /> : <Stacked parts={parts} end={end} />
+    return <Bilingual parts={parts} inline={split === 'inline'} stacked={!split} end={end} />
   }
   const one = text.trim() ? text : second
   const shown = displayText(one)
@@ -55,55 +55,48 @@ export interface TextParts {
   rtl: string
 }
 
-/** `dir`/`lang` of the primary part: its own script (a primary part typed in Dhivehi reads
- * right to left too). */
-function own(text: string) {
-  const dir = textDirection(text)
-  return { dir, lang: dir === 'rtl' && /[ހ-޿]/.test(text) ? ('dv' as const) : ('en' as const) }
-}
-
 /**
- * A bilingual text as two parts in one row: the English part left to right at the left, the
- * Dhivehi part right to left at the right (pushed there by its end margin, the left one in its own
- * direction, so it stays at the right when the row wraps: English on top, Dhivehi below at the
- * right). `end` follows the English part (the question's required "*"). `inline`: a row as wide
- * as its parts (buttons, chips).
+ * A text's two parts. In a row (`split`): the English part left to right at the left, the
+ * Dhivehi part right to left at the right (pushed there by its end margin, in its own
+ * direction, so it stays at the right when the row wraps: English on top, Dhivehi below).
+ * `inline`: a row as wide as its parts (buttons, chips). Otherwise stacked, English on top,
+ * both following the container's alignment. `end` follows the English part (the required "*").
  */
 export function Bilingual({
   parts,
   end,
   inline,
+  stacked,
 }: {
   parts: TextParts
   end?: ReactNode
   inline?: boolean
+  stacked?: boolean
 }): ReactNode {
+  const dir = textDirection(parts.ltr)
   return (
     <span
-      dir="ltr"
+      dir={stacked ? undefined : 'ltr'}
       data-slot="bilingual"
-      className={inline ? 'inline-flex flex-wrap items-baseline gap-x-2' : 'flex w-full flex-wrap items-baseline gap-x-6 gap-y-1'}
+      data-stacked={stacked ? '' : undefined}
+      className={
+        stacked
+          ? 'flex w-full flex-col gap-1'
+          : inline
+            ? 'inline-flex flex-wrap items-baseline gap-x-2'
+            : 'flex w-full flex-wrap items-baseline gap-x-6 gap-y-1'
+      }
     >
-      <span {...own(parts.ltr)} className="min-w-0 text-start" data-part="ltr">
+      <span dir={dir} lang={textLang(parts.ltr)} className={stacked ? 'block' : 'min-w-0 text-start'} data-part="ltr">
         <FormText text={parts.ltr} />
         {end}
       </span>
-      <span lang="dv" dir="rtl" className={inline ? 'min-w-0 text-start' : 'min-w-0 me-auto text-start'} data-part="rtl">
-        <FormText text={parts.rtl} />
-      </span>
-    </span>
-  )
-}
-
-/** Both parts stacked, English on top: for an explicit alignment, which both lines follow. */
-export function Stacked({ parts, end }: { parts: TextParts; end?: ReactNode }): ReactNode {
-  return (
-    <span data-slot="bilingual" data-stacked="" className="flex w-full flex-col gap-1">
-      <span {...own(parts.ltr)} className="block" data-part="ltr">
-        <FormText text={parts.ltr} />
-        {end}
-      </span>
-      <span lang="dv" dir="rtl" className="block" data-part="rtl">
+      <span
+        lang="dv"
+        dir="rtl"
+        className={stacked ? 'block' : inline ? 'min-w-0 text-start' : 'min-w-0 me-auto text-start'}
+        data-part="rtl"
+      >
         <FormText text={parts.rtl} />
       </span>
     </span>

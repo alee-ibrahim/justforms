@@ -5,7 +5,8 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { bilingualParts, isolateRuns, type BilingualParts } from '@/thaana/runs'
+import { bilingualParts, type BilingualParts } from '@/thaana/bilingual-parts'
+import { isolateRuns } from '@/thaana/runs'
 
 import { parseForm } from '.'
 import { alignClass } from './align'

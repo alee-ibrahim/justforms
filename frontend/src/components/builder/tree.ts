@@ -4,7 +4,7 @@
  */
 import { buildIndex, iterLeaves } from '@/logic/form-index'
 import { CUSTOM_ID, ID_PRESETS } from '@/renderer/id-presets'
-import { splitPair } from '@/schema/texts'
+import { splitPair } from '@/schema/text-parts'
 import type {
   Condition,
   Element,

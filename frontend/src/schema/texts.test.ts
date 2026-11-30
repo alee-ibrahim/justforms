@@ -6,7 +6,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { parseForm } from '.'
-import { isPair, joinText, leadText, plainField, splitPair, withDv } from './texts'
+import { plainField, splitPair, withDv } from './text-parts'
+import { isPair, joinText, leadText } from './texts'
 
 interface Vectors {
   split: { text: string; expect: { text: string; dv: string } | null }[]

@@ -9,7 +9,7 @@ import { joinText } from '@/schema/texts'
 import { controlId, useRenderer } from './context'
 
 import { ChoiceCard, OptionText, type ControlProps } from './fields'
-import OtherText, { OtherBox, OtherHelp } from './other-choice'
+import OtherText, { OtherExtras } from './other-choice'
 import { selectionText } from './selection-text'
 import { leaveGroup } from './util'
 import { fmt, MSG as SHARED_MSG } from './messages'
@@ -94,11 +94,11 @@ export default function MultiChoiceControl({
           <OtherText field={field} />
         </ChoiceCard>
       )}
-      {field.allowOther && <OtherHelp field={field} id={`${base}-other-help`} />}
-      {field.allowOther && otherOn && (
-        <OtherBox
+      {field.allowOther && (
+        <OtherExtras
           field={field}
-          id={`${base}-other-text`}
+          base={base}
+          open={otherOn}
           value={otherText ?? ''}
           onChange={(text) => set(withOther(chosen, text || undefined))}
           autoFocus={ctx.mode === 'fill'}
