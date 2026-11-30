@@ -772,6 +772,7 @@ Adapters in v1:
 Configuration:
 - `JUSTFORMS_AI_PROVIDER` (`none`, `gemini`, `anthropic`, `openai_compat`; `fake` plays scripted tool calls in development and tests and is refused in production), `JUSTFORMS_AI_MODEL`, `JUSTFORMS_AI_API_KEY`, `JUSTFORMS_AI_BASE_URL`.
 - Optionally `JUSTFORMS_AI_VISION_MODEL`, which lets import use a different model, and `JUSTFORMS_AI_VISION` (unset: on for gemini and anthropic, off for openai_compat, since local models often can't read images). Import is hidden and refused when the model can't read images. `JUSTFORMS_AI_PROVIDER_LABEL` names the provider in the upload dialog.
+- Model gateways (`openai_compat` only): `JUSTFORMS_AI_EXTRA_HEADERS` (a JSON object of headers on every request) and `JUSTFORMS_AI_USER_HEADER` (a header that carries the signed-in person's email). The shared provider never names anyone; the builder and "Ask your submissions" take a copy scoped to the person (`for_user`) for their own requests, so a gateway can check, budget and audit per person. A `402` from the provider (a gateway's budget is used up) is a `quota` error, not retried, and reaches the studio as `provider_quota` ("The AI service's usage limit has been reached"). Header names that JustForms sets itself (`Authorization`, `Content-Type`, `Host`...) can't be configured.
 
 Operators should give JustForms its own provider credentials rather than sharing keys with other applications.
 
@@ -903,6 +904,56 @@ rights?") for anyone who can see them (viewers, editors, owners). Hidden, and ev
   reading was on; never the question), one `ai.read_answers` per read (question keys and
   the number of submissions, never the text) and one `ai.ask_list` per list (columns, rows,
   whether the values went to the provider, the sensitive columns; never the values).
+
+### 12.7 MCP server
+
+An organisation that runs an AI agent platform can give its assistant JustForms' forms and
+submissions as tools over MCP (Streamable HTTP). Operator guide: docs/mcp.md. Code:
+`app/mcp/` (`server.py` transport and auth, `identity.py` the person, `tools.py` the tools).
+
+- **Transport.** `POST /mcp` on the API, outside `/api` (nginx proxies only `/api/`, so the
+  public address never serves it). One JSON-RPC message per POST answered as JSON, no SSE
+  stream, no session: `initialize` (echoes a known protocol revision, else the newest),
+  `ping`, `tools/list`, `tools/call`; notifications get 202, batches -32600, GET/DELETE 405.
+- **Refusals before anything else.** 404 while `JUSTFORMS_MCP_TOKEN` is unset or when the
+  request carries a forwarding header (it came through a proxy); 403 with an `Origin` header
+  (browsers, DNS rebinding); 401 without the bearer (constant-time compare).
+- **Auth model: a trusted client plus the person.** The token identifies one client (the
+  agent platform); `JUSTFORMS_MCP_USER_HEADER` names the person on each `tools/call`, matched
+  to an existing account by email (CITEXT). Nobody, a malformed value or an unknown address is
+  a tool error and nothing runs; accounts are never created. The header is asserted by the
+  client, not proven: the deployment keeps `/mcp` reachable by that client only (network
+  policy). Token passthrough (forwarding the person's own IdP token) is deliberately not used;
+  a delegated token flow can replace the header later without changing the tools.
+- **Scopes.** `JUSTFORMS_MCP_SCOPES` (`read` default, `write`) filters `tools/list` and
+  refuses calls outside them (-32602 unknown tool).
+- **Tools run as the person.** Each handler resolves the form with `effective_form_role`
+  (not found, never forbidden, for forms they can't open) and checks the same minimum role
+  as the studio endpoint; creating needs creator/admin in the organisation (several: the
+  client must pass `orgId`); publishing repeats the owner-only Sensitive check.
+  - Read: `whoami`, `list_forms` (one query, admin organisations see every form),
+    `get_form` (draft with `draftRevision` for editors, live for viewers; an outline when the
+    document is over ~30,000 characters), `describe_submissions` (the §12.6 questions
+    outline), `query_submissions`, `read_answers`, `list_submissions` (the §12.6 `Tools`
+    with the person's access and the form's `aiReadAnswers`: counts always, answers only when
+    on; one result budget of 30,000 characters per call).
+  - Write: `create_form` (empty draft, owner grant, `form.create` with `via: mcp`),
+    `edit_form` (the §12.2 schema operations on a `WorkingCopy`, all or nothing, applied
+    with `apply_draft_patch` under a row lock as one history entry with `actor_type = ai`;
+    `baseRevision` guards against concurrent edits), `publish_form` (`svc.publish`,
+    `form.publish` with `via: mcp`; publish issues come back in the error).
+  - Each tool's `annotations` hint `read` / `edit` / `execute` (publish) for the client's
+    approval policy; the server never relies on the client's approvals.
+- **Results.** `content` (the JSON as text) plus `structuredContent`; refusals and failures
+  are `isError: true` with `error` in words the client's model can relay. A failed call
+  rolls back everything it did.
+- **Audit and limits.** `mcp.tool_call` per call (tool, scope, ok, form, and for reads the
+  keys and counts, never values); sensitive answers listed add a `viewed` event (`via: mcp`).
+  Rate limit `mcp_call` (600 an hour per person); database calls in the submissions tools
+  have the §12.6 statement timeout.
+- **Stable tool text.** Names, descriptions and input schemas are part of the contract
+  (platforms pin and approve them); change them only on purpose and say so in the release
+  notes.
 
 ## 13. Import from Jotform
 

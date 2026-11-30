@@ -63,6 +63,8 @@ DEFAULTS: dict[str, Limit] = {
     "ai_request": Limit(40, 3600),  # per user
     "ai_request_org": Limit(400, 3600),  # per organisation
     "ai_import": Limit(10, 3600),  # paper forms read, per user
+    # MCP server: tool calls an AI agent makes for one person.
+    "mcp_call": Limit(600, 3600),  # per user
     # Insights page summaries (each one runs a query per question).
     "insights": Limit(120, 3600),  # per user
     # Notification test emails (to the person asking).

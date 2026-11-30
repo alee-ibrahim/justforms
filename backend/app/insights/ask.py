@@ -1255,7 +1255,7 @@ async def run_ask(
         outcome.status, outcome.error = "error", "timeout"
     except ProviderError as exc:
         outcome.status = "error"
-        outcome.error = "provider_unavailable" if exc.code == "unavailable" else "provider_error"
+        outcome.error = exc.outcome_code
     except BudgetExceeded:
         outcome.status, outcome.error = "error", "ai_budget_exceeded"
     except Exception:

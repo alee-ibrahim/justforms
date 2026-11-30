@@ -77,13 +77,23 @@ class ProviderEvent:
 
 
 class ProviderError(Exception):
-    """The provider failed. ``code``: ``unavailable`` (network, 5xx, 429, timeout) or
-    ``bad_response`` (the request was refused or the reply could not be read)."""
+    """The provider failed. ``code``: ``unavailable`` (network, 5xx, 429, timeout),
+    ``quota`` (402: a gateway's usage budget is used up) or ``bad_response`` (the request was
+    refused or the reply could not be read)."""
 
     def __init__(self, code: str, detail: str = "") -> None:
         super().__init__(f"{code}: {detail}" if detail else code)
         self.code = code
         self.detail = detail
+
+    @property
+    def outcome_code(self) -> str:
+        """The error code the studio gets for a request that failed with this."""
+        if self.code == "unavailable":
+            return "provider_unavailable"
+        if self.code == "quota":
+            return "provider_quota"
+        return "provider_error"
 
 
 class AIProvider(Protocol):

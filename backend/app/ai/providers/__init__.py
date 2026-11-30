@@ -6,6 +6,17 @@ from app.ai.types import AIProvider
 from app.config import Settings
 
 
+def for_user(provider: AIProvider, email: str | None) -> AIProvider:
+    """``provider`` for one person's requests. Adapters that can name the person to the
+    provider (openai_compat with ``JUSTFORMS_AI_USER_HEADER``) return a scoped copy; the
+    others, and scripted test providers, are returned unchanged."""
+    scoped = getattr(provider, "for_user", None)
+    if not callable(scoped):
+        return provider
+    result: AIProvider = scoped(email)
+    return result
+
+
 def make_provider(settings: Settings, *, vision: bool = False) -> AIProvider | None:
     """The configured provider, or ``None`` when AI is off. ``vision=True`` returns the
     provider for reading paper forms (``JUSTFORMS_AI_VISION_MODEL`` if set), or ``None`` when
@@ -46,6 +57,8 @@ def make_provider(settings: Settings, *, vision: bool = False) -> AIProvider | N
                 api_key=key,
                 vision=sees,
                 timeout=timeout,
+                extra_headers=settings.ai_extra_headers,
+                user_header=settings.ai_user_header,
             )
         case "fake":
             from app.ai.providers.fake import FileScriptProvider
