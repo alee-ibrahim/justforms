@@ -51,6 +51,7 @@ describe('Insights helpers', () => {
 
   it('explains errors in plain words', () => {
     expect(askErrorText('ai_budget_exceeded')).toMatch(/allowance/)
+    expect(askErrorText('provider_quota')).toMatch(/usage limit/)
     expect(askErrorText('something_else')).toBe("Couldn't get an answer. Try again.")
   })
 })

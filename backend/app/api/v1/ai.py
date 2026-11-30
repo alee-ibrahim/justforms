@@ -27,7 +27,7 @@ from app.ai import service as ai_svc
 from app.ai.images import MAX_BYTES, DocumentError, prepare
 from app.ai.limits import BudgetExceeded
 from app.ai.orchestrator import TurnOutcome, run_request
-from app.ai.providers import make_provider
+from app.ai.providers import for_user, make_provider
 from app.ai.tools import WorkingCopy, compact
 from app.ai.types import AIProvider, ChatMessage
 from app.api.v1.common import ApiModel
@@ -285,6 +285,8 @@ def _stream(
 ) -> StreamingResponse:
     queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
     user_id, org_id = access.user.id, access.form.org_id
+    # A gateway that wants to know whose request it is gets the person's email.
+    provider = for_user(provider, access.user.email)
     mode: Any = (
         "import" if working.importing else ("create" if ai_svc.is_empty(working.schema) else "edit")
     )

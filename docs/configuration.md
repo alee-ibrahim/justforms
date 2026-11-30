@@ -194,6 +194,38 @@ Optional. With no provider every AI feature is hidden. See [Features](features.m
 | `JUSTFORMS_AI_PROVIDER_LABEL` | | Deprecated and ignored: the studio never names the AI provider (it says "the AI service") |
 | `JUSTFORMS_AI_DAILY_TOKENS_PER_USER`, `_PER_ORG` | `300000`, `3000000` | Daily token allowances (input + output); `0` turns one off |
 | `JUSTFORMS_AI_MAX_OUTPUT_TOKENS`, `_MAX_TOOL_CALLS`, `_TURN_SECONDS`, `_REQUEST_TIMEOUT_SECONDS`, `_MAX_FORM_CHARS` | `4096`, `40`, `120`, `90`, `80000` | Limits per turn; forms larger than `_MAX_FORM_CHARS` are not sent |
+| `JUSTFORMS_AI_EXTRA_HEADERS` | | `openai_compat` only: JSON object of headers sent with every request (`{"X-Gateway-App": "forms"}`). Not for secrets |
+| `JUSTFORMS_AI_USER_HEADER` | | `openai_compat` only: name of a header that carries the signed-in person's email on every request, for gateways that check or bill usage per person |
+
+### Behind a model gateway
+
+An organisation that runs its own OpenAI-compatible model gateway (one place for keys,
+budgets and audit across its apps) points JustForms at it:
+
+```sh
+JUSTFORMS_AI_PROVIDER=openai_compat
+JUSTFORMS_AI_BASE_URL=https://ai-gateway.example.org/v1
+JUSTFORMS_AI_MODEL=default          # whatever model name the gateway expects
+JUSTFORMS_AI_API_KEY=...            # the gateway key issued for JustForms
+JUSTFORMS_AI_USER_HEADER=X-End-User # if the gateway wants the person on each call
+JUSTFORMS_AI_VISION=true            # if the gateway's model reads images (paper forms)
+```
+
+Builder requests and "Ask your submissions" then carry the person's email in that header; the
+gateway can refuse or bill them per person. A gateway answering `402` (its budget is used up)
+shows "The AI service's usage limit has been reached" in the studio. JustForms' own daily
+allowances still apply; set them to `0` to leave budgets to the gateway.
+
+## MCP server
+
+Optional: forms and submissions as tools for an AI agent platform, over MCP (Streamable
+HTTP) at the API's `/mcp`. See [MCP server](mcp.md).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `JUSTFORMS_MCP_TOKEN` | | Bearer token of the one MCP client allowed in. Unset: `/mcp` answers 404 |
+| `JUSTFORMS_MCP_USER_HEADER` | `X-MCP-User` | Header in which the client names the person each tool call is for (their email) |
+| `JUSTFORMS_MCP_SCOPES` | `read` | `read` (list and read forms, count and read submissions) and/or `write` (create, edit and publish forms), comma-separated |
 
 ## Thaana fonts
 

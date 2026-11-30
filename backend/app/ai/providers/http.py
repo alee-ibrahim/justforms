@@ -50,6 +50,9 @@ async def post_json(
                 res.status_code,
                 error_type(res),
             )
+            if res.status_code == 402:
+                # A gateway's usage budget (for the app or the person) is used up.
+                raise ProviderError("quota", "HTTP 402")
             raise ProviderError("bad_response", f"HTTP {res.status_code}")
         try:
             data = res.json()

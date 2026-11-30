@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import __version__
 from app.api import api_router
 from app.config import get_settings
+from app.mcp.server import router as mcp_router
 from app.security import SecurityHeadersMiddleware
 from app.telemetry import init_sentry
 
@@ -81,6 +82,8 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(SecurityHeadersMiddleware)
     app.include_router(api_router)
+    # MCP server for AI agent platforms (404 unless JUSTFORMS_MCP_TOKEN is set).
+    app.include_router(mcp_router)
     return app
 
 

@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai import limits
 from app.ai import service as ai_svc
 from app.ai.limits import BudgetExceeded
+from app.ai.providers import for_user
 from app.api.v1.ai import ProviderDep, _cancel_key, _lock_key, _sse, claim
 from app.api.v1.common import ApiModel
 from app.api.v1.submissions import _list_filters
@@ -278,6 +279,8 @@ async def ask_message(
     # expired ORM attribute would need IO to reload (MissingGreenlet in the generator).
     sid, user_id, org_id = session.id, access.user.id, access.form.org_id
     form_id, form_title = access.form.id, access.form.title
+    # A gateway that wants to know whose request it is gets the person's email.
+    provider = for_user(provider, access.user.email)
     question = body.content
     try:
         await limits.check(redis, settings, user_id, org_id)
@@ -507,9 +510,12 @@ async def ask_message(
 VIEW_LOG_WINDOW = timedelta(hours=1)
 
 
-async def log_views(db: AsyncSession, viewed: dict[Any, list[str]], user_id: uuid.UUID) -> None:
-    """Sensitive answers shown in an Ask list go in each submission's activity log
-    ("viewed", as when the submission is opened), at most once an hour per person."""
+async def log_views(
+    db: AsyncSession, viewed: dict[Any, list[str]], user_id: uuid.UUID, *, via: str = "ask"
+) -> None:
+    """Sensitive answers shown in an Ask list (or read through the MCP server, ``via="mcp"``)
+    go in each submission's activity log ("viewed", as when the submission is opened), at most
+    once an hour per person."""
     if not viewed:
         return
     since = datetime.now(UTC) - VIEW_LOG_WINDOW
@@ -533,7 +539,7 @@ async def log_views(db: AsyncSession, viewed: dict[Any, list[str]], user_id: uui
             sub,
             EventType.VIEWED,
             actor_id=user_id,
-            payload={"fields": sorted(viewed[sub.id]), "via": "ask"},
+            payload={"fields": sorted(viewed[sub.id]), "via": via},
         )
 
 

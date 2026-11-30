@@ -84,6 +84,12 @@ x-backend-env: &backend-env
   JUSTFORMS_AI_VISION_MODEL: ${JUSTFORMS_AI_VISION_MODEL:-}
   JUSTFORMS_AI_VISION: ${JUSTFORMS_AI_VISION:-}
   JUSTFORMS_AI_PROVIDER_LABEL: ${JUSTFORMS_AI_PROVIDER_LABEL:-}
+  JUSTFORMS_AI_EXTRA_HEADERS: ${JUSTFORMS_AI_EXTRA_HEADERS:-}
+  JUSTFORMS_AI_USER_HEADER: ${JUSTFORMS_AI_USER_HEADER:-}
+  # MCP server for an AI agent platform (optional; off while the token is empty; docs/mcp.md).
+  JUSTFORMS_MCP_TOKEN: ${JUSTFORMS_MCP_TOKEN:-}
+  JUSTFORMS_MCP_USER_HEADER: ${JUSTFORMS_MCP_USER_HEADER:-X-MCP-User}
+  JUSTFORMS_MCP_SCOPES: ${JUSTFORMS_MCP_SCOPES:-read}
   # Branding defaults (organisations override them in the studio). Files: put them in
   # ./branding (or JUSTFORMS_BRANDING_DIR) and name them, e.g. /etc/justforms/branding/logo.svg.
   JUSTFORMS_BRAND_NAME: ${JUSTFORMS_BRAND_NAME:-}
