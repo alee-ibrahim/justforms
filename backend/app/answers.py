@@ -8,6 +8,7 @@ import re
 from typing import Any
 
 from app.logic.index import FormIndex
+from app.schemas.bilingual import text_of
 from app.schemas.direction import is_rtl
 from app.schemas.form import (
     FieldElement,
@@ -36,7 +37,7 @@ def format_phone(value: str) -> str:
 def option_label(field: SingleChoiceField | MultiChoiceField, value: Any) -> str:
     for o in field.options:
         if o.value == value:
-            return o.label
+            return text_of(o, "label") or str(value)
     return str(value)
 
 

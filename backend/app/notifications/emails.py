@@ -24,8 +24,8 @@ from markupsafe import Markup, escape
 from app.answers import answer_text
 from app.config import Settings
 from app.logic.index import FormIndex
+from app.schemas.bilingual import PairText, lead_text, pair_of, text_of
 from app.schemas.direction import (
-    bilingual_parts,
     explicit_align,
     has_thaana,
     is_rtl,
@@ -387,7 +387,7 @@ class Answer:
 
     @property
     def cell_align(self) -> str:
-        return self.align or ("right" if is_rtl(self.label) else "left")
+        return self.align or ("right" if is_rtl(lead_text(self.label)) else "left")
 
     @property
     def label_block(self) -> dict[str, str]:
@@ -483,7 +483,9 @@ def _block(text: str, align: str | None = None, *, label: bool = False) -> dict[
     ``left``/``center``/``right``, else the text's direction) repeated as an attribute for
     clients that ignore ``dir`` on blocks. The email itself is English and left to right.
     Thaana text gets the Thaana face and the Thaana scale (16 px labels, 18 px answers,
-    DESIGN-SYSTEM 4.2)."""
+    DESIGN-SYSTEM 4.2). A text with two parts (``PairText``) takes all this from its lead
+    part."""
+    text = lead_text(text)
     direction = text_direction(text)
     thaana = has_thaana(text)
     return {
@@ -550,21 +552,44 @@ def _paragraphs_filter(text: Any) -> Markup | str:
     return paragraphs_html(text) if _multiline(text) else text
 
 
+# The Dhivehi part next to (or under) a Latin one is set at the Thaana scale (DESIGN-SYSTEM 4.2).
+DV_PART_SIZE = "font-size:1.25em;"
+
+
 def bilingual_html(text: Any, direction: str | None = None, split: bool = False) -> Markup:
-    """Form content for HTML (``runs_html``); with ``split`` (auto alignment) a bilingual
-    one-line text ("Full name: ފުރިހަމަ ނަން", ``bilingual_parts``) is one row of two cells,
-    English at the left and Dhivehi at the right (a table: mail clients ignore flex)."""
-    text = "" if text is None else str(text)
-    parts = bilingual_parts(text) if split else None
-    if parts is None:
-        return runs_html(text, direction)
-    return Markup(
-        '<table role="presentation" width="100%" style="width:100%;border-collapse:collapse">'
-        '<tr><td lang="en" dir="ltr" align="left" style="padding:0 12px 0 0;text-align:left;'
-        "vertical-align:top;font-family:Inter,'Segoe UI',Roboto,'Helvetica Neue',Arial,"
-        'sans-serif">{}</td><td lang="dv" dir="rtl" align="right" style="padding:0;'
-        'text-align:right;vertical-align:top{}">{}</td></tr></table>'
-    ).format(runs_html(parts["ltr"], "ltr"), Markup(THAANA_FONT), runs_html(parts["rtl"], "rtl"))
+    """Form content for HTML (``runs_html``). A text with both parts (``PairText``): with
+    ``split`` (auto alignment) one row of two cells, English at the left and Dhivehi at the
+    right (a table: mail clients ignore flex); otherwise the parts stacked, English first, both
+    following the block's alignment. A text in one part is never split."""
+    if isinstance(text, PairText) and text.is_pair:
+        en, dv = text.primary, text.dv
+        en_dir = text_direction(en)
+        if not split:
+            return Markup(
+                '<div lang="{}" dir="{}">{}</div><div lang="dv" dir="rtl" style="{}{}">{}</div>'
+            ).format(
+                text_lang(en),
+                en_dir,
+                runs_html(en, en_dir),
+                Markup(DV_PART_SIZE),
+                Markup(THAANA_FONT.lstrip(";")),
+                runs_html(dv, "rtl"),
+            )
+        return Markup(
+            '<table role="presentation" width="100%" style="width:100%;border-collapse:collapse">'
+            '<tr><td lang="{}" dir="{}" align="left" style="padding:0 12px 0 0;text-align:left;'
+            "vertical-align:top;font-family:Inter,'Segoe UI',Roboto,'Helvetica Neue',Arial,"
+            'sans-serif">{}</td><td lang="dv" dir="rtl" align="right" style="padding:0;'
+            'text-align:right;vertical-align:top;{}{}">{}</td></tr></table>'
+        ).format(
+            text_lang(en),
+            en_dir,
+            runs_html(en, en_dir),
+            Markup(DV_PART_SIZE),
+            Markup(THAANA_FONT.lstrip(";")),
+            runs_html(dv, "rtl"),
+        )
+    return runs_html(lead_text(text), direction)
 
 
 _env.filters["paragraphs"] = _paragraphs_filter
@@ -578,7 +603,9 @@ def _title(title: str, form: Form | None = None) -> dict[str, Any]:
     align = None
     split = True
     if form is not None:
-        align = resolve_align(form.settings.title_align, form.settings.align, text_direction(title))
+        align = resolve_align(
+            form.settings.title_align, form.settings.align, text_direction(lead_text(title))
+        )
         split = explicit_align(form.settings.title_align, form.settings.align) is None
     block: dict[str, Any] = _block(title, align)
     del block["px"]
@@ -587,13 +614,20 @@ def _title(title: str, form: Form | None = None) -> dict[str, Any]:
     return block
 
 
+def _success_text(form: Form) -> str:
+    """The success message; with both parts, the English lines then the Dhivehi ones (shown
+    stacked, each line in its own direction)."""
+    pair = pair_of(form.settings, "successMessage")
+    return f"{pair.primary}\n{pair.dv}" if pair.is_pair else str(pair)
+
+
 def _success(form: Form) -> dict[str, str]:
-    text = form.settings.success_message or ""
+    text = _success_text(form)
     return _block(text, resolve_align(None, form.settings.align, text_direction(text)))
 
 
 def _success_lines(form: Form) -> Markup | None:
-    text = form.settings.success_message or ""
+    text = _success_text(form)
     if not (_multiline(text) or (text and form.settings.align == "justify")):
         return None
     return paragraphs_html(text, explicit_align(None, form.settings.align))
@@ -604,7 +638,7 @@ def field_explicit_align(form: Form, el: Any) -> str | None:
 
 
 def field_align(form: Form, el: Any) -> str:
-    label = str(getattr(el, "label", "") or "")
+    label = pair_of(el, "label").lead
     return resolve_align(getattr(el, "align", None), form.settings.align, text_direction(label))
 
 
@@ -634,9 +668,9 @@ def answers_for_email(form: Form, data: dict[str, Any]) -> list[Answer]:
                         continue
                     text = answer_text(child, row.get(child.id), display=True)  # type: ignore[arg-type,attr-defined]
                     if text:
-                        parts.append(f"{child.label}: {text}")  # type: ignore[attr-defined]
+                        parts.append(f"{text_of(child, 'label')}: {text}")
                 if parts:
-                    label = f"{el.label} - {WORDS['entry'].format(n=n)}"
+                    label = f"{text_of(el, 'label')} - {WORDS['entry'].format(n=n)}"
                     out.append(
                         Answer(
                             label,
@@ -649,8 +683,13 @@ def answers_for_email(form: Form, data: dict[str, Any]) -> list[Answer]:
         if info.kind != "field" or getattr(el, "sensitive", False):
             continue
         text = answer_text(el, data.get(info.id), display=True)  # type: ignore[arg-type]
+        if isinstance(el, SingleChoiceField):
+            # A chosen option keeps its two parts (one row with auto alignment).
+            chosen = next((o for o in el.options if o.value == data.get(info.id)), None)
+            if chosen is not None:
+                text = pair_of(chosen, "label") or text
         if text:
-            label = getattr(el, "label", info.id) or info.id
+            label = pair_of(el, "label") or PairText(info.id)
             out.append(
                 Answer(
                     label,
@@ -732,7 +771,7 @@ def receipt_message(
         "title": title,
         "reference": reference,
         "submitted": submitted.astimezone(tz).strftime("%d %b %Y %H:%M %Z"),
-        "success": form.settings.success_message or "",
+        "success": _success_text(form),
         "s": _success(form),
         "success_lines": _success_lines(form),
         "answers": answers,

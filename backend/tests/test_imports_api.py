@@ -52,7 +52,7 @@ async def test_html_preview_and_create_draft(
     assert preview["status"] == "preview" and preview["kind"] == "jotform_html"
     assert "language" not in preview and "detectedLanguage" not in preview
     assert (
-        preview["schema"]["schemaVersion"] == "2"
+        preview["schema"]["schemaVersion"] == "3"
         and "language" not in preview["schema"]["settings"]
     )
     assert preview["pageCount"] == 2 and preview["fieldCount"] > 20

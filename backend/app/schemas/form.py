@@ -1,16 +1,20 @@
-"""JustForms form schema, spec format ``schemaVersion: "2"`` (docs/DESIGN.md section 4).
+"""JustForms form schema, spec format ``schemaVersion: "3"`` (docs/DESIGN.md section 4).
 
 These Pydantic models are the **canonical** definition of a form. Everything else derives
-from them: ``spec/form-schema.v2.json`` is exported from here (``uv run python -m
+from them: ``spec/form-schema.v3.json`` is exported from here (``uv run python -m
 app.schemas.export``), the frontend TS types and zod schemas are generated from that file,
 and the database stores documents that validate against :class:`Form`.
 
 JSON field names are camelCase (``visibleIf``, ``patternMessage``); Python attributes are
 snake_case. Always dump with ``by_alias=True`` (the default here via ``serialize_by_alias``).
 
-Form text is plain strings that may mix English and Dhivehi (Thaana) freely: there is no form
-language. Every piece of text gets its own direction from its content (first strong character:
-Thaana is right-to-left, Latin left-to-right, see :mod:`app.schemas.direction`). Alignment is
+Form text is plain strings: there is no form language. Every translatable text ``x`` has an
+optional Dhivehi twin ``xDv`` (``label`` / ``labelDv``, ``title`` / ``titleDv``, ...): the
+primary part is usually English, the twin is Dhivehi, and either may be empty, so English-only
+and Dhivehi-only forms keep working. When both are set they are shown as one row, English at
+the left and Dhivehi at the right (stacked on narrow widths). Every piece of text still gets its
+own direction from its content (dominant script: Thaana is right-to-left, Latin left-to-right,
+see :mod:`app.schemas.direction`). Alignment is
 an explicit, optional override (``align`` on elements and pages, ``settings.align`` as the
 form default, ``settings.titleAlign`` for the form header). Older documents are upgraded on
 read by :func:`app.schemas.migrate.upgrade_form`.
@@ -36,7 +40,7 @@ from pydantic import (
 )
 from pydantic.alias_generators import to_camel
 
-SCHEMA_VERSION: Literal["2"] = "2"
+SCHEMA_VERSION: Literal["3"] = "3"
 
 ID_PATTERN = r"^[a-z][a-z0-9_]{0,62}$"
 
@@ -56,7 +60,11 @@ class SchemaModel(BaseModel):
 
 
 Text = Annotated[str, StringConstraints(max_length=10_000)]
-"""User-facing form text: English, Dhivehi or both. Its direction comes from its content."""
+"""User-facing form text (usually the English part). Its direction comes from its content."""
+
+TextDv = Annotated[str, StringConstraints(max_length=10_000)]
+"""The Dhivehi part of a form text (``labelDv`` next to ``label``): shown right to left in the
+Thaana face, at the right of (or below) the primary part. Optional everywhere."""
 
 Align = Literal["auto", "left", "center", "right", "justify"]
 """Text alignment. ``auto`` follows the text's own direction (start edge); ``justify`` justifies
@@ -146,6 +154,7 @@ class Condition(RootModel[AllCondition | AnyCondition | NotCondition | FieldCond
 class Option(SchemaModel):
     value: Annotated[str, StringConstraints(min_length=1, max_length=200)]
     label: Text
+    label_dv: TextDv | None = None
 
 
 class ElementBase(SchemaModel):
@@ -158,8 +167,11 @@ class ElementBase(SchemaModel):
 class FieldBase(ElementBase):
     kind: Literal["field"]
     label: Text
+    label_dv: TextDv | None = None
     description: Text | None = None
+    description_dv: TextDv | None = None
     placeholder: Text | None = None
+    placeholder_dv: TextDv | None = None
     required: bool = False
     required_if: Condition | None = None
     prefill_param: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]{1,64}$")] | None = (
@@ -174,6 +186,7 @@ class ShortTextField(FieldBase):
     max_length: Annotated[int, Field(ge=1, le=10_000)] | None = None
     pattern: Annotated[str, StringConstraints(max_length=500)] | None = None
     pattern_message: Text | None = None
+    pattern_message_dv: TextDv | None = None
     # "ID number" question: a preset from app/schemas/id_presets.json (its pattern, message,
     # length and normalising replace the fields above), or "custom" (the fields above apply).
     id_preset: Annotated[str, StringConstraints(pattern=ID_PATTERN)] | None = None
@@ -231,6 +244,15 @@ class TimeField(FieldBase):
 
 class ChoiceFieldBase(FieldBase):
     options: Annotated[list[Option], Field(min_length=1, max_length=1000)]
+    # The "Other" choice (``allowOther``): its own label (English "Other" when both parts are
+    # empty), a help line shown under it once it is chosen ("Please specify"), and the
+    # placeholder of its answer box (English "Type your answer" when empty).
+    other_label: Text | None = None
+    other_label_dv: TextDv | None = None
+    other_help: Text | None = None
+    other_help_dv: TextDv | None = None
+    other_placeholder: Text | None = None
+    other_placeholder_dv: TextDv | None = None
 
     @model_validator(mode="after")
     def _unique_option_values(self) -> Self:
@@ -281,6 +303,7 @@ class FileField(FieldBase):
 class SignatureField(FieldBase):
     type: Literal["signature"]
     attestation: Text | None = None
+    attestation_dv: TextDv | None = None
 
 
 class HiddenField(FieldBase):
@@ -327,11 +350,12 @@ class ContentElement(ElementBase):
     kind: Literal["content"]
     content_type: Literal["heading", "paragraph", "divider", "image"]
     text: Text | None = None
+    text_dv: TextDv | None = None
     image_file_id: Annotated[str, StringConstraints(max_length=100)] | None = None
 
     @model_validator(mode="after")
     def _text_for_type(self) -> Self:
-        if self.content_type in ("heading", "paragraph") and self.text is None:
+        if self.content_type in ("heading", "paragraph") and self.text is None and not self.text_dv:
             raise ValueError(f"content '{self.id}': {self.content_type} requires text")
         return self
 
@@ -339,17 +363,22 @@ class ContentElement(ElementBase):
 class SectionElement(ElementBase):
     kind: Literal["section"]
     title: Text | None = None
+    title_dv: TextDv | None = None
     description: Text | None = None
+    description_dv: TextDv | None = None
     elements: list[Element] = Field(default_factory=list)
 
 
 class RepeaterElement(ElementBase):
     kind: Literal["repeater"]
     label: Text
+    label_dv: TextDv | None = None
     description: Text | None = None
+    description_dv: TextDv | None = None
     min_rows: Annotated[int, Field(ge=0, le=1000)] = 0
     max_rows: Annotated[int, Field(ge=1, le=1000)] | None = None
     add_label: Text | None = None
+    add_label_dv: TextDv | None = None
     elements: list[Element] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -382,7 +411,9 @@ class Page(SchemaModel):
     # Alignment of the page title and description; unset follows ``settings.align``.
     align: Align | None = None
     title: Text | None = None
+    title_dv: TextDv | None = None
     description: Text | None = None
+    description_dv: TextDv | None = None
     visible_if: Condition | None = None
     elements: list[Element] = Field(default_factory=list)
     next: list[NavigationRule] = Field(default_factory=list)
@@ -398,16 +429,22 @@ class Theme(SchemaModel):
 
 class Settings(SchemaModel):
     title: Text
+    title_dv: TextDv | None = None
     description: Text | None = None
+    description_dv: TextDv | None = None
     # Default alignment of every form text; elements and pages may override it.
     align: Align = "auto"
     # Alignment of the form title and description; unset follows ``align``.
     title_align: Align | None = None
     submit_label: Text | None = None
-    # The wizard's Next and Back buttons; English "Next"/"Back" when empty.
+    submit_label_dv: TextDv | None = None
+    # The wizard's Next and Back buttons; English "Next"/"Back" when both parts are empty.
     next_label: Text | None = None
+    next_label_dv: TextDv | None = None
     back_label: Text | None = None
+    back_label_dv: TextDv | None = None
     success_message: Text | None = None
+    success_message_dv: TextDv | None = None
     theme: Theme = Field(default_factory=Theme)
 
 
@@ -416,7 +453,7 @@ class Form(SchemaModel):
 
     model_config = ConfigDict(title="JustFormsForm")
 
-    schema_version: Literal["2"] = SCHEMA_VERSION
+    schema_version: Literal["3"] = SCHEMA_VERSION
     settings: Settings
     pages: Annotated[list[Page], Field(min_length=1, max_length=200)]
 

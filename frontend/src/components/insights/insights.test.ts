@@ -57,7 +57,7 @@ describe('Insights helpers', () => {
 
 describe('Ask your submissions', () => {
   const schema = {
-    schemaVersion: '2',
+    schemaVersion: '3',
     settings: { title: 'CSO registration' },
     pages: [
       {

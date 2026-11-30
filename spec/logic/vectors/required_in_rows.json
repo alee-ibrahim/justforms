@@ -2,7 +2,7 @@
   "name": "required_in_rows",
   "description": "requiredIf inside repeater rows, reading siblings in the same row and fields outside",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Vector"
     },

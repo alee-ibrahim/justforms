@@ -9,8 +9,9 @@ from app.schemas.id_presets import presets
 Mode = Literal["create", "edit", "import"]
 
 FIELD_CATALOGUE = """\
-Question types (kind "field"; every question has id, type, label, and optional description,
-placeholder, required, width "full"|"half", sensitive, prefillParam):
+Question types (kind "field"; every question has id, type, label, and optional labelDv,
+description, descriptionDv, placeholder, placeholderDv, required, width "full"|"half",
+sensitive, prefillParam):
 - short_text: maxLength, pattern (regex), patternMessage
 - ID number (a short_text with idPreset): use it for identity card or national ID numbers.
   idPreset is a preset id (ID_PRESETS) whose pattern, message and length apply, or "custom"
@@ -19,8 +20,10 @@ placeholder, required, width "full"|"half", sensitive, prefillParam):
 - email; phone (defaultCountry, two letters); time
 - number: min, max, step, integer (true for whole numbers)
 - date: minDate, maxDate ("YYYY-MM-DD", "today", "today+30", "today-6570")
-- single_choice: options [{value, label}], display "radio"|"dropdown", allowOther
+- single_choice: options [{value, label, labelDv}], display "radio"|"dropdown", allowOther
 - multi_choice: options, minSelected, maxSelected, allowOther
+- with allowOther, optional otherLabel, otherHelp (shown under "Other" once chosen, e.g.
+  "Please specify") and otherPlaceholder, each with a Dv part
 - yes_no; rating (max 3-10, default 5)
 - file: accept (e.g. [".pdf", "image/*"]), maxFiles (1-50), maxSizeMb
 - signature: attestation (the statement the signer agrees to)
@@ -60,14 +63,18 @@ How to work:
   changed. Don't list every question."""
 
 LANGUAGE = """\
-Languages: a form has no single language. Its text may be English, Dhivehi (Thaana script,
-right to left) or both, even in one label (e.g. "Name / ނަން"); each text takes its direction
-from its own first letters. Write titles, labels, descriptions, options and messages in the
-language(s) the person asks for; otherwise follow the form's existing text (or the paper
-form's), and use English when there is nothing to follow. Write Dhivehi in Thaana script in a
-polite, formal register suitable for official forms. Keep ids and option values in ASCII.
-There is no language setting: never try to set one. Your reply to the person (the summary)
-stays in English."""
+Languages: a form has no single language. Every text has an English part and an optional
+Dhivehi part (Thaana script, right to left) in its own key: label and labelDv, title and
+titleDv, description and descriptionDv, placeholder and placeholderDv, text and textDv,
+addLabel and addLabelDv, attestation and attestationDv, an option's label and labelDv, and in
+settings titleDv, descriptionDv, submitLabelDv, successMessageDv. Never put both languages in
+one string ("Name / ނަން"): put "Name" in label and "ނަން" in labelDv. A Dhivehi-only text goes
+in the primary key (label) with no Dv part. Write titles, labels, descriptions, options and
+messages in the language(s) the person asks for; otherwise follow the form's existing text
+(or the paper form's), and use English when there is nothing to follow. Write Dhivehi in
+Thaana script in a polite, formal register suitable for official forms. Keep ids and option
+values in ASCII. There is no language setting: never try to set one. Your reply to the person
+(the summary) stays in English."""
 
 MODE = {
     "create": "The form is empty. Draft a complete, sensible form from the person's "

@@ -5,7 +5,7 @@ import type { Form } from '@/schema'
 import { funnel, kinds, problemKind } from './friction-lib'
 
 const schema = {
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title: 'T' },
   pages: [{ id: 'about', elements: [] }, { id: 'contact', title: 'Contact', elements: [] }, { id: 'review', elements: [] }],
 } as Form

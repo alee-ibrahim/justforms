@@ -2,7 +2,7 @@
   "name": "ok_section_reads_sibling",
   "expect": "ok",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Cycle"
     },

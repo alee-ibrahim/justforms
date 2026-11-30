@@ -1,0 +1,300 @@
+{
+  "description": "The two parts of a form text (docs/DESIGN.md 16). split: a text that is cleanly one English block and one Dhivehi block, either order (one line: bilingualParts in spec/direction/vectors.json; several lines: all English lines before or after all Dhivehi lines), as {text: English, dv: Dhivehi}; null otherwise. Run by backend/app/schemas/bilingual.py (split_pair) and frontend/src/schema/texts.ts (splitPair). migrate: a schemaVersion 2 form and the schemaVersion 3 form upgrade_form makes of it (backend/app/schemas/migrate.py): every mixed text whose Dhivehi part is empty is split, anything else stays in the primary part; option values never change. pytest checks the upgrade; vitest checks that both documents parse with the frontend schema.",
+  "split": [
+    {
+      "text": "Yes ޔާހެއް",
+      "expect": {
+        "text": "Yes",
+        "dv": "ޔާހެއް"
+      }
+    },
+    {
+      "text": "No ނޫނެކޭ",
+      "expect": {
+        "text": "No",
+        "dv": "ނޫނެކޭ"
+      }
+    },
+    {
+      "text": "Maybe/Undecided ވަރަށްވުރެ ނުނިންމާ",
+      "expect": {
+        "text": "Maybe/Undecided",
+        "dv": "ވަރަށްވުރެ ނުނިންމާ"
+      }
+    },
+    {
+      "text": "Probably yes ގާތްގަނޑަކަށް އާދެ",
+      "expect": {
+        "text": "Probably yes",
+        "dv": "ގާތްގަނޑަކަށް އާދެ"
+      }
+    },
+    {
+      "text": "Full name: ފުރިހަމަ ނަން",
+      "expect": {
+        "text": "Full name:",
+        "dv": "ފުރިހަމަ ނަން"
+      }
+    },
+    {
+      "text": "Name / ނަން",
+      "expect": {
+        "text": "Name",
+        "dv": "ނަން"
+      }
+    },
+    {
+      "text": "ނަން / Name",
+      "expect": {
+        "text": "Name",
+        "dv": "ނަން"
+      }
+    },
+    {
+      "text": "Applicant name | ހުށަހަޅާ ފަރާތުގެ ނަން",
+      "expect": {
+        "text": "Applicant name",
+        "dv": "ހުށަހަޅާ ފަރާތުގެ ނަން"
+      }
+    },
+    {
+      "text": "Full name (ފުރިހަމަ ނަން)",
+      "expect": {
+        "text": "Full name",
+        "dv": "(ފުރިހަމަ ނަން)"
+      }
+    },
+    {
+      "text": "Current Age އުމުރު",
+      "expect": {
+        "text": "Current Age",
+        "dv": "އުމުރު"
+      }
+    },
+    {
+      "text": "Please read the rules.\nSign below.\nޤަވާއިދު ކިޔުއްވާ.\nތިރީގައި ސޮއި ކުރައްވާ.",
+      "expect": {
+        "text": "Please read the rules.\nSign below.",
+        "dv": "ޤަވާއިދު ކިޔުއްވާ.\nތިރީގައި ސޮއި ކުރައްވާ."
+      }
+    },
+    {
+      "text": "ޤަވާއިދު ކިޔުއްވާ.\n\nPlease read the rules.",
+      "expect": {
+        "text": "Please read the rules.",
+        "dv": "ޤަވާއިދު ކިޔުއްވާ."
+      }
+    },
+    {
+      "text": "Full name",
+      "expect": null
+    },
+    {
+      "text": "ފުރިހަމަ ނަން",
+      "expect": null
+    },
+    {
+      "text": "PPY ގެ ބައިވެރިން ކޮބާ؟",
+      "expect": null
+    },
+    {
+      "text": "Microsoft Teams އިން ބައްދަލުވުން ބާއްވާނެ",
+      "expect": null
+    },
+    {
+      "text": "ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ.",
+      "expect": null
+    },
+    {
+      "text": "Is PPY ready? ތައްޔާރު",
+      "expect": {
+        "text": "Is PPY ready?",
+        "dv": "ތައްޔާރު"
+      }
+    },
+    {
+      "text": "ރާއްޖެ is a country in the Indian Ocean.",
+      "expect": null
+    },
+    {
+      "text": "Line one\nލައިން\nLine two",
+      "expect": null
+    },
+    {
+      "text": "Name / ނަން\nIsland / ރަށް",
+      "expect": null
+    },
+    {
+      "text": "",
+      "expect": null
+    }
+  ],
+  "migrate": [
+    {
+      "name": "mixed one-line and multi-line texts move into their parts; option values, logic and other texts stay",
+      "form": {
+        "schemaVersion": "2",
+        "settings": {
+          "title": "Youth survey / ޒުވާނުންގެ ސާވޭ",
+          "description": "Tell us what you think.\nތިޔަބޭފުޅުންގެ ޚިޔާލު ދެއްވާ.",
+          "submitLabel": "Submit ފޮނުވާ",
+          "successMessage": "Thank you!"
+        },
+        "pages": [
+          {
+            "id": "p1",
+            "title": "About you ތިޔަބޭފުޅާގެ މަޢުލޫމާތު",
+            "elements": [
+              {
+                "kind": "field",
+                "id": "join",
+                "type": "single_choice",
+                "label": "Will you join? ބައިވެރިވެވޭނެތަ؟",
+                "required": true,
+                "options": [
+                  {
+                    "value": "yes",
+                    "label": "Yes ޔާހެއް"
+                  },
+                  {
+                    "value": "no",
+                    "label": "No ނޫނެކޭ"
+                  },
+                  {
+                    "value": "maybe",
+                    "label": "Maybe/Undecided ވަރަށްވުރެ ނުނިންމާ"
+                  },
+                  {
+                    "value": "probably",
+                    "label": "Probably yes ގާތްގަނޑަކަށް އާދެ"
+                  }
+                ],
+                "allowOther": true
+              },
+              {
+                "kind": "field",
+                "id": "who",
+                "type": "short_text",
+                "label": "PPY ގެ ބައިވެރިން ކޮބާ؟",
+                "placeholder": "Full name",
+                "visibleIf": {
+                  "field": "join",
+                  "op": "eq",
+                  "value": "yes"
+                }
+              },
+              {
+                "kind": "section",
+                "id": "more",
+                "title": "ތަފްޞީލު / Details",
+                "elements": [
+                  {
+                    "kind": "content",
+                    "id": "note",
+                    "contentType": "paragraph",
+                    "text": "Answer what you can."
+                  },
+                  {
+                    "kind": "field",
+                    "id": "notes",
+                    "type": "long_text",
+                    "label": "Notes",
+                    "labelDv": "ނޯޓު",
+                    "description": "Anything else / އިތުރު ކަމެއް"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "schemaVersion": "3",
+        "settings": {
+          "title": "Youth survey",
+          "description": "Tell us what you think.",
+          "submitLabel": "Submit",
+          "successMessage": "Thank you!",
+          "titleDv": "ޒުވާނުންގެ ސާވޭ",
+          "descriptionDv": "ތިޔަބޭފުޅުންގެ ޚިޔާލު ދެއްވާ.",
+          "submitLabelDv": "ފޮނުވާ"
+        },
+        "pages": [
+          {
+            "id": "p1",
+            "title": "About you",
+            "elements": [
+              {
+                "kind": "field",
+                "id": "join",
+                "type": "single_choice",
+                "label": "Will you join?",
+                "required": true,
+                "options": [
+                  {
+                    "value": "yes",
+                    "label": "Yes",
+                    "labelDv": "ޔާހެއް"
+                  },
+                  {
+                    "value": "no",
+                    "label": "No",
+                    "labelDv": "ނޫނެކޭ"
+                  },
+                  {
+                    "value": "maybe",
+                    "label": "Maybe/Undecided",
+                    "labelDv": "ވަރަށްވުރެ ނުނިންމާ"
+                  },
+                  {
+                    "value": "probably",
+                    "label": "Probably yes",
+                    "labelDv": "ގާތްގަނޑަކަށް އާދެ"
+                  }
+                ],
+                "allowOther": true,
+                "labelDv": "ބައިވެރިވެވޭނެތަ؟"
+              },
+              {
+                "kind": "field",
+                "id": "who",
+                "type": "short_text",
+                "label": "PPY ގެ ބައިވެރިން ކޮބާ؟",
+                "placeholder": "Full name",
+                "visibleIf": {
+                  "field": "join",
+                  "op": "eq",
+                  "value": "yes"
+                }
+              },
+              {
+                "kind": "section",
+                "id": "more",
+                "title": "Details",
+                "elements": [
+                  {
+                    "kind": "content",
+                    "id": "note",
+                    "contentType": "paragraph",
+                    "text": "Answer what you can."
+                  },
+                  {
+                    "kind": "field",
+                    "id": "notes",
+                    "type": "long_text",
+                    "label": "Notes",
+                    "labelDv": "ނޯޓު",
+                    "description": "Anything else",
+                    "descriptionDv": "އިތުރު ކަމެއް"
+                  }
+                ],
+                "titleDv": "ތަފްޞީލު"
+              }
+            ],
+            "titleDv": "ތިޔަބޭފުޅާގެ މަޢުލޫމާތު"
+          }
+        ]
+      }
+    }
+  ]
+}

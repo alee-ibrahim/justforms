@@ -2,7 +2,7 @@
   "name": "ok_repeater_child_reads_outside",
   "expect": "ok",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Cycle"
     },

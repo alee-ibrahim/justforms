@@ -15,7 +15,7 @@ import { BuilderContext, BuilderStore } from './store'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const makeForm = (label = 'Full name'): Form => ({
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title: 'Registration' },
   pages: [
     {
@@ -113,12 +113,12 @@ function mount(node: () => React.ReactNode, form = makeForm()) {
   act(render)
 }
 
-const input = () => host.querySelector<HTMLInputElement>('input')!
+const input = () => host.querySelector<HTMLTextAreaElement>('textarea')!
 const idle = (key: string) => host.querySelector<HTMLElement>(`[data-inline-text="${key}"]`)!
 
-function type(el: HTMLInputElement, value: string) {
+function type(el: HTMLTextAreaElement, value: string) {
   act(() => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
     setter.call(el, value)
     el.dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -172,7 +172,7 @@ describe('InlineText', () => {
     key(input(), 'Escape')
     expect(label()).toBe('Full name')
     expect(store.get().undoStack).toHaveLength(0)
-    expect(host.querySelector('input')).toBeNull()
+    expect(host.querySelector('textarea')).toBeNull()
   })
 
   it('commits on blur and ignores an unchanged commit', () => {

@@ -52,28 +52,24 @@ describe('FormLines', () => {
   })
 })
 
-describe('FormText split', () => {
-  it('shows a bilingual label as one row: English left, Dhivehi right', () => {
-    const html = renderToStaticMarkup(<FormText text="Full name: ފުރިހަމަ ނަން" split />)
-    expect(html).toBe(
-      '<span dir="ltr" data-slot="bilingual" class="flex w-full flex-wrap items-baseline gap-x-6 gap-y-1">' +
-        '<span lang="en" dir="ltr" class="text-start" data-part="ltr">Full name:</span>' +
-        '<span lang="dv" dir="rtl" class="me-auto text-start" data-part="rtl">ފުރިހަމަ ނަން</span></span>',
-    )
+describe('FormText with a Dhivehi part', () => {
+  it('shows both parts as one row: English left, Dhivehi right', () => {
+    const html = renderToStaticMarkup(<FormText text="Full name:" dv="ފުރިހަމަ ނަން" split />)
+    expect(html).toContain('data-slot="bilingual"')
+    expect(html).toContain('data-part="ltr">Full name:</span>')
+    expect(html).toContain('data-part="rtl">ފުރިހަމަ ނަން</span>')
+    expect(html).not.toContain('data-stacked')
   })
 
-  it('puts the English part first even when the text starts in Dhivehi, brackets paired', () => {
-    const html = renderToStaticMarkup(
-      <FormText text="ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި) (Practice Parliament for Youth (PPY))" split />,
-    )
-    expect(html).toContain('data-part="ltr">(Practice Parliament for Youth (PPY))</span>')
-    expect(html).toContain('data-part="rtl">ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި)</span>')
+  it('stacks the parts without `split`, English first', () => {
+    const html = renderToStaticMarkup(<FormText text="Full name:" dv="ފުރިހަމަ ނަން" />)
+    expect(html).toContain('data-stacked')
     expect(html.indexOf('data-part="ltr"')).toBeLessThan(html.indexOf('data-part="rtl"'))
   })
 
-  it('keeps text with an embedded run whole, and does not split without `split`', () => {
-    expect(renderToStaticMarkup(<FormText text="PPY ގެ ބައިވެރިން ކޮބާ؟" split />)).not.toContain('bilingual')
-    expect(renderToStaticMarkup(<FormText text="Full name: ފުރިހަމަ ނަން" />)).not.toContain('bilingual')
+  it('never splits a mixed text in one part, and shows a lone Dhivehi part on its own', () => {
+    expect(renderToStaticMarkup(<FormText text="Full name: ފުރިހަމަ ނަން" split />)).not.toContain('bilingual')
+    expect(renderToStaticMarkup(<FormText text="" dv="ނަން" split />)).toBe('ނަން')
   })
 
   it('isolates a bracketed English run inside Dhivehi with its brackets', () => {

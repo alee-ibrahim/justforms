@@ -6,6 +6,7 @@ import { buildIndex } from '@/logic/form-index'
 import type { Condition, Element, FieldCondition, Form, Op } from '@/schema'
 
 import { blockLabel } from './block-types'
+import { joinText } from '@/schema/texts'
 
 export const OP_LABELS: Record<Op, string> = {
   eq: 'is',
@@ -81,7 +82,10 @@ export function valueText(el: Element | undefined, op: Op, value: unknown): stri
   const one = (v: unknown): string => {
     if (el?.kind === 'field' && el.type === 'yes_no') return v === true ? 'Yes' : v === false ? 'No' : String(v)
     if (el?.kind === 'field' && (el.type === 'single_choice' || el.type === 'multi_choice'))
-      return el.options.find((o) => o.value === v)?.label || String(v)
+    {
+      const o = el.options.find((x) => x.value === v)
+      return (o && joinText(o.label, o.labelDv)) || String(v)
+    }
     return v === null || v === undefined ? '' : String(v)
   }
   if (Array.isArray(value)) {

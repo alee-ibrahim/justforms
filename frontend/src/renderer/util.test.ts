@@ -8,7 +8,7 @@ import { selectionText } from './selection-text'
 import { padToMinRows } from './util'
 
 const form = {
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title: 'Board' },
   pages: [
     {

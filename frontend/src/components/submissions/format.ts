@@ -1,6 +1,7 @@
 /** Answers as short text for tables and the detail view. */
 import type { FieldElement, Option } from '@/schema'
 import { textLang } from '@/schema/direction'
+import { joinText } from '@/schema/texts'
 
 /** Labels joined for a multi-choice answer: the Arabic-script comma when every label is Dhivehi. */
 function joinLabels(labels: string[]): string {
@@ -17,7 +18,10 @@ export function answerText(field: FieldElement, value: unknown): string {
     case 'multi_choice': {
       // A question whose type changed (single ↔ multi choice) keeps older answers in their
       // first shape: read one value and a list alike.
-      const label = (v: unknown) => field.options.find((o) => o.value === v)?.label ?? String(v)
+      const label = (v: unknown) => {
+        const o = field.options.find((x) => x.value === v)
+        return o ? joinText(o.label, o.labelDv) || String(v) : String(v)
+      }
       return Array.isArray(value) ? joinLabels(value.map(label)) : label(value)
     }
     case 'file':

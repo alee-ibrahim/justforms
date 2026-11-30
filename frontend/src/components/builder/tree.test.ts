@@ -28,7 +28,7 @@ const field = (id: string, extra: object = {}): Element =>
   ({ kind: 'field', id, type: 'short_text', label: id, ...extra }) as Element
 
 const base: Form = {
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title: 'T' },
   pages: [
     {

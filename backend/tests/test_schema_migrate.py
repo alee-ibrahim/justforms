@@ -1,4 +1,4 @@
-"""Upgrading stored form documents (app/schemas/migrate.py): schemaVersion 1 -> 2."""
+"""Upgrading stored form documents (app/schemas/migrate.py): schemaVersion 1 -> 2 -> 3."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def _text(id: str, label: str, **kw: Any) -> dict[str, Any]:
 def test_v1_english_form_keeps_its_content() -> None:
     doc = _v1("en", _text("name", "Name"), _text("bio", "Bio"))
     out = upgrade_form(doc)
-    assert out["schemaVersion"] == CURRENT == "2"
+    assert out["schemaVersion"] == CURRENT == "3"
     assert "language" not in out["settings"]
     assert out["pages"] == doc["pages"]
     assert out["settings"] == {"title": "Form"}
@@ -95,6 +95,6 @@ def test_unversioned_document_with_language_is_upgraded() -> None:
 def test_form_accepts_v1_documents() -> None:
     form = Form.model_validate(_v1("dv", _text("a", "Name", inputScript="auto"), title="ފޯމު"))
     dumped = form.dump()
-    assert dumped["schemaVersion"] == "2"
+    assert dumped["schemaVersion"] == "3"
     assert "language" not in dumped["settings"]
     assert "inputScript" not in dumped["pages"][0]["elements"][0]

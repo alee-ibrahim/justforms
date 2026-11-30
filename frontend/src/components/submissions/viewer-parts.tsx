@@ -7,6 +7,7 @@ import type { SubmissionDetail } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import type { Element, FieldElement } from '@/schema'
 import { textLang } from '@/schema/direction'
+import { joinText } from '@/schema/texts'
 
 import { FileCards } from './file-cards'
 
@@ -31,7 +32,7 @@ export function ImportedNote({ d }: { d: SubmissionDetail }) {
   if (d.source !== 'jotform_import') return null
   const links = Object.entries(d.importedLinks ?? {})
   const fields = allFields(d.schema)
-  const labels = new Map(fields.map((f) => [f.id, f.label || f.id]))
+  const labels = new Map(fields.map((f) => [f.id, joinText(f.label, f.labelDv) || f.id]))
   const onSheet = new Set(fields.filter((f) => f.type === 'file' || f.type === 'signature').map((f) => f.id))
   const elsewhere = (d.importedFiles ?? []).filter((f) => !onSheet.has(f.fieldId))
   const copied = (d.importedFiles ?? []).length

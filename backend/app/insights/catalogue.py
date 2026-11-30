@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.logic.index import FormIndex
 from app.models import FormRecord, FormVersion
+from app.schemas.bilingual import text_of
 from app.schemas.form import (
     FieldElement,
     Form,
@@ -151,7 +152,8 @@ def build(
             if isinstance(el, RepeaterElement):
                 rep = repeaters.get(el.id)
                 if rep is None:
-                    label = el.label if number == newest else f"{el.label} (version {number})"
+                    name = text_of(el, "label")
+                    label = name if number == newest else f"{name} (version {number})"
                     rep = repeaters[el.id] = Repeater(el.id, label, [], [], number == newest)
                 rep.versions.append(number)
                 for child in _leaf_fields(el.elements):
@@ -163,7 +165,8 @@ def build(
             fel: FieldElement = el  # type: ignore[assignment]
             q = questions.get(info.id)
             if q is None:
-                label = fel.label if number == newest else f"{fel.label} (version {number})"
+                name = text_of(fel, "label")
+                label = name if number == newest else f"{name} (version {number})"
                 q = questions[info.id] = Question(
                     key=info.id,
                     type=fel.type,
@@ -178,7 +181,12 @@ def build(
             q.versions.append(number)
             if isinstance(fel, SingleChoiceField | MultiChoiceField):
                 known = {o.value for o in q.options}
-                q.options.extend(o for o in fel.options if o.value not in known)
+                # One plain label per option ("Yes / ޔާހެއް"), as everywhere in insights.
+                q.options.extend(
+                    Option(value=o.value, label=text_of(o, "label") or o.value)
+                    for o in fel.options
+                    if o.value not in known
+                )
             # Sensitive in any version stays sensitive.
             q.sensitive = q.sensitive or fel.sensitive
     for q in questions.values():

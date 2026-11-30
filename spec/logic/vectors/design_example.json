@@ -2,7 +2,7 @@
   "name": "design_example",
   "description": "The DESIGN section 4.4 youth programme form",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "ޒުވާނުންގެ ޕްރޮގްރާމަށް ހުށަހަޅާ ފޯމު",
       "submitLabel": "ހުށަހަޅާ",

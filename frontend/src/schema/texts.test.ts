@@ -1,0 +1,59 @@
+// The two parts of a form text: shared vectors (spec/bilingual/split.json), also run by
+// backend/tests/test_bilingual_split.py (app/schemas/bilingual.py).
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { parseForm } from '.'
+import { plainField, splitPair, withDv } from './text-parts'
+import { isPair, joinText, leadText } from './texts'
+
+interface Vectors {
+  split: { text: string; expect: { text: string; dv: string } | null }[]
+  migrate: { name: string; form: unknown; expect: unknown }[]
+}
+
+const vectors = JSON.parse(
+  readFileSync(path.resolve(__dirname, '../../../spec/bilingual/split.json'), 'utf8'),
+) as Vectors
+
+describe('splitPair (shared vectors)', () => {
+  for (const v of vectors.split)
+    it(JSON.stringify(v.text).slice(0, 40), () => {
+      expect(splitPair(v.text)).toEqual(v.expect)
+    })
+})
+
+describe('schemaVersion 3 upgrade (shared vectors)', () => {
+  for (const v of vectors.migrate)
+    it(`${v.name}: the upgraded form parses`, () => {
+      expect(parseForm(v.expect).ok).toBe(true)
+    })
+})
+
+describe('text parts', () => {
+  it('joins both parts for plain-text slots', () => {
+    expect(joinText('Yes', 'ޔާހެއް')).toBe('Yes / ޔާހެއް')
+    expect(joinText('Yes', '')).toBe('Yes')
+    expect(joinText(undefined, 'ޔާހެއް')).toBe('ޔާހެއް')
+    expect(isPair('Yes', 'ޔާހެއް')).toBe(true)
+    expect(isPair('', 'ޔާހެއް')).toBe(false)
+    expect(leadText('', 'ޔާހެއް')).toBe('ޔާހެއް')
+  })
+
+  it('sets or drops a Dhivehi part', () => {
+    expect(withDv({ label: 'Yes' }, 'label', 'ޔާހެއް')).toEqual({ label: 'Yes', labelDv: 'ޔާހެއް' })
+    expect(withDv({ label: 'Yes', labelDv: 'ޔާހެއް' }, 'label', ' ')).toEqual({ label: 'Yes' })
+  })
+
+  it('joins a question and its options for studio lists', () => {
+    const f = plainField({
+      label: 'Join?',
+      labelDv: 'ބައިވެރިވާނަންތަ؟',
+      options: [{ value: 'yes', label: 'Yes', labelDv: 'ޔާހެއް' }],
+    })
+    expect(f.label).toBe('Join? / ބައިވެރިވާނަންތަ؟')
+    expect(f.options[0]).toEqual({ value: 'yes', label: 'Yes / ޔާހެއް', labelDv: 'ޔާހެއް' })
+  })
+})

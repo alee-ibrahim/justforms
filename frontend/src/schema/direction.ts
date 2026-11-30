@@ -69,7 +69,8 @@ export function textLang(text: string | null | undefined): ContentLang {
  * A form whose title is Dhivehi lays out right to left, as before the per-text model.
  */
 export function formDirection(form: Pick<Form, 'settings'>): TextDirection {
-  return textDirection(form.settings.title)
+  const { title, titleDv } = form.settings
+  return textDirection(title?.trim() ? title : titleDv)
 }
 
 export interface TextLine {

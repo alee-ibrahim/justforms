@@ -4,10 +4,11 @@
  * (or the same one when nothing changes), so one commit is one `store.edit`, one undo step.
  */
 import type { Element, Form, Option } from '@/schema'
+import { withDv } from '@/schema/text-parts'
 
 import { isAutoKey, keyFromLabel, renameId, uniqueId, updateElement, updatePage } from './tree'
 
-export type ElementText = 'label' | 'title' | 'description' | 'placeholder' | 'addLabel' | 'text'
+export type ElementText = 'label' | 'title' | 'description' | 'placeholder' | 'addLabel' | 'text' | 'otherLabel'
 export type SettingsText = 'title' | 'description' | 'submitLabel' | 'nextLabel' | 'backLabel' | 'successMessage'
 
 export const textKey = {
@@ -20,21 +21,25 @@ export const textKey = {
 }
 
 /** Texts that are dropped from the draft when left empty (required ones stay, even empty). */
-const OPTIONAL = new Set(['description', 'placeholder', 'addLabel', 'title', 'submitLabel', 'nextLabel', 'backLabel', 'successMessage'])
+const OPTIONAL = new Set(['description', 'placeholder', 'addLabel', 'otherLabel', 'title', 'submitLabel', 'nextLabel', 'backLabel', 'successMessage'])
 
-function withText<T extends object>(obj: T, key: string, text: string, required: boolean): T {
-  const out = { ...obj } as Record<string, unknown>
+/** `obj` with text `key` set (an optional one dropped when empty) and, when `dv` is given, its
+ * Dhivehi part `key + "Dv"` (dropped when empty). */
+function withText<T extends object>(obj: T, key: string, text: string, required: boolean, dv?: string): T {
+  let out = { ...obj } as Record<string, unknown>
   if (!required && OPTIONAL.has(key) && text.trim() === '') delete out[key]
   else out[key] = text
-  return out as T
+  if (dv !== undefined) out = withDv(out, key, dv)
+  const same = Object.keys(out).length === Object.keys(obj).length && Object.entries(out).every(([k, v]) => (obj as Record<string, unknown>)[k] === v)
+  return same ? obj : (out as T)
 }
 
-/** Set one text of an element. A Latin label also names the key while it is the automatic one;
- * returns the (possibly renamed) id. */
-export function setElementText(form: Form, id: string, part: ElementText, text: string): { form: Form; id: string } {
+/** Set one text of an element (and, with `dv`, its Dhivehi part). A Latin label also names the
+ * key while it is the automatic one; returns the (possibly renamed) id. */
+export function setElementText(form: Form, id: string, part: ElementText, text: string, dv?: string): { form: Form; id: string } {
   let next = updateElement(form, id, (el) => {
     const required = (part === 'label' && (el.kind === 'field' || el.kind === 'repeater')) || (part === 'text' && el.kind === 'content')
-    return withText(el, part, text, required) as Element
+    return withText(el, part, text, required, dv) as Element
   })
   let newId = id
   if (next !== form && (part === 'label' || part === 'title')) {
@@ -60,13 +65,13 @@ function findById(form: Form, id: string): Element | undefined {
   return found
 }
 
-export function setPageText(form: Form, pageId: string, part: 'title' | 'description', text: string): Form {
+export function setPageText(form: Form, pageId: string, part: 'title' | 'description', text: string, dv?: string): Form {
   const index = form.pages.findIndex((p) => p.id === pageId)
-  return index < 0 ? form : updatePage(form, index, (p) => withText(p, part, text, false))
+  return index < 0 ? form : updatePage(form, index, (p) => withText(p, part, text, false, dv))
 }
 
-export function setSettingsText(form: Form, part: SettingsText, text: string): Form {
-  return { ...form, settings: withText(form.settings, part, text, part === 'title') }
+export function setSettingsText(form: Form, part: SettingsText, text: string, dv?: string): Form {
+  return { ...form, settings: withText(form.settings, part, text, part === 'title', dv) }
 }
 
 // -- options ---------------------------------------------------------------------------------
@@ -94,19 +99,22 @@ export function nextOptionValue(options: Option[]): string {
   return `option_${n}`
 }
 
-export function renameOption(form: Form, id: string, value: string, label: string): Form {
+export function renameOption(form: Form, id: string, value: string, label: string, labelDv?: string): Form {
+  const same = (o: Option) => o.label === label && (labelDv === undefined || (o.labelDv ?? '') === labelDv.trim())
   return withOptions(form, id, (options) =>
-    options.some((o) => o.value === value && o.label !== label) ? options.map((o) => (o.value === value ? { ...o, label } : o)) : null,
+    options.some((o) => o.value === value && !same(o))
+      ? options.map((o) => (o.value === value ? (labelDv === undefined ? { ...o, label } : withDv({ ...o, label }, 'label', labelDv.trim())) : o))
+      : null,
   )
 }
 
 /** Insert an option after position `after` (-1: first). Returns the new option's value. */
-export function insertOption(form: Form, id: string, after: number, label: string): { form: Form; value: string } {
+export function insertOption(form: Form, id: string, after: number, label: string, labelDv?: string): { form: Form; value: string } {
   let value = ''
   const next = withOptions(form, id, (options) => {
     value = nextOptionValue(options)
     const out = [...options]
-    out.splice(Math.max(0, Math.min(after + 1, out.length)), 0, { value, label })
+    out.splice(Math.max(0, Math.min(after + 1, out.length)), 0, withDv({ value, label }, 'label', labelDv))
     return out
   })
   return { form: next, value }

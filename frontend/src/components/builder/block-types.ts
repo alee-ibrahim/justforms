@@ -25,6 +25,7 @@ import {
 import type { Element } from '@/schema'
 
 import type { BlockType } from './tree'
+import { joinText } from '@/schema/texts'
 
 export interface BlockTypeInfo {
   type: BlockType
@@ -74,8 +75,8 @@ export function blockInfo(el: Element | BlockType): BlockTypeInfo {
 
 /** Text shown for a block in lists (outline, logic pickers). */
 export function blockLabel(el: Element): string {
-  if (el.kind === 'field' || el.kind === 'repeater') return el.label.trim()
-  if (el.kind === 'section') return el.title?.trim() ?? ''
-  if (el.kind === 'content') return el.text?.trim() ?? ''
+  if (el.kind === 'field' || el.kind === 'repeater') return joinText(el.label, el.labelDv)
+  if (el.kind === 'section') return joinText(el.title, el.titleDv)
+  if (el.kind === 'content') return joinText(el.text, el.textDv)
   return ''
 }
