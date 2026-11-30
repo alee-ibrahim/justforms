@@ -194,11 +194,12 @@ describe('InlineText', () => {
     expect(input().textContent).toBe('Full name')
   })
 
-  it('shows bold and italic as they publish, and Ctrl+B bolds the whole part', () => {
+  it('shows bold and italic as they publish, and Ctrl+B bolds the selection', () => {
     mount(() => <Label rich />, makeForm('Your *full* name'))
     expect(idle(textKey.element('full_name', 'label')).querySelector('em')?.textContent).toBe('full')
     act(() => idle(textKey.element('full_name', 'label')).click())
     expect(input().querySelector('em')?.textContent).toBe('full')
+    act(() => document.getSelection()!.selectAllChildren(input()))
     key(input(), 'b', { ctrlKey: true })
     expect(input().querySelector('strong')?.textContent).toBe('Your full name')
     key(input(), 'Enter')
