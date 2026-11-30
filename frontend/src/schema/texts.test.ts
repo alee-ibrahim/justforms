@@ -83,3 +83,15 @@ describe('text parts', () => {
     expect(plainField({ label: '', labelDv: 'ނަން' }).label).toBe('ނަން')
   })
 })
+
+describe('non-text parts (a stray saved answer)', () => {
+  it('fall back instead of throwing', () => {
+    const odd = [5, { a: 1 }, ['x'], true] as unknown as string[]
+    for (const v of odd) {
+      expect(joinText(v, 'ނަން')).toBe('ނަން')
+      expect(joinText('Name', v)).toBe('Name')
+      expect(leadText(v, 'ނަން')).toBe('ނަން')
+      expect(leadText(v, v)).toBe('')
+    }
+  })
+})
