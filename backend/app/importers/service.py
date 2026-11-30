@@ -38,7 +38,7 @@ from app.models import (
     SubmissionSource,
     SubmissionStatus,
 )
-from app.schemas.bilingual import split_document
+from app.schemas.bilingual import split_document, text_of
 from app.schemas.form import Form
 from app.services import forms as form_svc
 from app.services import slugs
@@ -66,8 +66,11 @@ async def create_form(
     the preview's copy after committing."""
     schema: dict[str, Any] = dict(imp.source["form"])
     settings = dict(schema["settings"])
-    if title:
+    # The title box holds both parts joined ("English / ދިވެހި", or the Dhivehi part alone): a
+    # changed title replaces both and settles into its parts again below.
+    if title and title.strip() != text_of(settings, "title"):
         settings["title"] = title
+        settings.pop("titleDv", None)
     schema["settings"] = settings
     # A title typed in Dhivehi (or a preview converted before 0.9.1) settles into its parts.
     draft = Form.model_validate(split_document(schema)).dump()

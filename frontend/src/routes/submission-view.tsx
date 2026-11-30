@@ -49,6 +49,7 @@ import { cn } from '@/lib/utils'
 import { legibleAccent } from '@/renderer/accent'
 import { FormHeader } from '@/renderer/form-view'
 import { formDirection, textLang } from '@/schema/direction'
+import { leadText } from '@/schema/texts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const reference = (seq: number) => `#${String(seq).padStart(4, '0')}`
@@ -548,7 +549,7 @@ function SheetBody({
     <DirectionProvider dir={dir}>
       <article
         dir={dir}
-        lang={textLang(d.schema.settings.title)}
+        lang={textLang(leadText(d.schema.settings.title, d.schema.settings.titleDv))}
         aria-label="Answers"
         className="@container mx-auto flex w-full max-w-[var(--df-sheet,40rem)] flex-col gap-6 bg-card p-5 text-base sm:rounded-md sm:border md:p-10 print:max-w-none print:border-0 print:p-0"
       >

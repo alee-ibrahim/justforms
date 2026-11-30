@@ -19,13 +19,14 @@ export function withDv<T extends object>(obj: T, key: string, dv: string | null 
 
 /**
  * A question with its label and option labels joined into one plain string each ("Name / ނަން"),
- * for studio lists, tables and filters that show one line of text per question or option.
+ * for studio lists, tables and filters that show one line of text per question or option. The
+ * Dhivehi parts are folded in (emptied), so joining again (`labelText`) never repeats them.
  */
 export function plainField<F extends { label: string; labelDv?: string | null }>(field: F): F {
-  const out = { ...field, label: joinText(field.label, field.labelDv) }
+  const out = { ...field, label: joinText(field.label, field.labelDv), labelDv: '' }
   const options = (field as { options?: { label: string; labelDv?: string | null }[] }).options
   if (Array.isArray(options))
-    (out as { options?: unknown }).options = options.map((o) => ({ ...o, label: joinText(o.label, o.labelDv) }))
+    (out as { options?: unknown }).options = options.map((o) => ({ ...o, label: joinText(o.label, o.labelDv), labelDv: '' }))
   return out
 }
 

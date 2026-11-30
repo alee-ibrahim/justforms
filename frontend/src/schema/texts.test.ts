@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parseForm } from '.'
 import { dhivehiOnly, plainField, settlePair, splitPair, withDv } from './text-parts'
-import { isPair, joinText, leadText } from './texts'
+import { isPair, joinText, labelText, leadText } from './texts'
 
 interface Vectors {
   split: { text: string; expect: { text: string; dv: string } | null }[]
@@ -72,6 +72,14 @@ describe('text parts', () => {
       options: [{ value: 'yes', label: 'Yes', labelDv: 'ޔާހެއް' }],
     })
     expect(f.label).toBe('Join? / ބައިވެރިވާނަންތަ؟')
-    expect(f.options[0]).toEqual({ value: 'yes', label: 'Yes / ޔާހެއް', labelDv: 'ޔާހެއް' })
+    expect(f.options[0]).toEqual({ value: 'yes', label: 'Yes / ޔާހެއް', labelDv: '' })
+    // The Dhivehi parts are folded in: joining again doesn't repeat them.
+    expect(labelText(f)).toBe('Join? / ބައިވެރިވާނަންތަ؟')
+    expect(labelText(f.options[0])).toBe('Yes / ޔާހެއް')
+  })
+
+  it('gives an all-Dhivehi label its Dhivehi part', () => {
+    expect(labelText({ label: '', labelDv: 'ނަން' })).toBe('ނަން')
+    expect(plainField({ label: '', labelDv: 'ނަން' }).label).toBe('ނަން')
   })
 })

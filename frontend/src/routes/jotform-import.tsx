@@ -57,6 +57,7 @@ import { cn } from '@/lib/utils'
 import type { Uploader } from '@/renderer/context'
 import { FormRenderer } from '@/renderer/form-view'
 import { textProps } from '@/schema/align'
+import { joinText } from '@/schema/texts'
 
 type Source = 'link' | 'source' | 'file' | 'api'
 const MAX_HTML = 5 * 1024 * 1024
@@ -378,7 +379,8 @@ function ResultStep({
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [title, setTitle] = useState(preview.schema.settings.title)
+  // Both parts in one box: an all-Dhivehi title has only its Dhivehi part.
+  const [title, setTitle] = useState(joinText(preview.schema.settings.title, preview.schema.settings.titleDv))
   const [view, setView] = useState<'report' | 'preview'>('report')
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [])

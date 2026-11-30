@@ -73,8 +73,8 @@ in the Dv key with the primary key empty ("label": "", "labelDv": "ނަން"). W
 labels, descriptions, options and messages in the language(s) the person asks for; otherwise
 follow the form's existing text (or the paper form's), and use English when there is nothing
 to follow. Write Dhivehi in Thaana script in a polite, formal register suitable for official
-forms. Keep ids and option values in ASCII. There is no language setting: never try to set
-one. Your reply to the person (the summary) stays in English."""
+forms. Keep ids and option values in ASCII. There is no language setting:
+never try to set one. Your reply to the person (the summary) stays in English."""
 
 MODE = {
     "create": "The form is empty. Draft a complete, sensible form from the person's "
