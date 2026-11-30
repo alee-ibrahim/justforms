@@ -197,7 +197,7 @@ approver and verify pages): minor third (1.2) from 16px, multiplied by the theme
 | `text-xs` | 12 / 16 | 13.5 / 18 | 14 / 24 | 500 | counts, footer |
 | `text-sm` | 14 / 20 | 15.75 / 22.5 | 16 / 28 | 400 | step counter, small help |
 | `text-base` | 16 / 24 | 18 / 27 | 18 / 32 | 400 | answers, help text, descriptions |
-| `text-lg` | 19 / 28 | 21.4 / 29.4 | 21 / 36 | 600 Latin, 400 Thaana | questions (field labels) |
+| `text-lg` | 19 / 28 | 21.4 / 29.4 | 21 / 36 | 400 (bold runs 750 Latin, 700 Thaana) | questions (field labels) |
 | `text-xl` | 23 / 32 | 25.9 / 36 | 26 / 40 | 650 | page titles |
 | `text-2xl` | 28 / 36 | 31.5 / 40.5 | 31 / 48 | 700 | form title (phone), success heading |
 | `text-3xl` | 33 / 40 | 37.1 / 45 | 37 / 56 | 700 | form title (≥ sm), success reference number |
@@ -243,6 +243,9 @@ Rules:
   In dv, hierarchy comes from size and colour: labels stay weight 400 (Ink, `text-lg`), only
   page and form titles use 700. Labels and headings carry `df-label`, which sets the weight per
   script run (Latin 600, Thaana 400), so the English and Dhivehi parts of a label look alike.
+  Question labels add `df-question`: Latin 400 too, so a `**bold**` word in them (750 Latin,
+  the face's 700 in Thaana; DESIGN.md 16.6) stands out. Section and repeater titles and headings
+  keep 600.
 - **Mixed sizes.** A Thaana run inside English text is 1.3em; a Latin run inside Dhivehi
   text 1/1.3em; the Dhivehi part of a text with both parts (`labelDv` next to `label`) is
   scaled the same way (1.3em, line-height 1.7), so both parts read at one optical size.
@@ -259,8 +262,9 @@ Rules:
 - Thaana has no italics and no capitals. Never synthesise italic (`font-synthesis: none` in the
   dv root) and never letter-space Thaana.
 - No all-caps labels anywhere, in either script. Sentence case for every string.
-- Field labels on the public form are `text-lg` (weight 600 Latin, 400 Thaana): the label is the question, it is
-  the most important text on the screen.
+- Field labels on the public form are `text-lg` at weight 400 (bold only where the owner marks
+  `**bold**`): the label is the question, it is the most important text on the screen; size and
+  Ink colour carry that, not weight.
 - Line length: the sheet is 40rem below 1024px and 48rem on desktops (both about 70 Latin
   characters at the body size). Descriptions max `36em`, so they widen with the type.
 - Numbers in tables use `tabular-nums`.
