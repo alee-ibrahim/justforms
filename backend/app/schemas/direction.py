@@ -19,9 +19,14 @@ Direction = Literal["ltr", "rtl"]
 THAANA_START, THAANA_END = 0x0780, 0x07BF
 
 
+def _str(text: object) -> str:
+    """Only strings are text: anything else (a stray answer value) reads as empty."""
+    return text if isinstance(text, str) else ""
+
+
 def has_thaana(text: str | None) -> bool:
     """True when ``text`` holds any Thaana character."""
-    return bool(text) and any(THAANA_START <= ord(ch) <= THAANA_END for ch in text or "")
+    return any(THAANA_START <= ord(ch) <= THAANA_END for ch in _str(text))
 
 
 def text_direction(text: str | None, default: Direction = "ltr") -> Direction:
@@ -34,7 +39,7 @@ def text_direction(text: str | None, default: Direction = "ltr") -> Direction:
     first: Direction | None = None
     rtl = ltr = 0
     run: Direction | None = None
-    for ch in text or "":
+    for ch in _str(text):
         cat = unicodedata.category(ch)
         if cat[0] == "L":
             d: Direction = "rtl" if unicodedata.bidirectional(ch) in ("R", "AL") else "ltr"
@@ -79,7 +84,7 @@ def text_lines(text: str | None, default: Direction = "ltr") -> list[TextLine]:
     base = text_direction(text, default)
     return [
         {"text": line, "dir": text_direction(line, base), "lang": text_lang(line)}
-        for line in _LINE_BREAK.split(text or "")
+        for line in _LINE_BREAK.split(_str(text))
     ]
 
 

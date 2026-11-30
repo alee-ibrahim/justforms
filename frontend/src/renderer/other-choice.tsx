@@ -66,14 +66,15 @@ export function OtherBox({
   autoFocus?: boolean
 }) {
   const name = joinText(field.otherLabel, field.otherLabelDv) || MSG.other
+  const text = typeof value === 'string' ? value : ''
   return (
     <Input
         id={id}
         aria-label={name}
         placeholder={joinText(field.otherPlaceholder, field.otherPlaceholderDv) || MSG.otherPlaceholder}
-        dir={value ? textDirection(value) : textDirection(leadText(field.otherPlaceholder, field.otherPlaceholderDv) || leadText(field.label, field.labelDv))}
-        lang={value ? boxLang(value) : 'en'}
-        value={value}
+        dir={text ? textDirection(text) : textDirection(leadText(field.otherPlaceholder, field.otherPlaceholderDv) || leadText(field.label, field.labelDv))}
+        lang={text ? boxLang(text) : 'en'}
+        value={text}
         onChange={(e) => onChange(e.target.value)}
         className={CONTROL}
         autoFocus={autoFocus}

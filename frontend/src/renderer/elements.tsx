@@ -2,7 +2,7 @@
  * Questions, sections, repeaters and content blocks (PHASE-2-SCREENS 4.5 to 4.7). The same
  * pieces render the public form and, inert, the builder canvas (WYSIWYG).
  */
-import { lazy, Suspense, type ReactNode } from 'react'
+import { Component, lazy, Suspense, type ReactNode } from 'react'
 
 import {
   Field,
@@ -283,6 +283,26 @@ export function SectionFrame({
 // Repeaters are uncommon: their frame (cards, add and remove buttons) is a lazy chunk.
 const RepeaterFrame = lazy(() => import('./repeater').then((m) => ({ default: m.RepeaterFrame })))
 
+/**
+ * One element that fails to render can't blank the whole form: its answer is cleared and it
+ * renders again once, then a note takes its place. The error is still reported.
+ */
+class Guard extends Component<{ children: ReactNode; reset: () => void }, { failed: boolean; retried: boolean }> {
+  state = { failed: false, retried: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch(error: unknown) {
+    globalThis.reportError?.(error)
+    if (this.state.retried) return
+    this.props.reset()
+    this.setState({ failed: false, retried: true })
+  }
+  render() {
+    return this.state.failed ? <En>{"This question couldn't be shown."}</En> : this.props.children
+  }
+}
+
 /** Fill mode: renders the visible elements of a list (optionally inside a repeater row). */
 export function FillElements({
   elements,
@@ -297,7 +317,9 @@ export function FillElements({
     <QuestionGrid>
       {visible.map((el) => (
         <div key={el.id} className={cn('min-w-0', widthClass(el), el.kind === 'field' && el.type === 'hidden' && 'hidden')}>
-          <FillElement el={el} scope={scope} />
+          <Guard reset={() => ctx.setValue(scope ? { id: el.id, ...scope } : { id: el.id }, undefined)}>
+            <FillElement el={el} scope={scope} />
+          </Guard>
         </div>
       ))}
     </QuestionGrid>

@@ -175,6 +175,55 @@ describe('saved progress', () => {
     expect(openProgress(live())!.restored).toBeNull()
   })
 
+  it('restores choice answers only in the shape their question stores', () => {
+    const options = [{ value: 'red', label: 'Red' }, { value: 'blue', label: 'Blue' }]
+    const elements = [
+      { kind: 'field', id: 'many', type: 'multi_choice', label: 'Many', options, allowOther: true },
+      { kind: 'field', id: 'strict', type: 'multi_choice', label: 'Strict', options },
+      { kind: 'field', id: 'one', type: 'single_choice', label: 'One', options },
+      { kind: 'field', id: 'one_other', type: 'single_choice', label: 'One or other', options, allowOther: true },
+      { kind: 'field', id: 'agree', type: 'yes_no', label: 'Agree' },
+      { kind: 'field', id: 'stars', type: 'rating', label: 'Stars' },
+      { kind: 'field', id: 'age', type: 'number', label: 'Age' },
+      { kind: 'field', id: 'name', type: 'short_text', label: 'Name' },
+    ]
+    const choices = { schemaVersion: '3', settings: { title: 'Colours' }, pages: [{ id: 'page_1', elements }] } as unknown as Form
+    const types = Object.fromEntries(elements.map((el) => [el.id, el.type]))
+    const restore = (answers: Record<string, unknown>) => {
+      const at = Date.now()
+      localStorage.setItem(
+        progressKey(live()),
+        JSON.stringify({ v: 1, version: 1, savedAt: at, expires: at + 86_400_000, page: 'page_1', answers, types, skipped: [] }),
+      )
+      return openProgress(live({ schema: choices }))!.restored
+    }
+    // Lists of option values survive (they used to come back as empty rows).
+    expect(restore({ many: ['red', 'teal'], strict: ['blue'] })).toMatchObject({
+      answers: { many: ['red', 'teal'], strict: ['blue'] },
+      dropped: false,
+    })
+    // Odd values: numbers, objects, nulls, nested lists and removed options are dropped.
+    const r = restore({
+      many: ['red', 5, { text: 'x' }, null, ['blue'], 'teal', 'green'],
+      strict: ['blue', 'removed'],
+      one: ['red'],
+      one_other: 'typed',
+      agree: 'yes',
+      stars: '4',
+      age: { n: 3 },
+      name: 42,
+    })!
+    expect(r.answers).toEqual({ many: ['red', 'teal'], strict: ['blue'], one_other: 'typed' })
+    expect(r.dropped).toBe(true)
+    expect(restore({ many: [7, { a: 1 }], one: 'removed', name: null })).toBeNull()
+    expect(restore({ agree: false, stars: 4, age: '12a', one: 'blue' })!.answers).toEqual({
+      agree: false,
+      stars: 4,
+      age: '12a',
+      one: 'blue',
+    })
+  })
+
   it('says when progress was saved', () => {
     const now = Date.UTC(2026, 9, 25, 12)
     expect(ago(now - 20_000, now)).toBe('a moment ago')

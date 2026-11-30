@@ -109,24 +109,57 @@ export function keepable(form: Form, answers: Answers) {
   return { answers: out, types, skipped: [...skipped].sort() }
 }
 
-/** Saved answers that still fit `form`: same question, same type, still storable. */
+const isText = (v: unknown): v is string => typeof v === 'string'
+
+/**
+ * A saved answer in the shape its question stores (storage is the respondent's to edit, and old
+ * versions differ), or undefined. Choices keep only current options, plus one free text with an
+ * "Other" choice; without one a stray value is a removed option.
+ */
+function shaped(el: Element, value: unknown): unknown {
+  if (el.kind !== 'field') return undefined
+  switch (el.type) {
+    case 'multi_choice': {
+      if (!Array.isArray(value)) return undefined
+      const values = el.options.map((o) => o.value)
+      const out = value.filter((v) => isText(v) && values.includes(v))
+      const other = el.allowOther && value.find((v) => isText(v) && v && !values.includes(v))
+      if (other) out.push(other)
+      return out.length ? out : undefined
+    }
+    case 'single_choice':
+      return isText(value) && (el.allowOther || el.options.some((o) => o.value === value)) ? value : undefined
+    case 'number':
+      return isText(value) || typeof value === 'number' ? value : undefined
+    case 'rating':
+      return typeof value === 'number' ? value : undefined
+    case 'yes_no':
+      return typeof value === 'boolean' ? value : undefined
+    default:
+      return isText(value) ? value : undefined
+  }
+}
+
+/** Saved answers that still fit `form`: same question, same type, still storable, right shape. */
 export function fitting(form: Form, saved: Pick<Record1, 'answers' | 'types'>) {
   const index = buildIndex(form).elements
   let dropped = false
-  const fits = (key: string) => {
-    const el = index.get(key)?.element
-    const ok = !!el && !never(el) && saved.types[key] === typeOf(el)
-    if (!ok) dropped = true
-    return ok
+  // Only a repeater's answer is a list of rows; every other answer goes through `shaped`.
+  const rows = (row: unknown): Answers => {
+    const out: Answers = {}
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return out
+    for (const [key, value] of Object.entries(row)) {
+      const el = index.get(key)?.element
+      let kept: unknown
+      if (el && !never(el) && saved.types?.[key] === typeOf(el))
+        kept = el.kind === 'repeater' ? (Array.isArray(value) ? value.map(rows) : undefined) : shaped(el, value)
+      if (filled(value) && (kept === undefined || (Array.isArray(kept) && kept.length < (value as unknown[]).length)))
+        dropped = true
+      if (kept !== undefined) out[key] = kept
+    }
+    return out
   }
-  const out: Answers = {}
-  for (const [key, value] of Object.entries(saved.answers)) {
-    if (!fits(key)) continue
-    out[key] = Array.isArray(value)
-      ? value.map((row) => Object.fromEntries(Object.entries((row ?? {}) as Answers).filter(([k]) => fits(k))))
-      : value
-  }
-  return { answers: out, dropped }
+  return { answers: rows(saved.answers), dropped }
 }
 
 /** Removes expired records of every form, and every record of `formId` when given. */

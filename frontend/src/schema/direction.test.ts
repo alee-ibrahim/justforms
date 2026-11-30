@@ -118,3 +118,16 @@ describe('boxLang', () => {
     expect(boxLang('We will clean the beach.\nއަހަރުމެން ސާފުކުރާނަން. ކޮންމެ މަހަކު ގޮނޑުދޮށް')).toBe('en')
   })
 })
+
+describe('non-text values (a stray saved answer)', () => {
+  const odd = [5, { text: 'ނަން' }, ['ނަން'], null, undefined, true] as unknown as string[]
+  it('read as empty instead of throwing', () => {
+    for (const v of odd) {
+      expect(textDirection(v)).toBe('ltr')
+      expect(textDirection(v, 'rtl')).toBe('rtl')
+      expect(textLang(v)).toBe('en')
+      expect(boxLang(v)).toBe('en')
+      expect(textLines(v)).toEqual([{ text: '', dir: 'ltr', lang: 'en' }])
+    }
+  })
+})

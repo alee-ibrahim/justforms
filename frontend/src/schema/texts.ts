@@ -15,8 +15,8 @@ export const SEPARATOR = ' / '
  * other is empty.
  */
 export function joinText(text: string | null | undefined, dv: string | null | undefined, sep = SEPARATOR): string {
-  const a = text?.trim() ?? ''
-  const b = dv?.trim() ?? ''
+  const a = typeof text === 'string' ? text.trim() : ''
+  const b = typeof dv === 'string' ? dv.trim() : ''
   return a && b ? `${a}${sep}${b}` : a || b
 }
 
@@ -30,7 +30,7 @@ export function labelText(item: { label?: string | null; labelDv?: string | null
 
 /** The part a block takes its direction from: the primary part, else the Dhivehi one. */
 export function leadText(text: string | null | undefined, dv: string | null | undefined): string {
-  return text?.trim() ? text : (dv ?? '')
+  return typeof text === 'string' && text.trim() ? text : typeof dv === 'string' ? dv : ''
 }
 
 /** True when both parts are set (shown as a pair). */

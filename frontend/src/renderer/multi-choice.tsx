@@ -32,9 +32,10 @@ export default function MultiChoiceControl({
   const blur = () => ctx.blur(path)
   const all = Array.isArray(value) ? (value as string[]) : []
   const values = field.options.map((o) => o.value)
-  // At most one "Other" answer: the free text that is not an option value.
+  // At most one "Other" answer: the free text that is not an option value. Without an "Other"
+  // choice a stray value (a removed option) is not typed text and is dropped on the next change.
   const chosen = all.filter((v) => values.includes(v))
-  const otherText = all.find((v) => !values.includes(v))
+  const otherText = field.allowOther ? all.find((v) => typeof v === 'string' && !values.includes(v)) : undefined
   const [otherOn, setOtherOn] = useState(otherText !== undefined)
   const withOther = (opts: string[], other: string | undefined) => {
     const out = other ? [...opts, other] : opts
