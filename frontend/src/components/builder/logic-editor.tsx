@@ -44,6 +44,7 @@ import { countUnit, isSimpleCondition, opLabel, opsFor } from './logic-text'
 import { cycleText } from './problems'
 import { useStore } from './store'
 import { updatePage } from './tree'
+import { joinText } from '@/schema/texts'
 
 /** One editable row; incomplete rows stay local until they make a valid condition. */
 interface Row {
@@ -150,7 +151,7 @@ function FieldPicker({
               const items = list.filter((i) => i.pageIndex === pi)
               if (!items.length) return null
               return (
-                <CommandGroup key={page.id} heading={`Page ${pi + 1}${page.title ? `, ${page.title}` : ''}`}>
+                <CommandGroup key={page.id} heading={`Page ${pi + 1}${joinText(page.title, page.titleDv) ? `, ${joinText(page.title, page.titleDv)}` : ''}`}>
                   {items.map((info) => (
                     <CommandItem
                       key={info.id}
@@ -235,8 +236,8 @@ function ValueControl({ form, row, onChange }: { form: Form; row: Row; onChange:
                 onClick={() => onChange(on ? chosen.filter((v) => v !== o.value) : [...chosen, o.value])}
               >
                 {on && <CheckIcon />}
-                <bdi dir="auto" lang={textLang(o.label || o.value)}>
-                  {o.label || o.value}
+                <bdi dir="auto" lang={textLang(o.label || o.labelDv || o.value)}>
+                  {joinText(o.label, o.labelDv) || o.value}
                 </bdi>
               </Button>
             )
@@ -252,8 +253,8 @@ function ValueControl({ form, row, onChange }: { form: Form; row: Row; onChange:
         <SelectContent>
           {el.options.map((o) => (
             <SelectItem key={o.value} value={o.value}>
-              <bdi dir="auto" lang={textLang(o.label || o.value)}>
-                {o.label || o.value}
+              <bdi dir="auto" lang={textLang(o.label || o.labelDv || o.value)}>
+                {joinText(o.label, o.labelDv) || o.value}
               </bdi>
             </SelectItem>
           ))}

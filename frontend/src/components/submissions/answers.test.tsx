@@ -14,7 +14,7 @@ type Variant = { dv?: boolean; align?: 'left' | 'center' | 'right'; nameAlign?: 
 
 const form = ({ dv = false, align, nameAlign }: Variant = {}): Form =>
   ({
-    schemaVersion: '2',
+    schemaVersion: '3',
     settings: { title: 'Application', ...(align ? { align } : {}) },
     pages: [
       {
@@ -188,30 +188,33 @@ describe('Answers (form view)', () => {
     expect(html).toMatch(/<bdi lang="en" dir="ltr">Aminath Ali<\/bdi>/)
   })
 
-  it('splits a bilingual label (auto alignment): English left, Dhivehi right', () => {
+  it('shows a label with both parts (auto alignment): English left, Dhivehi right', () => {
     const bilingual = form()
-    const name = bilingual.pages[0].elements![0] as { label: string }
-    name.label = 'Name / ނަން'
+    const name = bilingual.pages[0].elements![0] as { label: string; labelDv?: string }
+    name.label = 'Name'
+    name.labelDv = 'ނަން'
     const html = renderToStaticMarkup(
       <TooltipProvider>
         <Answers form={bilingual} data={DATA} signatures={[SIG]} />
       </TooltipProvider>,
     )
     expect(html).toMatch(/<dt lang="en" dir="ltr" class="[^"]*"><span dir="ltr" data-slot="bilingual"[^>]*>/)
-    expect(html).toContain('data-part="ltr">Name</span><span lang="dv" dir="rtl" class="me-auto text-start" data-part="rtl">ނަން</span>')
+    expect(html).toContain('data-part="ltr">Name</span><span lang="dv" dir="rtl" class="min-w-0 me-auto text-start" data-part="rtl">ނަން</span>')
   })
 
-  it('keeps a bilingual label whole with an explicit alignment, the Dhivehi run marked', () => {
+  it('stacks the two parts with an explicit alignment, English first', () => {
     const bilingual = form()
-    const name = bilingual.pages[0].elements![0] as { label: string; align?: string }
-    name.label = 'Name / ނަން'
+    const name = bilingual.pages[0].elements![0] as { label: string; labelDv?: string; align?: string }
+    name.label = 'Name'
+    name.labelDv = 'ނަން'
     name.align = 'left'
     const html = renderToStaticMarkup(
       <TooltipProvider>
         <Answers form={bilingual} data={DATA} signatures={[SIG]} />
       </TooltipProvider>,
     )
-    expect(html).toMatch(/<dt lang="en" dir="ltr" class="[^"]*">Name \/ <span lang="dv" dir="rtl"[^>]*>ނަން<\/span><\/dt>/)
+    expect(html).toMatch(/<dt lang="en" dir="ltr" class="[^"]*"><span data-slot="bilingual" data-stacked=""[^>]*>/)
+    expect(html).toContain('data-part="rtl">ނަން</span>')
   })
 
   it('aligns labels and headings: the element first, then the form default', () => {

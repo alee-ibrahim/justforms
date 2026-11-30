@@ -9,7 +9,7 @@ import { FormHeader } from './form-view'
 import { DEFAULT_THEME } from './theme'
 
 const form = (title = 'Youth programme', extra: Partial<Form['settings']> = {}): Form => ({
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title, ...extra },
   pages: [{ id: 'page_1', elements: [] }],
 })

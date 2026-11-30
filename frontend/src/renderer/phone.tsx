@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import type { PhoneField } from '@/schema'
+import { joinText } from '@/schema/texts'
 
 import { controlId, useRenderer } from './context'
 import type { ControlProps } from './fields'
@@ -77,7 +78,7 @@ export default function PhoneControl({ field, path, invalid, required, described
         autoComplete="tel-national"
         dir="ltr"
         value={local}
-        placeholder={field.placeholder ?? (dialCode === '+960' ? '7771234' : undefined)}
+        placeholder={joinText(field.placeholder, field.placeholderDv) || (dialCode === '+960' ? '7771234' : undefined)}
         aria-invalid={invalid || undefined}
         aria-required={required || undefined}
         aria-describedby={describedBy}

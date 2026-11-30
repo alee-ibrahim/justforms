@@ -17,6 +17,7 @@ from datetime import date, datetime, time, tzinfo
 from typing import Any
 
 from app.logic.index import FormIndex
+from app.schemas.bilingual import joined, split_pair, text_of
 from app.schemas.form import (
     DateField,
     EmailField,
@@ -157,7 +158,7 @@ def importable_fields(form: Form) -> list[FieldElement]:
 
 def targets(form: Form) -> list[dict[str, str]]:
     out = [
-        {"value": f"field:{f.id}", "label": f.label or f.id, "type": f.type}
+        {"value": f"field:{f.id}", "label": text_of(f, "label") or f.id, "type": f.type}
         for f in importable_fields(form)
     ]
     out += [{"value": k, "label": v, "type": "meta"} for k, v in META_TARGETS.items()]
@@ -170,7 +171,8 @@ def suggest_mapping(headers: list[str], form: Form) -> list[str]:
     fields = importable_fields(form)
     by_label: dict[str, list[str]] = {}
     for f in fields:
-        by_label.setdefault(norm(f.label), []).append(f.id)
+        for name in _names(f.label, f.label_dv):
+            by_label.setdefault(norm(name), []).append(f.id)
     by_id = {norm(f.id): f.id for f in fields}
     used: set[str] = set()
     out: list[str] = []
@@ -325,13 +327,31 @@ def _links(value: Any) -> list[str]:
     return [u for u in re.split(r"[\s,]+", str(value or "")) if re.match(r"^https?://", u)]
 
 
+def _names(primary: str, dv: str | None) -> list[str]:
+    """What an exported cell or header may say for a text with two parts: the English part,
+    the Dhivehi part, or both (the mixed string the form had before its parts were split)."""
+    names = [primary]
+    if dv:
+        names += [dv, joined(primary, dv), f"{primary} {dv}", f"{dv} {primary}"]
+    return [n for n in names if n]
+
+
+def _matches(text: str, primary: str, dv: str | None, *, fold: bool = False) -> bool:
+    pair = split_pair(text)
+    if dv and pair is not None and (pair[0].casefold(), pair[1]) == (primary.casefold(), dv):
+        return True
+    if fold:
+        return text.casefold() in {n.casefold() for n in _names(primary, dv)}
+    return text in _names(primary, dv)
+
+
 def _choice(field: SingleChoiceField | MultiChoiceField, text: str) -> str | None:
     for o in field.options:
-        if o.label == text or o.value == text:
+        if _matches(text, o.label, o.label_dv) or o.value == text:
             return o.value
     low = text.lower()
     for o in field.options:
-        if o.label.lower() == low or o.value.lower() == low:
+        if _matches(text, o.label, o.label_dv, fold=True) or o.value.lower() == low:
             return o.value
     return None
 

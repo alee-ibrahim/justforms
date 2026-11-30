@@ -76,6 +76,7 @@ import { Markdown } from '@/renderer/markdown'
 import { placement, widthClass } from '@/renderer/util'
 import type { Element, Form } from '@/schema'
 import { formDirection, textLang } from '@/schema/direction'
+import { leadText } from '@/schema/texts'
 
 import {
   currentPageIndex,
@@ -255,6 +256,8 @@ interface TextOpts {
   className?: string
   block?: boolean
   style?: CSSProperties
+  /** Marks after the primary part (the required "*"). */
+  end?: ReactNode
 }
 
 function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
@@ -277,19 +280,23 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
   const activate = (edit?: string) => store.select({ type: 'element', id: el.id }, { edit })
   const labelText =
     el.kind === 'field' || el.kind === 'repeater' ? el.label : el.kind === 'section' ? (el.title ?? '') : ''
-  const commit = (p: ElementText) => (value: string) => {
+  const labelDv =
+    (el.kind === 'field' || el.kind === 'repeater' ? el.labelDv : el.kind === 'section' ? el.titleDv : undefined) ?? ''
+  const commit = (p: ElementText) => (value: string, dv: string) => {
     let renamed = el.id
     store.edit((f) => {
-      const out = setElementText(f, el.id, p, value)
+      const out = setElementText(f, el.id, p, value, dv)
       renamed = out.id
       return out.form
     })
     if (renamed !== el.id) store.select({ type: 'element', id: renamed })
   }
-  const text = (p: ElementText, value: string, opts: TextOpts) => (
+  const text = (p: ElementText, value: string, dv: string, opts: TextOpts) => (
     <InlineText
       editKey={textKey.element(el.id, p)}
       value={value}
+      dv={dv}
+      split={place.align === 'auto'}
       dir={place.dir}
       active={selected}
       activate={activate}
@@ -297,24 +304,27 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
       {...opts}
     />
   )
-  const description = (value: string | null | undefined, prompt: string) =>
-    text('description', value ?? '', {
+  const description = (value: string | null | undefined, dv: string | null | undefined, prompt: string) =>
+    text('description', value ?? '', dv ?? '', {
       name: 'description',
       multiline: true,
       prompt,
       block: true,
       className: DESCRIPTION,
       style: place.text,
-      display: value ? <Markdown text={value} align={place.align} measure rtl={place.dir === 'rtl'} /> : undefined,
+      display:
+        value || dv ? <Markdown text={value ?? ''} dv={dv} align={place.align} measure rtl={place.dir === 'rtl'} /> : undefined,
     })
   const indicators = editing ? null : <Indicators el={el} form={form} />
-  const label =
+  const labelEditor = (end?: ReactNode) =>
     el.kind === 'section'
-      ? text('title', labelText, { name: 'section title', empty: 'Untitled section' })
-      : text('label', labelText, {
+      ? text('title', labelText, labelDv, { name: 'section title', empty: 'Untitled section', end })
+      : text('label', labelText, labelDv, {
           name: el.kind === 'repeater' ? 'repeater label' : 'question label',
           empty: 'Untitled question',
+          end,
         })
+  const label = labelEditor()
 
   let content: ReactNode
   switch (el.kind) {
@@ -334,9 +344,9 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
             field={el}
             path={{ id: el.id }}
             required={!!el.required}
-            label={label}
+            label={labelEditor}
             extra={indicators}
-            description={el.description || selected ? description(el.description, 'Add help text…') : null}
+            description={el.description || el.descriptionDv || selected ? description(el.description, el.descriptionDv, 'Add help text…') : null}
             control={
               el.type === 'single_choice' || el.type === 'multi_choice' ? (
                 <OptionList field={el} active={selected} />
@@ -364,17 +374,20 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
                 style={place.text}
                 className={cn('df-label text-xl', place.lang !== 'dv' && 'tracking-tight')}
               >
-                {text('text', el.text ?? '', { name: 'heading', empty: 'Add text…' })}
+                {text('text', el.text ?? '', el.textDv ?? '', { name: 'heading', empty: 'Add text…' })}
               </h3>
             ) : el.contentType === 'paragraph' ? (
-              text('text', el.text ?? '', {
+              text('text', el.text ?? '', el.textDv ?? '', {
                 name: 'paragraph',
                 multiline: true,
                 block: true,
                 empty: 'Add text…',
                 className: 'text-base',
                 style: place.text,
-                display: el.text ? <Markdown text={el.text} align={place.align} measure rtl={place.dir === 'rtl'} /> : undefined,
+                display:
+                  el.text || el.textDv ? (
+                    <Markdown text={el.text ?? ''} dv={el.textDv} align={place.align} measure rtl={place.dir === 'rtl'} />
+                  ) : undefined,
               })
             ) : (
               <ContentView el={el} placeholder={<span className="text-muted-foreground">Empty text block</span>} />
@@ -390,7 +403,7 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
         <Collapsible open={sectionOpen} onOpenChange={setSectionOpen}>
           <SectionFrame
             el={el}
-            description={el.description || selected ? description(el.description, 'Add a description…') : null}
+            description={el.description || el.descriptionDv || selected ? description(el.description, el.descriptionDv, 'Add a description…') : null}
             title={
               <span className="flex items-center gap-1">
                 <Tooltip>
@@ -437,8 +450,8 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
         <div className="rounded-md border border-dashed p-4">
           <RepeaterFrame
             el={el}
-            description={el.description || selected ? description(el.description, 'Add a description…') : null}
-            addText={text('addLabel', el.addLabel ?? '', {
+            description={el.description || el.descriptionDv || selected ? description(el.description, el.descriptionDv, 'Add a description…') : null}
+            addText={text('addLabel', el.addLabel ?? '', el.addLabelDv ?? '', {
               name: 'add button text',
               empty: <bdi lang="en" dir="ltr">{MSG.addEntry}</bdi>,
             })}
@@ -669,9 +682,15 @@ export function Canvas() {
   const pageIndex = Math.max(0, form.pages.findIndex((p) => p.id === pageId))
   const page = form.pages[pageIndex]
   const elements = page.elements ?? []
-  const pagePlace = placement(page.title || page.description, page.align, form.settings.align, sheetDir)
+  const pagePlace = placement(
+    leadText(page.title, page.titleDv) || leadText(page.description, page.descriptionDv),
+    page.align,
+    form.settings.align,
+    sheetDir,
+  )
+  const titlePlace = placement(leadText(form.settings.title, form.settings.titleDv), form.settings.titleAlign, form.settings.align, sheetDir)
   const descPlace = placement(
-    form.settings.description,
+    leadText(form.settings.description, form.settings.descriptionDv),
     form.settings.titleAlign,
     form.settings.align,
     formDirection(form),
@@ -718,7 +737,7 @@ export function Canvas() {
             '@container mx-auto flex w-full max-w-[var(--df-sheet,40rem)] flex-col gap-6 rounded-md border bg-card p-5 text-foreground sm:p-10 sm:ps-12',
           )}
           dir={sheetDir}
-          lang={textLang(form.settings.title)}
+          lang={textLang(leadText(form.settings.title, form.settings.titleDv))}
           onClick={() => store.select({ type: 'page', pageId })}
         >
           <div
@@ -740,19 +759,22 @@ export function Canvas() {
                 <InlineText
                   editKey={textKey.settings('title')}
                   value={form.settings.title}
+                  dv={form.settings.titleDv ?? ''}
+                  split={titlePlace.align === 'auto'}
                   name="form title"
                   dir={sheetDir}
                   active={formSelected}
                   activate={activateForm}
                   empty="Untitled form"
-                  onCommit={(text) => store.edit((f) => setSettingsText(f, 'title', text))}
+                  onCommit={(text, dv) => store.edit((f) => setSettingsText(f, 'title', text, dv))}
                 />
               }
               description={
-                form.settings.description || formSelected ? (
+                form.settings.description || form.settings.descriptionDv || formSelected ? (
                   <InlineText
                     editKey={textKey.settings('description')}
                     value={form.settings.description ?? ''}
+                    dv={form.settings.descriptionDv ?? ''}
                     name="form description"
                     dir={descPlace.dir}
                     multiline
@@ -763,11 +785,17 @@ export function Canvas() {
                     className="text-base text-muted-foreground"
                     style={descPlace.text}
                     display={
-                      form.settings.description ? (
-                        <Markdown text={form.settings.description} align={descPlace.align} measure rtl={descPlace.dir === 'rtl'} />
+                      form.settings.description || form.settings.descriptionDv ? (
+                        <Markdown
+                          text={form.settings.description ?? ''}
+                          dv={form.settings.descriptionDv}
+                          align={descPlace.align}
+                          measure
+                          rtl={descPlace.dir === 'rtl'}
+                        />
                       ) : undefined
                     }
-                    onCommit={(text) => store.edit((f) => setSettingsText(f, 'description', text))}
+                    onCommit={(text, dv) => store.edit((f) => setSettingsText(f, 'description', text, dv))}
                   />
                 ) : null
               }
@@ -794,19 +822,22 @@ export function Canvas() {
               <InlineText
                 editKey={textKey.page(pageId, 'title')}
                 value={page.title ?? ''}
+                dv={page.titleDv ?? ''}
+                split={pagePlace.align === 'auto'}
                 name="page title"
                 dir={pagePlace.dir}
                 active={pageSelected}
                 activate={activatePage}
                 empty={`Page ${pageIndex + 1}`}
                 placeholder={`Page ${pageIndex + 1}`}
-                onCommit={(text) => store.edit((f) => setPageText(f, pageId, 'title', text))}
+                onCommit={(text, dv) => store.edit((f) => setPageText(f, pageId, 'title', text, dv))}
               />
             </h2>
-            {(page.description || pageSelected) && (
+            {(page.description || page.descriptionDv || pageSelected) && (
               <InlineText
                 editKey={textKey.page(pageId, 'description')}
                 value={page.description ?? ''}
+                dv={page.descriptionDv ?? ''}
                 name="page description"
                 dir={pagePlace.dir}
                 multiline
@@ -817,11 +848,17 @@ export function Canvas() {
                 className="text-base text-muted-foreground"
                 style={pagePlace.text}
                 display={
-                  page.description ? (
-                    <Markdown text={page.description} align={pagePlace.align} measure rtl={pagePlace.dir === 'rtl'} />
+                  page.description || page.descriptionDv ? (
+                    <Markdown
+                      text={page.description ?? ''}
+                      dv={page.descriptionDv}
+                      align={pagePlace.align}
+                      measure
+                      rtl={pagePlace.dir === 'rtl'}
+                    />
                   ) : undefined
                 }
-                onCommit={(text) => store.edit((f) => setPageText(f, pageId, 'description', text))}
+                onCommit={(text, dv) => store.edit((f) => setPageText(f, pageId, 'description', text, dv))}
               />
             )}
           </div>

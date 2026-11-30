@@ -6,8 +6,7 @@ import { Fragment, type CSSProperties, type ReactNode } from 'react'
 
 import { paragraphStyle, textDirection, textLang, type TextAlign, type TextDirection } from '@/schema/direction'
 import { isolateNumbers } from '@/thaana/display'
-import { Bilingual, Isolated } from '@/thaana/form-text'
-import { bilingualParts } from '@/thaana/runs'
+import { Isolated, PairBlocks } from '@/thaana/form-text'
 
 const INLINE = /(\*\*[^*]+\*\*|\*[^*]+\*|_[^_]+_|\[[^\]]+\]\([^)\s]+\))/g
 const ITEM = /^\s*[-*]\s+/
@@ -80,6 +79,7 @@ function runs(lines: string[], base: TextDirection): Run[] {
  */
 export function Markdown({
   text,
+  dv,
   className,
   id,
   rtl,
@@ -88,6 +88,8 @@ export function Markdown({
   measure,
 }: {
   text: string
+  /** The Dhivehi part: shown as a second block, at the right with alignment `auto` (`PairBlocks`). */
+  dv?: string | null
   className?: string
   id?: string
   rtl?: boolean
@@ -95,18 +97,18 @@ export function Markdown({
   align?: TextAlign
   measure?: boolean
 }) {
-  // A one-line bilingual text without markup ("Your full name / ފުރިހަމަ ނަން") with auto
-  // alignment: one row, English at the left and Dhivehi at the right.
-  const plain = text.trim()
-  const parts = align === 'auto' && !ITEM.test(plain) && plain.search(INLINE) < 0 ? bilingualParts(plain) : null
-  if (parts)
+  if (dv?.trim()) {
+    if (!text.trim()) return <Markdown text={dv} className={className} id={id} rtl style={style} align={align} measure={measure} />
     return (
       <div id={id} className={className} style={style}>
-        <p>
-          <Bilingual parts={parts} />
-        </p>
+        <PairBlocks
+          split={!align || align === 'auto'}
+          first={<Markdown text={text} rtl={rtl} align={align} measure={measure} />}
+          second={<Markdown text={dv} rtl align={align} measure={measure} />}
+        />
       </div>
     )
+  }
   const base = textDirection(text, rtl ? 'rtl' : 'ltr')
   const para = align || measure ? paragraphStyle(align ?? 'auto', measure) : undefined
   const width = measure ? 'max-w-[36em]' : undefined

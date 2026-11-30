@@ -214,6 +214,8 @@ class BilingualParts(TypedDict):
 
 # Always a divider between two parts, however short they are.
 _STRONG = re.compile(r"[/|]")
+# Punctuation that ends the first part's sentence (":", "?", ".", "!", Dhivehi "؟").
+_ENDS = re.compile(r"[:?!.؟]")
 # Where the gap between the parts is cut: at a divider ("/", "|", a spaced dash or bullet), else
 # at its last spaces; the divider and spaces are dropped.
 _CUT = re.compile(r"\s*[/|]\s*|\s+[\u2010-\u2015\u2022\u00b7-]+\s+")
@@ -244,12 +246,14 @@ def bilingual_parts(text: str | None) -> BilingualParts | None:
     order, "Full name: ފުރިހަމަ ނަން") into its two parts, each with the punctuation that ends
     it and the brackets that enclose it, the divider between them dropped; ``None`` otherwise:
     multi-line text, one script, more than two script blocks (an acronym inside a Dhivehi
-    sentence), two blocks with only spaces between them unless both have two or more words and
-    the Dhivehi one doesn't start with a suffix ("PPY ގެ ބައިވެރިން", "Microsoft Teams އިން
-    ބައްދަލުވުން"; "Current Age މިހާރުގެ އުމުރު" is split), and, unless "/"
-    or "|" divides them, a lone capitalised acronym or a short run tacked onto a long sentence
-    (the shorter part needs two words or half the longer's). Rendered as one row, English at
-    the left and Dhivehi at the right. Twin of ``bilingualParts``
+    sentence), English and Dhivehi with only spaces between them when the Dhivehi starts with
+    a suffix or postposition ("Microsoft Teams އިން ބައްދަލުވުން"; "Yes ޔާހެއް" and "Current
+    Age މިހާރުގެ އުމުރު" are split), and, unless "/" or "|" divides them, a lone capitalised
+    acronym ("PPY ގެ ބައިވެރިން") or a short run tacked onto a long sentence that doesn't end
+    first ("Please bring your ކާޑު": the shorter part needs two words or half the longer's;
+    "Will you join? ބައިވެރިވެވޭނެތަ؟" is split). Used to move a mixed text into its two parts
+    (``label`` / ``labelDv``) when stored forms are upgraded and when imported or generated
+    text arrives (:mod:`app.schemas.bilingual`). Twin of ``bilingualParts``
     (frontend/src/thaana/runs.ts); vectors ``bilingual``."""
     if not text or "\n" in text or "\r" in text:
         return None
@@ -264,13 +268,15 @@ def bilingual_parts(text: str | None) -> BilingualParts | None:
     latin_words = _words(latin)
     short = min(latin_words, _words(thaana))
     long = max(latin_words, _words(thaana))
-    # Only spaces (and figures) between the parts: split two clear blocks of two or more words
-    # each ("Current Age މިހާރުގެ އުމުރު"), never English followed by a Dhivehi suffix
-    # ("Microsoft Teams އިން ...") or a lone acronym ("PPY ގެ ބައިވެރިން ކޮބާ؟").
-    if not re.search(r"[^\s\d]", gap) and (short < 2 or (latin_first and _SUFFIX.match(thaana))):
+    # Only spaces (and figures) between the parts: never English followed by a Dhivehi suffix
+    # ("Microsoft Teams އިން ..."); a lone acronym ("PPY ގެ ބައިވެރިން ކޮބާ؟") is caught below.
+    if not re.search(r"[^\s\d]", gap) and latin_first and _SUFFIX.match(thaana):
         return None
     acronym = latin_words == 1 and not any(unicodedata.category(c) == "Ll" for c in latin)
-    if not _STRONG.search(gap) and (acronym or (short < 2 and short * 2 < long)):
+    # A short run tacked onto a long sentence stays in it, unless the sentence ends first
+    # ("Will you join? ބައިވެރިވެވޭނެތަ؟").
+    tacked = short < 2 and short * 2 < long and not _ENDS.search(gap)
+    if not _STRONG.search(gap) and (acronym or tacked):
         return None
     # The first part keeps what ends it (":", "?", its closing brackets), the second what opens
     # it.

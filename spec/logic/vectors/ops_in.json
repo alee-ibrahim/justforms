@@ -2,7 +2,7 @@
   "name": "ops_in",
   "description": "in/not_in: scalar membership; arrays are never members; not_in is the exact negation",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Vector"
     },

@@ -64,6 +64,7 @@ from app.net import client_ip, user_agent
 from app.notifications.emails import code_message
 from app.permissions import effective_form_role, org_role
 from app.queue import JobQueue, get_queue
+from app.schemas.bilingual import text_of
 from app.schemas.form import Form
 from app.services import slugs
 from app.services.progress import save_progress_days
@@ -274,7 +275,7 @@ async def get_public_form(
         "orgName": brand.name,
         "brand": page_brand(settings, org, form, version.schema),
         "accessMode": form.access_mode.value,
-        "title": schema_settings.get("title", ""),
+        "title": text_of(schema_settings, "title"),
         "thaanaFontCssUrl": settings.thaana_font_css_url,
         "maxUploadMb": settings.max_upload_mb,
         "respondentEmail": email,
@@ -379,7 +380,7 @@ async def request_code(
     msg = code_message(
         org_name=brand.name,
         brand=form_email_brand(settings, org, form, version.schema),
-        title=schema_settings.get("title", "") or form.title,
+        title=text_of(schema_settings, "title") or form.title,
         code=code,
         minutes=settings.respondent_code_ttl_seconds // 60,
     )

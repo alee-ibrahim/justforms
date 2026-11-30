@@ -262,24 +262,25 @@
     }
   }
   /* Form content in Dhivehi (each piece of Thaana text gets lang="dv" from its own content). Thaana is set
-     about 1.12x larger with about 1.75x line-height so fili never clip. Redefining Tailwind's
-     type-scale variables here makes shadcn components (which hard-code text-sm etc.) scale
-     without being edited (DESIGN-SYSTEM 4.2). Never size Thaana per component. */
+     about 1.3x the form's Latin size (16px Latin body, about 21px Thaana) with about 1.7x line-height so
+     fili never clip, and an English and a Dhivehi part side by side read at the same optical size.
+     Redefining Tailwind's type-scale variables here makes shadcn components (which hard-code text-sm
+     etc.) scale without being edited (DESIGN-SYSTEM 4.2). Never size Thaana per component. */
   :lang(dv) {
-    --text-xs: calc(0.875rem * var(--df-k, 1));
-    --text-xs--line-height: calc(1.5rem * var(--df-k, 1));
-    --text-sm: calc(1rem * var(--df-k, 1));
-    --text-sm--line-height: calc(1.75rem * var(--df-k, 1));
-    --text-base: calc(1.125rem * var(--df-k, 1));
-    --text-base--line-height: calc(2rem * var(--df-k, 1));
-    --text-lg: calc(1.3125rem * var(--df-k, 1));
-    --text-lg--line-height: calc(2.25rem * var(--df-k, 1));
-    --text-xl: calc(1.625rem * var(--df-k, 1));
-    --text-xl--line-height: calc(2.5rem * var(--df-k, 1));
-    --text-2xl: calc(1.9375rem * var(--df-k, 1));
-    --text-2xl--line-height: calc(3rem * var(--df-k, 1));
-    --text-3xl: calc(2.3125rem * var(--df-k, 1));
-    --text-3xl--line-height: calc(3.5rem * var(--df-k, 1));
+    --text-xs: calc(0.975rem * var(--df-k, 1));
+    --text-xs--line-height: calc(1.75rem * var(--df-k, 1));
+    --text-sm: calc(1.1375rem * var(--df-k, 1));
+    --text-sm--line-height: calc(2rem * var(--df-k, 1));
+    --text-base: calc(1.3rem * var(--df-k, 1));
+    --text-base--line-height: calc(2.25rem * var(--df-k, 1));
+    --text-lg: calc(1.5438rem * var(--df-k, 1));
+    --text-lg--line-height: calc(2.625rem * var(--df-k, 1));
+    --text-xl: calc(1.8688rem * var(--df-k, 1));
+    --text-xl--line-height: calc(3.125rem * var(--df-k, 1));
+    --text-2xl: calc(2.275rem * var(--df-k, 1));
+    --text-2xl--line-height: calc(3.625rem * var(--df-k, 1));
+    --text-3xl: calc(2.6813rem * var(--df-k, 1));
+    --text-3xl--line-height: calc(4.125rem * var(--df-k, 1));
     font-family: var(--df-font-thaana, 'MV Faseyha'), 'MV Faseyha', Faruma, 'Noto Sans Thaana',
       var(--df-font-latin, 'Inter Variable'), 'Inter Fallback', sans-serif;
     /* Never synthetic bold or italic: smeared Thaana. A face with a bold (MV Faseyha, Noto Sans
@@ -316,25 +317,28 @@
   input[inputmode='decimal'] {
     font-variant-numeric: tabular-nums;
   }
-  /* A Thaana run inside English form text ("Name / ނަން", marked by FormText): the Thaana face,
-     scaled like Thaana text so both scripts read at the same size. */
+  /* A Thaana run inside English form text (marked by FormText): the Thaana face, scaled like
+     Thaana text (1.3x) so both scripts read at the same size. */
   :not(:lang(dv)) > .df-run:lang(dv) {
-    font-size: 1.12em;
+    font-size: 1.3em;
   }
-  /* A split bilingual text (Bilingual: English part, Dhivehi part) takes its size from the text's
-     dominant script, so each part is scaled to its own script: the Dhivehi part of an English
-     text up, the English part of a Dhivehi text down, by the same 1.12 as Thaana runs. Both
-     parts then read at the same optical size whichever script has more words. */
-  [data-slot='bilingual']:not(:lang(dv)) > [data-part='rtl'] {
-    font-size: 1.12em;
+  /* A text shown as its two parts (Bilingual, Stacked: English part, Dhivehi part; PairBlocks for
+     multi-line text) takes its size from its block, which follows the primary part, so each part
+     is scaled to its own script: the Dhivehi part of an English-led text up, an English part
+     inside a Dhivehi block down, by the same 1.3 as Thaana text. Both parts then read at the
+     same optical size. */
+  [data-slot='bilingual']:not(:lang(dv)) > [data-part='rtl'],
+  [data-slot='bilingual-block']:not(:lang(dv)) > [data-part='rtl'] {
+    font-size: 1.3em;
+    line-height: 1.7;
   }
-  [data-slot='bilingual']:lang(dv) > [data-part='ltr'] {
-    font-size: calc(1em / 1.12);
+  [data-slot='bilingual']:lang(dv) > [data-part='ltr']:not(:lang(dv)) {
+    font-size: calc(1em / 1.3);
   }
   /* The reverse: a Latin run inside Dhivehi text ("PPY ގެ ...") is set back to the Latin size,
      so it doesn't loom over the Thaana. */
   :lang(dv) > span[lang='en'][dir='ltr'] {
-    font-size: calc(1em / 1.12);
+    font-size: calc(1em / 1.3);
   }
   /* Thaana underlines sit below the lower vowel signs. */
   :lang(dv) a {

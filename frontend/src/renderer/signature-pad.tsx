@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import type { SignatureField } from '@/schema'
+import { FormLines } from '@/thaana/form-text'
 
 import { useRenderer } from './context'
 import type { ControlProps } from './fields'
@@ -115,7 +116,11 @@ export default function SignaturePad({
   return (
     <div className="flex flex-col gap-3">
       {/* The signing statement is content, never part of an error: it keeps the ink colour. */}
-      {field.attestation && <p className="text-base text-foreground">{field.attestation}</p>}
+      {(field.attestation || field.attestationDv) && (
+        <div className="text-base text-foreground">
+          <FormLines text={field.attestation ?? ''} dv={field.attestationDv} />
+        </div>
+      )}
       <Card className="relative gap-0 overflow-hidden py-0" dir="ltr">
         <CardContent className="p-0">
           <canvas

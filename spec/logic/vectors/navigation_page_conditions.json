@@ -2,7 +2,7 @@
   "name": "navigation_page_conditions",
   "description": "Page visibleIf with all/any over earlier pages, including fields on skipped pages",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Vector"
     },

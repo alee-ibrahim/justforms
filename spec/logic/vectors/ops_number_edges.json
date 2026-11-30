@@ -2,7 +2,7 @@
   "name": "ops_number_edges",
   "description": "Decimals, zero, negatives and large numbers",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Vector"
     },

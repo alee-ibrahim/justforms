@@ -88,7 +88,7 @@ describe('alignClass', () => {
 describe('schemaVersion 2', () => {
   it('has no form language: a bilingual form with alignment parses', () => {
     const result = parseForm({
-      schemaVersion: '2',
+      schemaVersion: '3',
       settings: { title: 'Application / ހުށަހެޅުން', align: 'auto', titleAlign: 'center' },
       pages: [
         {
@@ -99,7 +99,7 @@ describe('schemaVersion 2', () => {
       ],
     })
     expect(result.ok).toBe(true)
-    expect(parseForm({ schemaVersion: '2', settings: { title: 'T', language: 'dv' }, pages: [{ id: 'p' }] }).ok).toBe(
+    expect(parseForm({ schemaVersion: '3', settings: { title: 'T', language: 'dv' }, pages: [{ id: 'p' }] }).ok).toBe(
       false,
     )
   })

@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FieldLegend, FieldSet } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 import type { RepeaterElement } from '@/schema'
+import { leadText } from '@/schema/texts'
 import { FormText } from '@/thaana/form-text'
 import { textDirection, textLang } from '@/schema/direction'
 
@@ -96,11 +97,12 @@ export function RepeaterFrame({
   sample?: ReactNode
 }) {
   const ctx = useRenderer()
-  const place = placement(el.label, el.align, ctx.form.settings.align, ctx.dir)
+  const place = placement(leadText(el.label, el.labelDv), el.align, ctx.form.settings.align, ctx.dir)
   const rows = ctx.mode === 'fill' ? ctx.rowCount(el.id) : 1
   const min = el.minRows ?? 0
   const max = el.maxRows ?? null
-  const addLabel = el.addLabel?.trim()
+  const addLabel = el.addLabel?.trim() ?? ''
+  const addLabelDv = el.addLabelDv?.trim() ?? ''
   const rowHasAnswers = (row: number) =>
     (el.elements ?? []).some((child) => {
       const v = ctx.getValue({ id: child.id, repeater: el.id, row })
@@ -116,14 +118,14 @@ export function RepeaterFrame({
           'df-label mb-3 w-full text-lg data-[variant=legend]:text-lg',
         )}
       >
-        {label ?? <FormText text={el.label} split={place.align === 'auto'} />}
+        {label ?? <FormText text={el.label} dv={el.labelDv} split={place.align === 'auto'} />}
       </FieldLegend>
       {description !== undefined ? (
         description
       ) : (
-        el.description && (
+        (el.description || el.descriptionDv) && (
           <div dir={place.dir} lang={place.lang}>
-            <Markdown text={el.description} className={DESCRIPTION} align={place.align} measure rtl={place.dir === 'rtl'} />
+            <Markdown text={el.description ?? ''} dv={el.descriptionDv} className={DESCRIPTION} align={place.align} measure rtl={place.dir === 'rtl'} />
           </div>
         )
       )}
@@ -171,9 +173,9 @@ export function RepeaterFrame({
         onClick={() => ctx.addRow(el.id)}
       >
         <PlusIcon />
-        {addLabel ? (
-          <bdi dir={textDirection(addLabel)} lang={textLang(addLabel)}>
-            <FormText text={addLabel} split="inline" />
+        {addLabel || addLabelDv ? (
+          <bdi dir={textDirection(addLabel || addLabelDv)} lang={textLang(addLabel || addLabelDv)}>
+            <FormText text={addLabel} dv={addLabelDv} split="inline" />
           </bdi>
         ) : (
           <En>{MSG.addEntry}</En>

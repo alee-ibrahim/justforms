@@ -42,10 +42,10 @@ from app.answers import WORDS, answer_text
 from app.logic.engine import evaluate
 from app.logic.index import FormIndex
 from app.pdf.faces import BUNDLED, LATIN_BOLD, LATIN_REGULAR, ThaanaFace
+from app.schemas.bilingual import PairText, lead_text, pair_of
 from app.schemas.direction import (
     BilingualParts,
     Direction,
-    bilingual_parts,
     explicit_align,
     has_thaana,
     isolate_runs,
@@ -195,6 +195,9 @@ def isolate_text(text: str, direction: Direction) -> str:
 LRI, RLI, PDI = "\u2066", "\u2067", "\u2069"
 # Space (mm) kept between the English and the Dhivehi part of a bilingual text on one row.
 BILINGUAL_GAP = 6.0
+# The Dhivehi part of a text with two parts is set this much larger again (on top of the 1.12
+# Thaana scale), about 1.3x its English part, as on the web (DESIGN-SYSTEM 4.2).
+DV_PART_SCALE = 1.15
 
 
 class _Doc(FPDF):
@@ -203,7 +206,9 @@ class _Doc(FPDF):
         self.src = src
         self.total_pages = total_pages
         # The sheet direction: the form title's. Places the chrome (see the module docs).
-        self.sheet_dir: Direction = text_direction(src.form.settings.title or src.form_title)
+        self.sheet_dir: Direction = text_direction(
+            pair_of(src.form.settings, "title").lead or src.form_title
+        )
         self.rtl = self.sheet_dir == "rtl"
         self.w_ = PDF_WORDS
         self.set_margins(MARGIN, MARGIN, MARGIN)
@@ -306,16 +311,50 @@ class _Doc(FPDF):
         paragraph is shaped in its own direction (an English paragraph, then Dhivehi ones),
         aligned by ``align`` when ``per_line`` is false, else each to its own direction.
 
-        ``split`` (auto alignment): a bilingual one-line text ("Full name: ފުރިހަމަ ނަން",
-        ``bilingual_parts``) is laid out as one row, the English part at the left and the
-        Dhivehi part at the right; two lines (English left, Dhivehi right) when they don't fit."""
+        A text with two parts (``PairText``): with ``split`` (auto alignment) one row, the
+        English part at the left and the Dhivehi part at the right, two lines (English left,
+        Dhivehi right) when they don't fit; otherwise the parts stacked, English first, both
+        aligned by ``align``. A text in one part is never split."""
         if not text:
             return 0.0
-        parts = bilingual_parts(text) if split and content and not latin else None
-        if parts is not None:
-            return self._bilingual(
-                parts, size=size, bold=bold, color=color, gap=gap, line=line, dry_run=dry_run
-            )
+        if isinstance(text, PairText):
+            if text.is_pair and content and not latin:
+                one_line = not any(c in text.primary + text.dv for c in "\r\n")
+                if split and one_line:
+                    parts: BilingualParts = {"ltr": text.primary, "rtl": text.dv, "first": "ltr"}
+                    return self._bilingual(
+                        parts,
+                        size=size,
+                        bold=bold,
+                        color=color,
+                        gap=gap,
+                        line=line,
+                        dry_run=dry_run,
+                    )
+                first = self.text_block(
+                    text.primary,
+                    size=size,
+                    bold=bold,
+                    color=color,
+                    gap=0.5,
+                    line=line,
+                    dry_run=dry_run,
+                    align="left" if split else align,
+                    per_line=per_line,
+                )
+                second = self.text_block(
+                    text.dv,
+                    size=size * DV_PART_SCALE,
+                    bold=False,
+                    color=color,
+                    gap=gap,
+                    line=line,
+                    dry_run=dry_run,
+                    align="right" if split else align,
+                    per_line=per_line,
+                )
+                return first + second
+            text = str(text) if latin or not content else text.lead
         if content and not latin and ("\n" in text or "\r" in text):
             total = 0.0
             lines = text_lines(text, text_direction(text, self.sheet_dir))
@@ -338,7 +377,6 @@ class _Doc(FPDF):
                     line=line,
                     dry_run=dry_run,
                     align=own if per_line or align is None else align,
-                    split=split,
                 )
             if not lines[-1]["text"].strip():
                 total += gap
@@ -396,7 +434,8 @@ class _Doc(FPDF):
         ltr, rtl = parts["ltr"], parts["rtl"]
         mixed = any(c.isascii() and c.isalpha() for c in rtl)
         shown_rtl = isolate_text(rtl, "rtl") if mixed else rtl
-        self._font(rtl, size, bold, direction="rtl")
+        rtl_size = size * DV_PART_SCALE
+        self._font(rtl, rtl_size, False, direction="rtl")
         rtl_w = self.get_string_width(shown_rtl)
         self._font(ltr, size, bold, direction="ltr")
         ltr_w = self.get_string_width(ltr)
@@ -413,8 +452,8 @@ class _Doc(FPDF):
             )
             second = self.text_block(
                 rtl,
-                size=size,
-                bold=bold,
+                size=rtl_size,
+                bold=False,
                 color=color,
                 gap=gap,
                 line=line,
@@ -422,7 +461,7 @@ class _Doc(FPDF):
                 align="right",
             )
             return first + second
-        line_h = line or size * 0.62
+        line_h = line or rtl_size * 0.62
         if dry_run:
             return line_h + gap
         if self.get_y() + line_h > self.page_break_trigger:
@@ -431,7 +470,7 @@ class _Doc(FPDF):
         self.set_text_color(*color)
         self.set_xy(self.l_margin, y)
         self.cell(ltr_w, line_h, ltr, align=Align.L)
-        self._font(rtl, size, bold, direction="rtl")
+        self._font(rtl, rtl_size, False, direction="rtl")
         self.set_xy(self.w - self.r_margin - rtl_w, y)
         self.cell(rtl_w, line_h, shown_rtl, align=Align.R)
         self.set_xy(self.l_margin, y + line_h)
@@ -447,8 +486,9 @@ class _Doc(FPDF):
         align: str | None = None,
         split: bool = False,
     ) -> float:
-        """A question label: ink-muted, and a Thaana label as large as its answer."""
-        size = 9 * (DV_LABEL_SCALE if has_thaana(text) else 1)
+        """A question label: ink-muted, and a Thaana label as large as its answer (a label with
+        both parts takes the size of its English part; its Dhivehi part is scaled up)."""
+        size = 9 * (DV_LABEL_SCALE if has_thaana(lead_text(text)) else 1)
         return self.text_block(
             text, size=size, color=LABEL, gap=gap, dry_run=dry_run, align=align, split=split
         )
@@ -464,7 +504,7 @@ class _Doc(FPDF):
         return resolve_align(
             getattr(el, "align", None),
             self.src.form.settings.align,
-            text_direction(text, self.sheet_dir),
+            text_direction(lead_text(text), self.sheet_dir),
         )
 
     def runs(
@@ -566,12 +606,13 @@ def _local(dt: datetime | None, tz: ZoneInfo, seconds: bool = False) -> str:
 
 def _answer(doc: _Doc, fld: FieldElement, value: Any, src: PdfInput) -> None:
     no_answer = WORDS["no_answer"]
-    align = doc.field_align(fld, fld.label)
+    label = pair_of(fld, "label")
+    align = doc.field_align(fld, label)
     split = doc.split_for(fld)
     if isinstance(fld, SignatureField) and fld.id in src.signatures:
-        _signature(doc, fld.label, src.signatures[fld.id], align, split)
+        _signature(doc, label, src.signatures[fld.id], align, split)
         return
-    doc.label(fld.label, align=align, split=split)
+    doc.label(label, align=align, split=split)
     if isinstance(fld, FileField):
         refs = value if isinstance(value, list) else []
         shown = 0
@@ -589,12 +630,26 @@ def _answer(doc: _Doc, fld: FieldElement, value: Any, src: PdfInput) -> None:
     if isinstance(fld, SignatureField):
         doc.text_block(no_answer, latin=True, color=MUTED, gap=3, align=align)
         return
-    # Chosen options one per line, so a bilingual option is split like on the form.
-    choice = isinstance(fld, SingleChoiceField | MultiChoiceField)
-    if split and isinstance(fld, MultiChoiceField):
-        text = answer_text(fld, value, display=True, list_sep=chr(10))
-    else:
-        text = answer_text(fld, value, display=True)
+    # Chosen options one per line, each with its two parts laid out like on the form.
+    if isinstance(fld, SingleChoiceField | MultiChoiceField):
+        chosen = value if isinstance(value, list) else [value]
+        texts: list[str] = []
+        for v in chosen:
+            if v is None or v == "":
+                continue
+            option = next((o for o in fld.options if o.value == v), None)
+            texts.append(pair_of(option, "label") if option is not None else str(v))
+        if texts:
+            explicit = explicit_align(getattr(fld, "align", None), src.form.settings.align)
+            for i, chosen_text in enumerate(texts):
+                doc.text_block(
+                    chosen_text,
+                    gap=3 if i == len(texts) - 1 else 0.5,
+                    align="justify" if explicit == "justify" else align,
+                    split=split,
+                )
+            return
+    text = answer_text(fld, value, display=True)
     if not text:
         doc.text_block(no_answer, latin=True, color=MUTED, gap=3, align=align)
     else:
@@ -605,7 +660,6 @@ def _answer(doc: _Doc, fld: FieldElement, value: Any, src: PdfInput) -> None:
             gap=3,
             align="justify" if explicit == "justify" else align,
             per_line=explicit is None,
-            split=split and choice,
         )
 
 
@@ -660,24 +714,26 @@ def _elements(doc: _Doc, elements: list[Any], visible: set[str], src: PdfInput) 
         if getattr(el, "id", None) not in visible:
             continue
         if isinstance(el, ContentElement):
-            if el.content_type == "heading" and el.text:
+            heading = pair_of(el, "text")
+            if el.content_type == "heading" and heading:
                 doc.text_block(
-                    el.text,
+                    heading,
                     size=12,
-                    bold=not has_thaana(el.text),
+                    bold=not has_thaana(heading.lead),
                     gap=2,
-                    align=doc.field_align(el, el.text),
+                    align=doc.field_align(el, heading),
                     split=doc.split_for(el),
                 )
             continue
         if isinstance(el, SectionElement):
-            if el.title:
+            title = pair_of(el, "title")
+            if title:
                 doc.text_block(
-                    el.title,
+                    title,
                     size=11.5,
-                    bold=not has_thaana(el.title),
+                    bold=not has_thaana(title.lead),
                     gap=2,
-                    align=doc.field_align(el, el.title),
+                    align=doc.field_align(el, title),
                     split=doc.split_for(el),
                 )
             _elements(doc, el.elements, visible, src)
@@ -702,15 +758,16 @@ def leaf_fields(elements: list[Any]) -> list[FieldElement]:
 
 
 def _repeater(doc: _Doc, rep: RepeaterElement, src: PdfInput) -> None:
-    align = doc.field_align(rep, rep.label)
-    doc.label(rep.label, gap=1, align=align, split=doc.split_for(rep))
+    label = pair_of(rep, "label")
+    align = doc.field_align(rep, label)
+    doc.label(label, gap=1, align=align, split=doc.split_for(rep))
     rows = src.data.get(rep.id)
     rows = rows if isinstance(rows, list) else []
     fields = [f for f in leaf_fields(rep.elements) if not isinstance(f, HiddenField)]
     if not rows or not fields:
         doc.text_block(WORDS["no_answer"], latin=True, color=MUTED, gap=3, align=align)
         return
-    headings = ["#", *(f.label for f in fields)]
+    headings = ["#", *(str(pair_of(f, "label")) for f in fields)]
     body = [
         [str(i + 1), *(answer_text(f, row.get(f.id), display=True) for f in fields)]
         for i, row in enumerate(rows)
@@ -718,7 +775,7 @@ def _repeater(doc: _Doc, rep: RepeaterElement, src: PdfInput) -> None:
     ]
     # Columns run in the repeater label's direction; every cell's paragraph direction is
     # detected from its own text (shaping direction left unset).
-    rtl = text_direction(rep.label, doc.sheet_dir) == "rtl"
+    rtl = text_direction(label.lead, doc.sheet_dir) == "rtl"
     thaana = any(has_thaana(c) for c in [*headings, *(c for r in body for c in r)])
     doc._font(THAANA_SAMPLE if thaana else "", 8.5)
     doc.set_text_shaping(True, direction=None)
@@ -831,14 +888,14 @@ def _render(src: PdfInput, total_pages: int | None) -> _Doc:
     w = doc.w_
     doc.add_page()
     _brand_header(doc, src)
-    title = form.settings.title or src.form_title
+    title = pair_of(form.settings, "title") or PairText(src.form_title)
     title_align = resolve_align(
-        form.settings.title_align, form.settings.align, text_direction(title, doc.sheet_dir)
+        form.settings.title_align, form.settings.align, text_direction(title.lead, doc.sheet_dir)
     )
     doc.text_block(
         title,
         size=17,
-        bold=not has_thaana(title),
+        bold=not has_thaana(title.lead),
         gap=2,
         align=title_align,
         split=explicit_align(form.settings.title_align, form.settings.align) is None,
@@ -864,14 +921,15 @@ def _render(src: PdfInput, total_pages: int | None) -> _Doc:
         ids = {e for e in visible if index.elements[e].page_index == i}
         if not ids:
             continue
-        if page.title:
+        page_title = pair_of(page, "title")
+        if page_title:
             doc.text_block(
-                page.title,
+                page_title,
                 size=13,
-                bold=not has_thaana(page.title),
+                bold=not has_thaana(page_title.lead),
                 gap=3,
                 color=src.accent or INK,
-                align=doc.field_align(page, page.title),
+                align=doc.field_align(page, page_title),
                 split=doc.split_for(page),
             )
         _elements(doc, page.elements, visible, src)

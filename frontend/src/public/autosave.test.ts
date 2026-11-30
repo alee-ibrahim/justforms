@@ -8,7 +8,7 @@ import { ago, openProgress, progressKey, restoredText, SAVE_DELAY } from './auto
 
 const form = (nameType = 'short_text'): Form =>
   ({
-    schemaVersion: '2',
+    schemaVersion: '3',
     settings: { title: 'Membership' },
     pages: [
       {

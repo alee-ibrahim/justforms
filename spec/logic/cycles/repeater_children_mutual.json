@@ -2,7 +2,7 @@
   "name": "repeater_children_mutual",
   "expect": "cycle",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Cycle"
     },

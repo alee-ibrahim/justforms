@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import type { Form } from '@/schema'
+import { leadText } from '@/schema/texts'
 import { FormLines } from '@/thaana/form-text'
 
 import { placement } from './util'
@@ -34,8 +35,9 @@ export function SuccessScreen({
   onAnother?: () => void
 }) {
   const [copied, setCopied] = useState(false)
-  const message = form.settings.successMessage?.trim()
-  const place = placement(message, null, form.settings.align)
+  const message = form.settings.successMessage?.trim() ?? ''
+  const messageDv = form.settings.successMessageDv?.trim() ?? ''
+  const place = placement(leadText(message, messageDv), null, form.settings.align)
   return (
     <div className="flex flex-col gap-6">
       <CheckIcon className="size-8 text-primary" aria-hidden />
@@ -43,9 +45,9 @@ export function SuccessScreen({
         className="text-2xl font-bold"
         tabIndex={-1}
         ref={(el) => el?.focus()}
-        {...(message ? { dir: place.dir, lang: place.lang, style: place.text } : {})}
+        {...(message || messageDv ? { dir: place.dir, lang: place.lang, style: place.text } : {})}
       >
-        {message ? <FormLines text={message} /> : <En>{msgs.successDefault}</En>}
+        {message || messageDv ? <FormLines text={message} dv={messageDv} align={place.align} /> : <En>{msgs.successDefault}</En>}
       </h1>
       <div className="flex flex-col items-center gap-1 rounded-md border bg-background py-6 text-center">
         <p className="text-sm text-muted-foreground">

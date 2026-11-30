@@ -14,7 +14,7 @@ import { alreadyDecidedMessage, decidableStep } from './approval-lib'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const schema = {
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title: 'Registration' },
   pages: [{ id: 'p1', elements: [{ kind: 'field', id: 'name', type: 'short_text', label: 'Name' }] }],
 } as Form

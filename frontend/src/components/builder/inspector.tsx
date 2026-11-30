@@ -43,16 +43,19 @@ import { useMenuTooltip } from '@/components/layout/use-menu-tooltip'
 import { toggleGroupOn } from '@/lib/toggle'
 import { cn } from '@/lib/utils'
 import { CUSTOM_ID, ID_PRESETS, idPresetOf } from '@/renderer/id-presets'
-import { ltrRun, MSG } from '@/renderer/messages'
+import { MSG } from '@/renderer/messages'
 import { selectionText } from '@/renderer/selection-text'
 import type { Element, FieldElement, Form, Option } from '@/schema'
+import { joinText, withDv } from '@/schema/texts'
 import { textDirection, type TextAlign } from '@/schema/direction'
 
 import { AlignField } from './align-field'
 
 import { duplicate, requestConvert, requestDelete, wrap } from './actions'
 import { convertKind, convertTargets, type ConvertTarget, TARGET_LABELS } from './convert'
-import { ContentInput, ContentTextarea } from './content-input'
+import { BilingualField } from './bilingual-field'
+import { blockEnter, oneLine, settle } from './bilingual-typing'
+import { ContentTextarea } from './content-input'
 import { blockInfo } from './block-types'
 import { GroupContent } from './inspector-group'
 import { PageJumps, RequiredEditor, VisibilityEditor } from './logic-editor'
@@ -79,7 +82,6 @@ function TextField({
   label,
   value,
   onChange,
-  content,
   multiline,
   description,
   error,
@@ -90,41 +92,25 @@ function TextField({
   label: string
   value: string
   onChange: (v: string) => void
-  content?: boolean
   multiline?: boolean
   description?: ReactNode
   error?: string | null
   placeholder?: string
   mono?: boolean
 }) {
-  const form = useBuilder((s) => s.schema)
   const publishTried = useBuilder((s) => s.publishTried)
   // Missing text is flagged quietly on the canvas at once; the red error waits until the input
-  // was left once or Publish was tried (REVIEW P2-4).
+  // was left once or Publish was tried (REVIEW P2-4). Form text uses `BilingualField` instead.
   const [touched, setTouched] = useState(false)
-  const props = content ? { dir: 'auto' as const } : {}
-  const hint = textDirection(form.settings.title)
   const shown = error && (touched || publishTried) ? error : null
   return (
     <Field data-invalid={shown ? true : undefined} onBlur={() => setTouched(true)}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      {content && multiline ? (
-        <ContentTextarea id={id} rows={2} dir={hint} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-      ) : content ? (
-        <ContentInput
-          id={id}
-          dir={hint}
-          value={value}
-          placeholder={placeholder}
-          aria-invalid={shown ? true : undefined}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      ) : multiline ? (
-        <Textarea id={id} rows={2} {...props} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      {multiline ? (
+        <Textarea id={id} rows={2} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       ) : (
         <Input
           id={id}
-          {...props}
           value={value}
           placeholder={placeholder}
           aria-invalid={shown ? true : undefined}
@@ -203,13 +189,14 @@ function SwitchField({
 const OPTIONAL_KEYS = new Set([
   'description', 'placeholder', 'pattern', 'patternMessage', 'prefillParam', 'addLabel',
   'submitLabel', 'nextLabel', 'backLabel', 'successMessage', 'title', 'minDate', 'maxDate', 'attestation',
+  'otherLabel', 'otherHelp', 'otherPlaceholder',
 ])
 
 /** Remove unset keys so optional props don't linger as nulls or empty strings in the draft. */
 function clean<T extends object>(obj: T): T {
   const out = { ...obj } as Record<string, unknown>
   for (const k of Object.keys(out))
-    if (out[k] === undefined || out[k] === null || (out[k] === '' && OPTIONAL_KEYS.has(k))) delete out[k]
+    if (out[k] === undefined || out[k] === null || (out[k] === '' && (OPTIONAL_KEYS.has(k) || k.endsWith('Dv')))) delete out[k]
   return out as T
 }
 
@@ -247,11 +234,10 @@ function OptionRow({
 }: {
   option: Option
   index: number
-  onChange: (label: string) => void
+  onChange: (label: string, labelDv: string) => void
   onRemove: () => void
   canRemove: boolean
 }) {
-  const form = useBuilder((s) => s.schema)
   const { setNodeRef, transform, transition, isDragging, attributes, listeners } = useSortable({ id: option.value })
   return (
     <div
@@ -274,13 +260,35 @@ function OptionRow({
         </TooltipTrigger>
         <TooltipContent>{`Reorder option ${index + 1}`}</TooltipContent>
       </Tooltip>
-      <ContentInput
-        aria-label={`Option ${index + 1}`}
-        dir={textDirection(form.settings.title)}
-        value={option.label}
-        placeholder={`Option ${index + 1}`}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      <div
+        className="flex min-w-0 flex-1 flex-col gap-1"
+        onBlur={(e) => {
+          if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+          const parts = settle(option.label, option.labelDv ?? '')
+          if (parts) onChange(parts.text, parts.dv)
+        }}
+      >
+        <ContentTextarea
+          rows={1}
+          aria-label={`Option ${index + 1}, English`}
+          dir="ltr"
+          value={option.label}
+          placeholder={`Option ${index + 1}`}
+          className="min-h-0 py-1.5"
+          onKeyDown={blockEnter}
+          onChange={(e) => onChange(oneLine(e.target.value), option.labelDv ?? '')}
+        />
+        <ContentTextarea
+          rows={1}
+          aria-label={`Option ${index + 1}, Dhivehi`}
+          dir="rtl"
+          value={option.labelDv ?? ''}
+          placeholder="Dhivehi"
+          className="min-h-0 py-1.5 placeholder:font-sans"
+          onKeyDown={blockEnter}
+          onChange={(e) => onChange(option.label, oneLine(e.target.value))}
+        />
+      </div>
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="inline-flex" tabIndex={canRemove ? undefined : 0}>
@@ -329,7 +337,9 @@ function OptionsEditor({ field, set }: { field: Extract<FieldElement, { options:
               option={o}
               index={i}
               canRemove={options.length > 1}
-              onChange={(label) => set(options.map((x, j) => (j === i ? { ...x, label } : x)) as [Option, ...Option[]])}
+              onChange={(label, labelDv) =>
+                set(options.map((x, j) => (j === i ? withDv({ ...x, label }, 'label', labelDv) : x)) as [Option, ...Option[]])
+              }
               onRemove={() => set(options.filter((_, j) => j !== i) as [Option, ...Option[]])}
             />
           ))}
@@ -340,7 +350,7 @@ function OptionsEditor({ field, set }: { field: Extract<FieldElement, { options:
           <PlusIcon />
           Add option
         </Button>
-        <Dialog onOpenChange={(open) => open && setPaste(options.map((o) => o.label).join('\n'))}>
+        <Dialog onOpenChange={(open) => open && setPaste(options.map((o) => joinText(o.label, o.labelDv)).join('\n'))}>
           <DialogTrigger asChild>
             <Button variant="link" size="sm">
               Paste several
@@ -349,7 +359,9 @@ function OptionsEditor({ field, set }: { field: Extract<FieldElement, { options:
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Paste options</DialogTitle>
-              <DialogDescription>One option per line. Existing options keep their place.</DialogDescription>
+              <DialogDescription>
+                One option per line, with English and Dhivehi on one line (“Yes / …”) when it has both. Existing options keep their place.
+              </DialogDescription>
             </DialogHeader>
             <ContentTextarea
               rows={8}
@@ -374,6 +386,39 @@ function OptionsEditor({ field, set }: { field: Extract<FieldElement, { options:
 }
 
 // -- type-specific settings -------------------------------------------------------------------
+
+/** The "Other" choice's own texts: its label, the help line under it and its box's placeholder. */
+function OtherSettings({ field, set }: { field: Extract<FieldElement, { options: Option[] }>; set: (patch: object) => void }) {
+  return (
+    <>
+      <BilingualField
+        id="other-label"
+        label="'Other' label"
+        value={field.otherLabel ?? ''}
+        dv={field.otherLabelDv ?? ''}
+        placeholder={MSG.other}
+        onChange={(otherLabel, otherLabelDv) => set({ otherLabel, otherLabelDv })}
+      />
+      <BilingualField
+        id="other-help"
+        label="'Other' help text"
+        multiline
+        value={field.otherHelp ?? ''}
+        dv={field.otherHelpDv ?? ''}
+        description="Shown under “Other” once it is chosen, for example: Please specify."
+        onChange={(otherHelp, otherHelpDv) => set({ otherHelp, otherHelpDv })}
+      />
+      <BilingualField
+        id="other-placeholder"
+        label="'Other' answer box placeholder"
+        value={field.otherPlaceholder ?? ''}
+        dv={field.otherPlaceholderDv ?? ''}
+        placeholder={MSG.otherPlaceholder}
+        onChange={(otherPlaceholder, otherPlaceholderDv) => set({ otherPlaceholder, otherPlaceholderDv })}
+      />
+    </>
+  )
+}
 
 const FILE_KINDS: { key: string; label: string; accept: string[] }[] = [
   { key: 'pdf', label: 'PDF', accept: ['application/pdf'] },
@@ -459,6 +504,7 @@ function TypeSettings({ field, update }: { field: FieldElement; update: (patch: 
             </ToggleGroup>
           </Field>
           <SwitchField id="allow-other" label="Allow 'Other'" checked={!!field.allowOther} onChange={(v) => set({ allowOther: v || undefined })} />
+          {field.allowOther && <OtherSettings field={field} set={set} />}
         </>
       )
     case 'multi_choice':
@@ -487,6 +533,8 @@ function TypeSettings({ field, update }: { field: FieldElement; update: (patch: 
             </div>
             <FieldDescription>{selectionHint(field.minSelected, field.maxSelected, field.options.length)}</FieldDescription>
           </FieldSet>
+          <SwitchField id="allow-other" label="Allow 'Other'" checked={!!field.allowOther} onChange={(v) => set({ allowOther: v || undefined })} />
+          {field.allowOther && <OtherSettings field={field} set={set} />}
         </>
       )
     case 'rating':
@@ -568,14 +616,14 @@ function TypeSettings({ field, update }: { field: FieldElement; update: (patch: 
     }
     case 'signature':
       return (
-        <TextField
+        <BilingualField
           id="attestation"
           label="Statement above the pad"
-          content
           multiline
           value={field.attestation ?? ''}
+          dv={field.attestationDv ?? ''}
           description="For example: I confirm the information in this form is true. It is printed with the signature in the signed PDF."
-          onChange={(attestation) => set({ attestation })}
+          onChange={(attestation, attestationDv) => set({ attestation, attestationDv })}
         />
       )
     case 'hidden':
@@ -769,31 +817,31 @@ function FieldPanel({ field, form }: { field: FieldElement; form: Form }) {
         <GroupContent>
           <FieldGroup className="gap-4">
             <TypeSelect field={field} />
-            <TextField
+            <BilingualField
               id="el-label"
               label="Label"
-              content
               value={field.label}
-              error={field.label.trim() ? null : 'Add a label so people know what to answer'}
-              onChange={(label) => edit((el) => ({ ...el, label }) as Element)}
+              dv={field.labelDv ?? ''}
+              error={field.label.trim() || field.labelDv?.trim() ? null : 'Add a label so people know what to answer'}
+              onChange={(label, labelDv) => edit((el) => withDv({ ...el, label }, 'label', labelDv) as Element)}
             />
-            <TextField
+            <BilingualField
               id="el-help"
               label="Help text"
-              content
               multiline
               value={field.description ?? ''}
+              dv={field.descriptionDv ?? ''}
               description="Shown under the label. Bold, italic, links and lists are allowed."
-              onChange={(description) => update({ description })}
+              onChange={(description, descriptionDv) => update({ description, descriptionDv })}
             />
             {!noPlaceholder && (
-              <TextField
+              <BilingualField
                 id="el-placeholder"
                 label="Placeholder"
-                content
                 value={field.placeholder ?? ''}
+                dv={field.placeholderDv ?? ''}
                 placeholder={idPresetOf(field)?.placeholder}
-                onChange={(placeholder) => update({ placeholder })}
+                onChange={(placeholder, placeholderDv) => update({ placeholder, placeholderDv })}
               />
             )}
             {field.type !== 'hidden' && (
@@ -822,12 +870,12 @@ function FieldPanel({ field, form }: { field: FieldElement; form: Form }) {
             <FieldGroup className="gap-4">
               <NumberField id="max-length" label="Max length" integer min={1} value={field.maxLength} onChange={(maxLength) => update({ maxLength })} />
               <TextField id="pattern" label="Pattern" mono value={field.pattern ?? ''} onChange={(pattern) => update({ pattern })} description="A regular expression, for example ^A[0-9]{6}$" />
-              <TextField
+              <BilingualField
                 id="pattern-message"
                 label="Message when it doesn't match"
-                content
                 value={field.patternMessage ?? ''}
-                onChange={(patternMessage) => update({ patternMessage })}
+                dv={field.patternMessageDv ?? ''}
+                onChange={(patternMessage, patternMessageDv) => update({ patternMessage, patternMessageDv })}
               />
               {field.pattern && <PatternTester pattern={field.pattern} />}
             </FieldGroup>
@@ -914,28 +962,48 @@ function ContainerPanel({ el, form }: { el: Extract<Element, { kind: 'section' |
           <FieldGroup className="gap-4">
             {el.kind === 'section' && (
               <>
-                <TextField id="sec-title" label="Title" content value={el.title ?? ''} onChange={(title) => edit((x) => ({ ...x, title }) as Element)} />
-                <TextField id="sec-desc" label="Description" content multiline value={el.description ?? ''} onChange={(description) => update({ description })} />
+                <BilingualField
+                  id="sec-title"
+                  label="Title"
+                  value={el.title ?? ''}
+                  dv={el.titleDv ?? ''}
+                  onChange={(title, titleDv) => edit((x) => withDv({ ...x, title }, 'title', titleDv) as Element)}
+                />
+                <BilingualField
+                  id="sec-desc"
+                  label="Description"
+                  multiline
+                  value={el.description ?? ''}
+                  dv={el.descriptionDv ?? ''}
+                  onChange={(description, descriptionDv) => update({ description, descriptionDv })}
+                />
               </>
             )}
             {el.kind === 'repeater' && (
               <>
-                <TextField
+                <BilingualField
                   id="rep-label"
                   label="Label"
-                  content
                   value={el.label}
-                  error={el.label.trim() ? null : 'Add a label so people know what to answer'}
-                  onChange={(label) => edit((x) => ({ ...x, label }) as Element)}
+                  dv={el.labelDv ?? ''}
+                  error={el.label.trim() || el.labelDv?.trim() ? null : 'Add a label so people know what to answer'}
+                  onChange={(label, labelDv) => edit((x) => withDv({ ...x, label }, 'label', labelDv) as Element)}
                 />
-                <TextField id="rep-desc" label="Description" content multiline value={el.description ?? ''} onChange={(description) => update({ description })} />
-                <TextField
+                <BilingualField
+                  id="rep-desc"
+                  label="Description"
+                  multiline
+                  value={el.description ?? ''}
+                  dv={el.descriptionDv ?? ''}
+                  onChange={(description, descriptionDv) => update({ description, descriptionDv })}
+                />
+                <BilingualField
                   id="rep-add"
                   label="Add button text"
-                  content
                   value={el.addLabel ?? ''}
+                  dv={el.addLabelDv ?? ''}
                   placeholder="Add entry"
-                  onChange={(addLabel) => update({ addLabel })}
+                  onChange={(addLabel, addLabelDv) => update({ addLabel, addLabelDv })}
                   description="Rows are titled after it: “Add dependent” gives “Dependent 1”."
                 />
                 <div className="grid grid-cols-2 gap-3">
@@ -948,15 +1016,15 @@ function ContainerPanel({ el, form }: { el: Extract<Element, { kind: 'section' |
               (el.contentType === 'divider' ? (
                 <p className="text-sm text-muted-foreground">A divider has no settings.</p>
               ) : (
-                <TextField
+                <BilingualField
                   id="content-text"
                   label={el.contentType === 'heading' ? 'Heading' : 'Text'}
-                  content
                   multiline={el.contentType === 'paragraph'}
                   value={el.text ?? ''}
-                  error={el.text?.trim() ? null : 'Add text or remove this block'}
+                  dv={el.textDv ?? ''}
+                  error={el.text?.trim() || el.textDv?.trim() ? null : 'Add text or remove this block'}
                   description={el.contentType === 'paragraph' ? 'Bold, italic, links and lists are allowed.' : undefined}
-                  onChange={(text) => edit((x) => ({ ...x, text }) as Element)}
+                  onChange={(text, textDv) => edit((x) => withDv({ ...x, text }, 'text', textDv) as Element)}
                 />
               ))}
             {!(el.kind === 'content' && el.contentType !== 'heading' && el.contentType !== 'paragraph') && (
@@ -1011,8 +1079,22 @@ function PagePanel({ pageIndex, form }: { pageIndex: number; form: Form }) {
         <AccordionTrigger>Page</AccordionTrigger>
         <GroupContent>
           <FieldGroup className="gap-4">
-            <TextField id="page-title" label="Title" content value={page.title ?? ''} placeholder={`Page ${pageIndex + 1}`} onChange={(title) => setPage({ title })} />
-            <TextField id="page-desc" label="Description" content multiline value={page.description ?? ''} onChange={(description) => setPage({ description })} />
+            <BilingualField
+              id="page-title"
+              label="Title"
+              value={page.title ?? ''}
+              dv={page.titleDv ?? ''}
+              placeholder={`Page ${pageIndex + 1}`}
+              onChange={(title, titleDv) => setPage({ title, titleDv })}
+            />
+            <BilingualField
+              id="page-desc"
+              label="Description"
+              multiline
+              value={page.description ?? ''}
+              dv={page.descriptionDv ?? ''}
+              onChange={(description, descriptionDv) => setPage({ description, descriptionDv })}
+            />
             <AlignField
               id="page-align"
               value={page.align}
@@ -1059,15 +1141,22 @@ function FormPanel({ form }: { form: Form }) {
   const setSettings = (patch: object) => store.edit((f) => ({ ...f, settings: clean({ ...f.settings, ...patch }) }))
   return (
     <FieldGroup className="gap-4 p-4">
-      <TextField
+      <BilingualField
         id="form-title"
         label="Title"
-        content
         value={form.settings.title}
-        error={form.settings.title.trim() ? null : 'Give the form a title'}
-        onChange={(title) => store.edit((f) => ({ ...f, settings: { ...f.settings, title } }))}
+        dv={form.settings.titleDv ?? ''}
+        error={form.settings.title.trim() || form.settings.titleDv?.trim() ? null : 'Give the form a title'}
+        onChange={(title, titleDv) => store.edit((f) => ({ ...f, settings: withDv({ ...f.settings, title }, 'title', titleDv) }))}
       />
-      <TextField id="form-desc" label="Description" content multiline value={form.settings.description ?? ''} onChange={(description) => setSettings({ description })} />
+      <BilingualField
+        id="form-desc"
+        label="Description"
+        multiline
+        value={form.settings.description ?? ''}
+        dv={form.settings.descriptionDv ?? ''}
+        onChange={(description, descriptionDv) => setSettings({ description, descriptionDv })}
+      />
       <AlignField
         id="form-title-align"
         label="Title alignment"
@@ -1081,10 +1170,39 @@ function FormPanel({ form }: { form: Form }) {
         value={form.settings.align ?? 'auto'}
         onChange={(align: TextAlign | undefined) => setSettings({ align: align === 'auto' ? undefined : align })}
       />
-      <TextField id="form-next" label="Next button text" content value={form.settings.nextLabel ?? ''} placeholder={ltrRun(MSG.next)} onChange={(nextLabel) => setSettings({ nextLabel })} />
-      <TextField id="form-back" label="Back button text" content value={form.settings.backLabel ?? ''} placeholder={ltrRun(MSG.back)} onChange={(backLabel) => setSettings({ backLabel })} />
-      <TextField id="form-submit" label="Submit button text" content value={form.settings.submitLabel ?? ''} placeholder={ltrRun(MSG.submit)} onChange={(submitLabel) => setSettings({ submitLabel })} />
-      <TextField id="form-success" label="Message after submitting" content multiline value={form.settings.successMessage ?? ''} placeholder={ltrRun(MSG.successDefault)} onChange={(successMessage) => setSettings({ successMessage })} />
+      <BilingualField
+        id="form-next"
+        label="Next button text"
+        value={form.settings.nextLabel ?? ''}
+        dv={form.settings.nextLabelDv ?? ''}
+        placeholder={MSG.next}
+        onChange={(nextLabel, nextLabelDv) => setSettings({ nextLabel, nextLabelDv })}
+      />
+      <BilingualField
+        id="form-back"
+        label="Back button text"
+        value={form.settings.backLabel ?? ''}
+        dv={form.settings.backLabelDv ?? ''}
+        placeholder={MSG.back}
+        onChange={(backLabel, backLabelDv) => setSettings({ backLabel, backLabelDv })}
+      />
+      <BilingualField
+        id="form-submit"
+        label="Submit button text"
+        value={form.settings.submitLabel ?? ''}
+        dv={form.settings.submitLabelDv ?? ''}
+        placeholder={MSG.submit}
+        onChange={(submitLabel, submitLabelDv) => setSettings({ submitLabel, submitLabelDv })}
+      />
+      <BilingualField
+        id="form-success"
+        label="Message after submitting"
+        multiline
+        value={form.settings.successMessage ?? ''}
+        dv={form.settings.successMessageDv ?? ''}
+        placeholder={MSG.successDefault}
+        onChange={(successMessage, successMessageDv) => setSettings({ successMessage, successMessageDv })}
+      />
     </FieldGroup>
   )
 }

@@ -12,7 +12,7 @@ import { FormRenderer } from './form-view'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const form = {
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title: 'Sign-up' },
   pages: [
     {

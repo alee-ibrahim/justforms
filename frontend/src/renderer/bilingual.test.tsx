@@ -14,7 +14,7 @@ import { placement } from './util'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const form: Form = {
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title: 'Application / ހުށަހެޅުން' },
   pages: [
     {
@@ -307,22 +307,27 @@ describe('punctuation and the dominant script', () => {
   })
 })
 
-describe('bilingual one-line texts (auto alignment)', () => {
-  const PPY = 'ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި) (Practice Parliament for Youth (PPY))'
+describe('texts with an English and a Dhivehi part', () => {
   const split: Form = {
     ...form,
     pages: [
       {
         id: 'page_1',
         elements: [
-          { kind: 'field', id: 'name', type: 'short_text', label: 'Full name: ފުރިހަމަ ނަން' },
+          { kind: 'field', id: 'name', type: 'short_text', label: 'Full name:', labelDv: 'ފުރިހަމަ ނަން' },
           {
             kind: 'field',
-            id: 'program',
+            id: 'join',
             type: 'single_choice',
-            label: 'Which program did you participate in? ބައިވެރިވި ޕްރޮގްރާމަކީ:',
-            options: [{ value: 'ppy', label: PPY }],
+            label: 'Will you join?',
+            labelDv: 'ބައިވެރިވެވޭނެތަ؟',
+            options: [
+              { value: 'yes', label: 'Yes', labelDv: 'ޔާހެއް' },
+              { value: 'no', label: 'No', labelDv: 'ނޫނެކޭ' },
+              { value: 'maybe', label: 'Maybe/Undecided', labelDv: 'ވަރަށްވުރެ ނުނިންމާ' },
+            ],
           },
+          { kind: 'field', id: 'mixed', type: 'short_text', label: 'Yes ޔާހެއް' },
         ],
       },
     ],
@@ -342,20 +347,44 @@ describe('bilingual one-line texts (auto alignment)', () => {
     expect(dv.className).toContain('me-auto')
   })
 
-  it('splits question labels with trailing punctuation and options with brackets', () => {
+  it('lays out every option the same way: English left, Dhivehi right', () => {
     const host = render(split)
-    const legend = host.querySelectorAll('[data-slot="bilingual"]')[1]
-    expect(legend.querySelector('[data-part="ltr"]')!.textContent).toBe('Which program did you participate in?')
-    expect(legend.querySelector('[data-part="rtl"]')!.textContent).toBe('ބައިވެރިވި ޕްރޮގްރާމަކީ:')
-    const option = host.querySelectorAll('[data-slot="bilingual"]')[2]
-    expect(option.querySelector('[data-part="ltr"]')!.textContent).toBe('(Practice Parliament for Youth (PPY))')
-    expect(option.querySelector('[data-part="rtl"]')!.textContent).toBe('ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި)')
+    const rows = [...host.querySelectorAll('[role="radiogroup"] [data-slot="bilingual"]')]
+    expect(rows.map((r) => r.querySelector('[data-part="ltr"]')!.textContent)).toEqual(['Yes', 'No', 'Maybe/Undecided'])
+    expect(rows.map((r) => r.querySelector('[data-part="rtl"]')!.textContent)).toEqual([
+      'ޔާހެއް',
+      'ނޫނެކޭ',
+      'ވަރަށްވުރެ ނުނިންމާ',
+    ])
+    for (const r of rows) expect(r.getAttribute('data-stacked')).toBeNull()
   })
 
-  it('keeps the text whole with an explicit alignment (left/center/right/justify)', () => {
+  it('never splits a text that mixes both scripts in one part', () => {
+    const host = render(split)
+    const label = host.querySelector('#q-mixed-label')!
+    expect(label.querySelector('[data-slot="bilingual"]')).toBeNull()
+    expect(label.textContent).toBe('Yes ޔާހެއް')
+  })
+
+  it('stacks the parts, English first, with an explicit alignment (left/center/right/justify)', () => {
     for (const align of ['left', 'center', 'right', 'justify'] as const) {
       const host = render({ ...split, settings: { ...split.settings, align } })
-      expect(host.querySelector('[data-slot="bilingual"]')).toBeNull()
+      const rows = [...host.querySelectorAll('[data-slot="bilingual"]')]
+      expect(rows.length).toBeGreaterThan(0)
+      for (const r of rows) {
+        expect(r.hasAttribute('data-stacked')).toBe(true)
+        expect(r.firstElementChild?.getAttribute('data-part')).toBe('ltr')
+      }
     }
+  })
+
+  it('shows a Dhivehi-only text right to left on its own', () => {
+    const only: Form = {
+      ...form,
+      pages: [{ id: 'page_1', elements: [{ kind: 'field', id: 'a', type: 'short_text', label: '', labelDv: 'ނަން' }] }],
+    }
+    const host = render(only)
+    expect(block(host, 'a')?.getAttribute('dir')).toBe('rtl')
+    expect(host.querySelector('#q-a-label')!.textContent).toBe('ނަން')
   })
 })

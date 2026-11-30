@@ -2,8 +2,14 @@
 import { Checkbox } from '@/components/ui/checkbox'
 import type { MultiChoiceField } from '@/schema'
 
+import { useState } from 'react'
+
+import { joinText } from '@/schema/texts'
+
 import { controlId, useRenderer } from './context'
+
 import { ChoiceCard, OptionText, type ControlProps } from './fields'
+import OtherText, { OtherBox, OtherHelp } from './other-choice'
 import { selectionText } from './selection-text'
 import { leaveGroup } from './util'
 import { fmt, MSG as SHARED_MSG } from './messages'
@@ -24,9 +30,18 @@ export default function MultiChoiceControl({
   const value = ctx.getValue(path)
   const set = (v: unknown) => ctx.setValue(path, v)
   const blur = () => ctx.blur(path)
-  const chosen = Array.isArray(value) ? (value as string[]) : []
+  const all = Array.isArray(value) ? (value as string[]) : []
+  const values = field.options.map((o) => o.value)
+  // At most one "Other" answer: the free text that is not an option value.
+  const chosen = all.filter((v) => values.includes(v))
+  const otherText = all.find((v) => !values.includes(v))
+  const [otherOn, setOtherOn] = useState(otherText !== undefined)
+  const withOther = (opts: string[], other: string | undefined) => {
+    const out = other ? [...opts, other] : opts
+    return out.length ? out : undefined
+  }
   const max = field.maxSelected ?? null
-  const full = max !== null && chosen.length >= max
+  const full = max !== null && chosen.length + (otherOn ? 1 : 0) >= max
   const base = controlId(path)
   const hint = selectionText(field.minSelected, max)
   const described = [describedBy, full || hint ? `${base}-limit` : null].filter(Boolean).join(' ') || undefined
@@ -50,15 +65,45 @@ export default function MultiChoiceControl({
                   const next = on ? [...chosen, o.value] : chosen.filter((v) => v !== o.value)
                   // Keep the schema's option order.
                   const ordered = field.options.map((x) => x.value).filter((v) => next.includes(v))
-                  set(ordered.length ? ordered : undefined)
+                  set(withOther(ordered, otherText))
                 }}
               />
             }
           >
-            <OptionText field={field} label={o.label} />
+            <OptionText field={field} option={o} />
           </ChoiceCard>
         )
       })}
+      {field.allowOther && (
+        <ChoiceCard
+          id={`${base}-other`}
+          disabled={full && !otherOn}
+          control={
+            <Checkbox
+              id={`${base}-other`}
+              checked={otherOn}
+              disabled={full && !otherOn}
+              aria-describedby={joinText(field.otherHelp, field.otherHelpDv) ? `${base}-other-help` : undefined}
+              onCheckedChange={(on) => {
+                setOtherOn(!!on)
+                if (!on) set(withOther(chosen, undefined))
+              }}
+            />
+          }
+        >
+          <OtherText field={field} />
+        </ChoiceCard>
+      )}
+      {field.allowOther && <OtherHelp field={field} id={`${base}-other-help`} />}
+      {field.allowOther && otherOn && (
+        <OtherBox
+          field={field}
+          id={`${base}-other-text`}
+          value={otherText ?? ''}
+          onChange={(text) => set(withOther(chosen, text || undefined))}
+          autoFocus={ctx.mode === 'fill'}
+        />
+      )}
       {(full || hint) && (
         <p id={`${base}-limit`} className="text-sm text-muted-foreground" aria-live="polite">
           <En>{full ? fmt(MSG.maxReached, { n: max }) : hint}</En>

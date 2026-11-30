@@ -36,6 +36,7 @@ import { En, Msg } from '@/renderer/msg'
 import type { Element, FieldElement, Form } from '@/schema'
 import { explicitAlign, formDirection, hasThaana, textDirection, textLang, type TextAlign } from '@/schema/direction'
 import { alignClass, textProps } from '@/schema/align'
+import { leadText } from '@/schema/texts'
 import { FormLines, FormText } from '@/thaana/form-text'
 
 import { APPROVER as msgs } from './approver-messages'
@@ -111,10 +112,21 @@ type Stage =
 const LABEL = 'df-label text-base [&:lang(dv)]:text-lg'
 
 /** A question's label: its own direction and language, aligned like on the form. */
-function Label({ text, align, formAlign }: { text: string; align: TextAlign | null | undefined; formAlign: TextAlign | null | undefined }) {
+function Label({
+  text,
+  dv,
+  align,
+  formAlign,
+}: {
+  text: string
+  dv?: string | null
+  align: TextAlign | null | undefined
+  formAlign: TextAlign | null | undefined
+}) {
+  const lead = leadText(text, dv)
   return (
-    <dt {...textProps(text)} className={cn(LABEL, alignClass(align, formAlign, textDirection(text)))}>
-      <FormText text={text} split={explicitAlign(align, formAlign) === null} />
+    <dt {...textProps(lead)} className={cn(LABEL, alignClass(align, formAlign, textDirection(lead)))}>
+      <FormText text={text} dv={dv} split={explicitAlign(align, formAlign) === null} />
     </dt>
   )
 }
@@ -476,15 +488,15 @@ function Rows({ elements, data, ctx }: { elements: Element[]; data: Record<strin
           const cols = (el.elements ?? []).filter((c): c is FieldElement => c.kind === 'field' && c.type !== 'hidden')
           return (
             <div key={el.id} className="flex flex-col gap-1">
-              <Label text={el.label} align={el.align} formAlign={ctx.align} />
+              <Label text={el.label} dv={el.labelDv} align={el.align} formAlign={ctx.align} />
               <dd className="min-w-0 overflow-x-auto rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-8">#</TableHead>
                       {cols.map((c) => (
-                        <TableHead key={c.id} {...textProps(c.label)}>
-                          <FormText text={c.label} />
+                        <TableHead key={c.id} {...textProps(leadText(c.label, c.labelDv))}>
+                          <FormText text={c.label} dv={c.labelDv} split />
                         </TableHead>
                       ))}
                     </TableRow>
@@ -509,7 +521,7 @@ function Rows({ elements, data, ctx }: { elements: Element[]; data: Record<strin
         if (el.type === 'hidden') return null
         return (
           <div key={el.id} className="flex flex-col gap-1">
-            <Label text={el.label} align={el.align} formAlign={ctx.align} />
+            <Label text={el.label} dv={el.labelDv} align={el.align} formAlign={ctx.align} />
             <dd className="min-w-0 break-words text-base">
               <Value field={el} value={data[el.id]} ctx={ctx} />
             </dd>
@@ -702,16 +714,16 @@ function Review({
           const rows = <Rows elements={page.elements ?? []} data={view.data} ctx={ctx} />
           return (
             <section key={page.id} className="flex flex-col gap-4">
-              {page.title && (
+              {(page.title || page.titleDv) && (
                 <h2
-                  {...textProps(page.title)}
+                  {...textProps(leadText(page.title, page.titleDv))}
                   className={cn(
                     'text-xl',
-                    textLang(page.title) === 'dv' ? 'font-bold' : 'font-semibold',
-                    alignClass(page.align, ctx.align, textDirection(page.title)),
+                    textLang(leadText(page.title, page.titleDv)) === 'dv' ? 'font-bold' : 'font-semibold',
+                    alignClass(page.align, ctx.align, textDirection(leadText(page.title, page.titleDv))),
                   )}
                 >
-                  <FormText text={page.title} split={explicitAlign(page.align, ctx.align) === null} />
+                  <FormText text={page.title ?? ''} dv={page.titleDv} split={explicitAlign(page.align, ctx.align) === null} />
                 </h2>
               )}
               <dl className="flex flex-col gap-4">{rows}</dl>

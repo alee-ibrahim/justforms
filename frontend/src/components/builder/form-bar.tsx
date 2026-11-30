@@ -59,6 +59,7 @@ import { textLang } from '@/schema/direction'
 import { activeNav, FORM_NAV as NAV, type NavItem } from './form-nav'
 import { LogicOverview } from './logic-overview'
 import { type BuilderStore, useBuilder, useStore } from './store'
+import { joinText } from '@/schema/texts'
 
 function SaveStatus() {
   const store = useStore()
@@ -307,7 +308,7 @@ function FormMenu({ onLogic, trigger }: { onLogic: () => void; trigger: RefObjec
 /** The form's title as the draft has it (renames show at once), in the form's language. */
 function DraftTitle() {
   const schema = useBuilder((s) => s.schema)
-  const title = schema.settings.title
+  const title = joinText(schema.settings.title, schema.settings.titleDv)
   return title ? (
     <bdi dir="auto" lang={textLang(title)}>
       {title}

@@ -56,6 +56,7 @@ from app.notifications.emails import code_message
 from app.notifications.events import APPROVAL_OUTCOME_TEST_KINDS
 from app.permissions import FormOwner, FormViewer, effective_form_role, has_form_role
 from app.queue import JobQueue, get_queue
+from app.schemas.bilingual import pair_of, text_of
 from app.schemas.form import FileField, Form, SignatureField
 from app.services.users import audit
 from app.theme.resolve import form_email_brand, page_brand
@@ -99,7 +100,9 @@ async def _approvals_out(db: DbDep, settings: SettingsDep, form: FormRecord) -> 
     return ApprovalsOut(
         config=config,
         issues=[i.as_dict() for i in check_config(config, draft, live)],
-        email_fields=[EmailQuestion(id=f.id, label=f.label) for f in email_questions(draft)],
+        email_fields=[
+            EmailQuestion(id=f.id, label=text_of(f, "label")) for f in email_questions(draft)
+        ],
         smtp_enabled=settings.smtp_enabled,
     )
 
@@ -498,7 +501,7 @@ async def approver_link(
         "state": _state(step, sub),
         "orgName": brand.name,
         "brand": page_brand(settings, org, form, schema.dump()),
-        "formTitle": schema.settings.title or form.title,
+        "formTitle": text_of(schema.settings, "title") or form.title,
         "reference": f"#{sub.seq:04d}",
         "submittedAt": sub.submitted_at.isoformat(),
         "step": step.step,
@@ -537,7 +540,7 @@ async def approver_code(
     msg = code_message(
         org_name=brand.name,
         brand=form_email_brand(settings, org, form, schema.dump()),
-        title=schema.settings.title or form.title,
+        title=pair_of(schema.settings, "title") or form.title,
         code=code,
         minutes=settings.respondent_code_ttl_seconds // 60,
     )

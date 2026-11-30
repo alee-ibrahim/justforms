@@ -46,7 +46,7 @@ def codes(data: dict[str, Any]) -> list[str]:
 def test_design_example_is_valid_and_round_trips() -> None:
     parsed = Form.model_validate(EXAMPLE)
     dumped = parsed.dump()
-    assert "language" not in dumped["settings"] and dumped["schemaVersion"] == "2"
+    assert "language" not in dumped["settings"] and dumped["schemaVersion"] == "3"
     assert dumped["pages"][0]["elements"][1]["patternMessage"] == "ފޯމެޓް: A123456"
     assert Form.model_validate(dumped) == parsed
 

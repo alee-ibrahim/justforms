@@ -2,7 +2,7 @@
   "name": "ok_diamond",
   "expect": "ok",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Cycle"
     },
