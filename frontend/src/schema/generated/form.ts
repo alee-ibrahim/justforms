@@ -610,6 +610,7 @@ export interface Settings {
   nextLabel?: string | null
   nextLabelDv?: string | null
   size?: ('sm' | 'md' | 'lg') | null
+  sizeControl?: boolean | null
   submitLabel?: string | null
   submitLabelDv?: string | null
   successMessage?: string | null

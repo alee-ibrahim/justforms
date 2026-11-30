@@ -294,6 +294,16 @@ def test_form_settings() -> None:
     assert result["counts"]["changed"] == 4
 
 
+def test_size_control_is_on_while_unset() -> None:
+    a = form([f("a")])
+    assert diff(a, form([f("a")], sizeControl=True))["hasChanges"] is False
+    result = diff(a, form([f("a")], sizeControl=False))
+    change = result["settings"][0]
+    assert change["property"] == "sizeControl"
+    assert change["summary"] == "Respondents can change the size turned off"
+    assert plain(change["before"]) == "On" and plain(change["after"]) == "Off"
+
+
 def test_content_blocks_and_dhivehi() -> None:
     a = form([{"kind": "content", "id": "h", "contentType": "heading", "text": "ފުރަތަމަ"}], title="ފޯމު")
     b = form([{"kind": "content", "id": "h", "contentType": "heading", "text": "ދެވަނަ"}], title="ފޯމު")

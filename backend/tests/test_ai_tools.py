@@ -351,6 +351,11 @@ def test_update_settings() -> None:
     assert not w.run("update_settings", {"size": "xl"}).ok
     assert w.run("update_settings", {"size": None}).ok
     assert "size" not in w.schema["settings"]
+    # The respondents' size control: on while unset, only "off" is stored.
+    assert w.run("update_settings", {"sizeControl": False}).ok
+    assert w.schema["settings"]["sizeControl"] is False
+    assert w.run("update_settings", {"sizeControl": True}).ok
+    assert "sizeControl" not in w.schema["settings"]
 
 
 def test_flags_and_filled_in() -> None:

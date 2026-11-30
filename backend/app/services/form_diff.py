@@ -122,6 +122,7 @@ SETTINGS_PROPS: dict[str, tuple[str, str]] = _with_dv(
         "titleAlign": ("Title alignment", "align"),
         "textSize": ("Text size", "size"),
         "size": ("Form size", "formsize"),
+        "sizeControl": ("Respondents can change the size", "bool"),
         "submitLabel": ("Submit button text", "text"),
         "nextLabel": ("Next button text", "text"),
         "backLabel": ("Back button text", "text"),
@@ -130,6 +131,9 @@ SETTINGS_PROPS: dict[str, tuple[str, str]] = _with_dv(
         "theme.logoFileId": ("Logo in the form", "image"),
     }
 )
+
+# Switches that are on while unset (only ``false`` turns them off).
+DEFAULT_ON = {"sizeControl"}
 
 SIZE_WORDS = {"sm": "Small", "md": "Normal", "lg": "Large", "xl": "Extra large"}
 FORM_SIZE_WORDS = {"sm": "Small", "md": "Medium", "lg": "Large"}
@@ -437,6 +441,8 @@ def prop_change(
     old: Doc,
     new: Doc,
 ) -> dict[str, Any] | None:
+    if kind == "bool" and prop in DEFAULT_ON:
+        before, after = before is not False, after is not False
     if before == after:
         return None
     change: dict[str, Any] = {

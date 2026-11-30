@@ -848,7 +848,8 @@ TOOLS: dict[str, McpTool] = {
             "option labels and headings may mark words **bold** or *italic* (sparingly); "
             'textSize "sm"|"md"|"lg"|"xl" on an element (or settings.textSize, the default) '
             'sizes its label, title or heading; settings.size "sm"|"md"|"lg" scales the whole '
-            "form. Respondents see "
+            "form (settings.sizeControl false hides the respondents' own size control). "
+            "Respondents see "
             "changes only after publish_form. Needs the editor or owner role.",
             "write",
             "edit",

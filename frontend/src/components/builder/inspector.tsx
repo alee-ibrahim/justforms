@@ -1188,6 +1188,13 @@ function FormPanel({ form }: { form: Form }) {
         onChange={(description, descriptionDv) => setSettings({ description, descriptionDv })}
       />
       <FormSizeField value={form.settings.size} onChange={(size) => setSettings({ size })} />
+      <SwitchField
+        id="form-size-control"
+        label="Let respondents change the size"
+        description="Shows Small, Medium and Large buttons on the form; their choice is remembered on their device."
+        checked={form.settings.sizeControl !== false}
+        onChange={(on) => setSettings({ sizeControl: on ? undefined : false })}
+      />
       <TextSizeField id="form-size" value={form.settings.textSize} onChange={(textSize) => setSettings({ textSize: textSize === 'md' ? undefined : textSize })} />
       <AlignField
         id="form-title-align"

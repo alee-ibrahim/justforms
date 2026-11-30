@@ -31,11 +31,32 @@ export type FormSize = 'sm' | 'md' | 'lg'
 /**
  * The size of the whole form (`settings.size`) as `data-df-form` on the themed form root:
  * index.css turns it into one multiplier (--df-scale) for text, controls and spacing.
- * Medium (unset) needs no attribute.
+ * Medium (unset) needs no attribute. `own` is the respondent's choice, which wins.
  */
-export function formSizeOf(form: Pick<Form, 'settings'>): { 'data-df-form'?: FormSize } {
-  const size = form.settings.size
+export function formSizeOf(form: Pick<Form, 'settings'>, own?: FormSize | null): { 'data-df-form'?: FormSize } {
+  const size = own ?? form.settings.size
   return size && size !== 'md' ? { 'data-df-form': size } : {}
+}
+
+/** The respondent's own form size (the public form's size control): one key per device, for
+ * every form. Private browsing or blocked storage just forgets it. */
+const SIZE_KEY = 'justforms.formSize'
+
+export function storedFormSize(): FormSize | null {
+  try {
+    const v = localStorage.getItem(SIZE_KEY)
+    return v === 'sm' || v === 'md' || v === 'lg' ? v : null
+  } catch {
+    return null
+  }
+}
+
+export function storeFormSize(size: FormSize): void {
+  try {
+    localStorage.setItem(SIZE_KEY, size)
+  } catch {
+    // Storage blocked: the choice lasts for this page only.
+  }
 }
 
 /** Types whose control is a group of options (labelled by a legend, not a <label for>). */
