@@ -38,6 +38,7 @@ from app.models import (
     SubmissionSource,
     SubmissionStatus,
 )
+from app.schemas.bilingual import split_document
 from app.schemas.form import Form
 from app.services import forms as form_svc
 from app.services import slugs
@@ -68,7 +69,8 @@ async def create_form(
     if title:
         settings["title"] = title
     schema["settings"] = settings
-    draft = Form.model_validate(schema).dump()
+    # A title typed in Dhivehi (or a preview converted before 0.9.1) settles into its parts.
+    draft = Form.model_validate(split_document(schema)).dump()
     record_settings: dict[str, Any] = {"importedFrom": "jotform"}
     if imp.source.get("jotformFormId"):
         record_settings["jotformFormId"] = str(imp.source["jotformFormId"])

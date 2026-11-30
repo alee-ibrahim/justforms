@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai.tools import element_label, iter_elements
 from app.ai.types import ChatMessage
 from app.models import ActorType, AiMessage, AiMode, AiSession, AiSessionStatus, FormRecord
+from app.schemas.bilingual import text_of
 from app.services import forms as form_svc
 
 HISTORY_TURNS = 10
@@ -101,7 +102,7 @@ def changes(base: dict[str, Any], new: dict[str, Any]) -> list[dict[str, Any]]:
         moved |= _order_changed(old_ids, new_ids)
 
     for i, page in enumerate(new["pages"]):
-        title = page.get("title") or f"Page {i + 1}"
+        title = text_of(page, "title") or f"Page {i + 1}"
         if page["id"] not in old_pages:
             out.append(
                 {
@@ -167,7 +168,7 @@ def changes(base: dict[str, Any], new: dict[str, Any]) -> list[dict[str, Any]]:
                 {
                     "kind": "page",
                     "id": page_id,
-                    "label": page.get("title") or f"Page {i + 1}",
+                    "label": text_of(page, "title") or f"Page {i + 1}",
                     "change": "removed",
                     "pageId": None,
                 }

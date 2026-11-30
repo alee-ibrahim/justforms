@@ -302,7 +302,8 @@ def test_content_blocks_and_dhivehi() -> None:
     entry = by_id(result)["h"]
     assert entry["label"] == "ދެވަނަ"
     assert entry["typeName"] == "Heading"
-    change = props(entry)["text"]
+    # Dhivehi-only text is in the Dhivehi part (schemaVersion 3 upgrade).
+    change = props(entry)["textDv"]
     assert change["before"] == [{"text": "ފުރަތަމަ", "content": True}]
     assert result["summary"] == "1 content block changed"
 

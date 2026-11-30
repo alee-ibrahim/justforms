@@ -4,7 +4,7 @@
  */
 import { buildIndex, iterLeaves } from '@/logic/form-index'
 import { CUSTOM_ID, ID_PRESETS } from '@/renderer/id-presets'
-import { splitPair } from '@/schema/text-parts'
+import { settlePair } from '@/schema/text-parts'
 import type {
   Condition,
   Element,
@@ -481,7 +481,8 @@ export function formCounts(form: Form): { pages: number; questions: number; rule
 }
 
 /** Options from one label per line; keeps existing option values by position. A line that is
- * one English and one Dhivehi block ("Yes / ޔާހެއް") becomes an option with both parts. */
+ * one English and one Dhivehi block ("Yes / ޔާހެއް") becomes an option with both parts, an
+ * all-Dhivehi line an option with only its Dhivehi part. */
 export function optionsFromText(existing: Option[], text: string): [Option, ...Option[]] {
   const lines = text.split('\n').filter((l, _i, all) => l.trim() || all.length === 1)
   const used = new Set<string>()
@@ -490,7 +491,7 @@ export function optionsFromText(existing: Option[], text: string): [Option, ...O
     let n = i + 1
     while (used.has(value)) value = `option_${++n}`
     used.add(value)
-    const pair = splitPair(line.trim())
+    const pair = settlePair(line.trim())
     return pair ? { value, label: pair.text, labelDv: pair.dv } : { value, label: line.trim() }
   }) as [Option, ...Option[]]
 }

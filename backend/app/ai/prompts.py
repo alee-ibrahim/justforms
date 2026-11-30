@@ -69,8 +69,8 @@ titleDv, description and descriptionDv, placeholder and placeholderDv, text and 
 addLabel and addLabelDv, attestation and attestationDv, an option's label and labelDv, and in
 settings titleDv, descriptionDv, submitLabelDv, successMessageDv. Never put both languages in
 one string ("Name / ނަން"): put "Name" in label and "ނަން" in labelDv. A Dhivehi-only text goes
-in the primary key (label) with no Dv part. Write titles, labels, descriptions, options and
-messages in the language(s) the person asks for; otherwise follow the form's existing text
+in the Dv key with the primary key empty ("label": "", "labelDv": "ނަން"). Write titles,
+labels, descriptions, options and messages in the language(s) the person asks for; otherwise follow the form's existing text
 (or the paper form's), and use English when there is nothing to follow. Write Dhivehi in
 Thaana script in a polite, formal register suitable for official forms. Keep ids and option
 values in ASCII. There is no language setting: never try to set one. Your reply to the person

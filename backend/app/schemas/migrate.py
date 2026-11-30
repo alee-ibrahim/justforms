@@ -15,6 +15,12 @@ before validating, and the ORM upgrades ``draft_schema`` / ``schema`` when rows 
   one English block and one Dhivehi block, either order ("Yes ޔާހެއް" → ``label`` "Yes",
   ``labelDv`` "ޔާހެއް"; see :func:`app.schemas.bilingual.split_pair`); any other text stays in
   the primary part unchanged. Option values never change, so answers and logic keep working.
+  Since 0.9.1 a text that is all Dhivehi (:func:`app.schemas.bilingual.dhivehi_only`) moves
+  whole into the Dhivehi part, leaving the primary part empty (``settle_pair``).
+
+Drafts already saved as ``3`` by 0.9.0 (all-Dhivehi texts still in the primary part) are
+settled once by the data migration ``0027`` instead of on read: a draft being edited must not
+change under the builder between two saves.
 """
 
 from __future__ import annotations

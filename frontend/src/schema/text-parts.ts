@@ -1,11 +1,12 @@
 /**
  * Studio-side helpers for the two parts of a form text: splitting a mixed text into them
- * (`splitPair`, twin of `split_pair`, vectors in spec/bilingual/split.json), setting a
+ * (`splitPair`, twin of `split_pair`, vectors in spec/bilingual/split.json), settling a text typed
+ * into the English part (`settlePair`: mixed text splits, all-Dhivehi text moves), setting a
  * Dhivehi part and joining a question's texts for lists. Not imported by the public form.
  */
 import { bilingualParts } from '@/thaana/bilingual-parts'
 
-import { hasThaana } from './direction'
+import { hasThaana, textDirection } from './direction'
 import { joinText } from './texts'
 
 /** `obj` with the Dhivehi part of text `key` set to `dv`, or removed when `dv` is blank. */
@@ -66,4 +67,27 @@ export function splitPair(text: string | null | undefined): { text: string; dv: 
   if (LINE_BREAK.test(text)) return splitLines(text.split(LINE_BREAK))
   const parts = bilingualParts(text)
   return parts ? { text: parts.ltr, dv: parts.rtl } : null
+}
+
+/**
+ * True for a text that is all Dhivehi: it has Thaana and every line that has letters reads right
+ * to left by its dominant script (`textDirection`: more Thaana words than Latin ones). Digits,
+ * punctuation and a Latin name, code or acronym inside a Dhivehi sentence ("PPY ގެ ބައިވެރިން
+ * ކޮބާ؟") keep it Dhivehi. Twin of `dhivehi_only`.
+ */
+export function dhivehiOnly(text: string | null | undefined): boolean {
+  if (!text || !hasThaana(text)) return false
+  return text.split(LINE_BREAK).every((line) => textDirection(line, 'rtl') === 'rtl')
+}
+
+/**
+ * Where a text typed into the English part belongs while its Dhivehi part is empty: both parts
+ * for a clean English block plus a Dhivehi block (`splitPair`), `{ text: '', dv }` for an
+ * all-Dhivehi text (`dhivehiOnly`), `null` when it stays (English, or mixed text that is mostly
+ * English). Twin of `settle_pair`; vectors `settle` in spec/bilingual/split.json.
+ */
+export function settlePair(text: string | null | undefined): { text: string; dv: string } | null {
+  const pair = splitPair(text)
+  if (pair) return pair
+  return text && dhivehiOnly(text) ? { text: '', dv: text.trim() } : null
 }

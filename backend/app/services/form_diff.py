@@ -21,7 +21,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from app.schemas.bilingual import text_of
+from app.schemas.bilingual import pair_of, text_of
 from app.schemas.form import Form
 
 Status = Literal["added", "removed", "changed", "moved"]
@@ -283,7 +283,7 @@ def value_text(el: dict[str, Any] | None, op: str, value: Any) -> list[Piece]:
         if el and el.get("type") in ("single_choice", "multi_choice"):
             for o in el.get("options") or []:
                 if o.get("value") == v:
-                    return content(str(o.get("label") or v))
+                    return content(pair_of(o, "label").lead or str(v))
         return content("" if v is None else str(v))
 
     values = value if isinstance(value, list) else [value]
@@ -336,7 +336,7 @@ def nav_text(rules: list[dict[str, Any]], doc: Doc) -> list[Piece]:
             [word("Submit")]
             if goto == "submit" or goto not in doc.pages
             else [content(doc.page_name(goto))]
-            if (doc.pages[goto].get("title") or "").strip()
+            if pair_of(doc.pages[goto], "title").lead
             else [word(doc.page_name(goto))]
         )
         out += [word("If "), *condition_text(rule.get("if"), doc), word(", go to "), *target]
@@ -580,7 +580,7 @@ def summary_text(counts: Counts, settings_changed: int) -> str:
 
 def _where(doc: Doc, node: Node) -> list[Piece]:
     """Page name and containers, e.g. "Page 2, Contacts"."""
-    title = (doc.pages[node.page].get("title") or "").strip()
+    title = pair_of(doc.pages[node.page], "title").lead
     out: list[Piece] = [content(title) if title else word(doc.page_name(node.page))]
     for name in node.within:
         out += [word(", "), content(name)]
@@ -731,7 +731,7 @@ def diff(published: dict[str, Any], draft: dict[str, Any]) -> dict[str, Any]:
             {
                 "pageId": pid,
                 "number": number,
-                "title": (doc.pages[pid].get("title") or "").strip(),
+                "title": pair_of(doc.pages[pid], "title").lead,
                 "status": status,
                 "summary": summary,
                 "movedFrom": old.page_number(pid) if pid in moved_pages else None,
