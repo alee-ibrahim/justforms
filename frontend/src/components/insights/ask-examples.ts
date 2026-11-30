@@ -6,6 +6,8 @@
  */
 import { buildIndex } from '@/logic/form-index'
 import type { FieldElement, Form } from '@/schema'
+import { plainField } from '@/schema/text-parts'
+import { labelText } from '@/schema/texts'
 
 const LONG = 48
 
@@ -29,6 +31,7 @@ export function formFields(schema: Form | undefined): FieldElement[] {
     .filter((i) => i.repeaterId === null && i.kind === 'field')
     .map((i) => i.element as FieldElement)
     .filter((f) => f.type !== 'hidden')
+    .map(plainField)
 }
 
 export function askExamples(schema: Form | undefined, readAnswers = false, max = 4): string[] {
@@ -62,7 +65,7 @@ export function fieldLabels(schema: Form | undefined): Map<string, string> {
   for (const i of buildIndex(schema).elements.values())
     if (i.kind === 'field') {
       const f = i.element as FieldElement
-      labels.set(f.id, f.label ?? f.id)
+      labels.set(f.id, labelText(f) || f.id)
     }
   return labels
 }

@@ -106,8 +106,8 @@ async def test_dv_form_and_publish_rejects_blank_label(
     assert form["slug"] == "foamu"  # romanised (official 1977 rules)
     assert form["title"] == "ފޯމު"
     draft = (await client.get(f"/api/v1/forms/{form['id']}/draft")).json()
-    # Forms have no language (schemaVersion 2): the text alone says it is Dhivehi.
-    assert draft["schema"]["settings"] == {"title": "ފޯމު"}
+    # Forms have no language: a Dhivehi title goes to the Dhivehi part.
+    assert draft["schema"]["settings"] == {"title": "", "titleDv": "ފޯމު"}
     blank = {**NAME, "label": ""}
     res = await client.patch(
         f"/api/v1/forms/{form['id']}/draft", json={"baseRevision": 1, "patch": add_field(blank)}
@@ -139,7 +139,7 @@ async def test_soft_delete(
     assert (await client.get(f"/api/v1/orgs/{org_id}/forms")).json() == []
 
 
-async def test_create_takes_no_language_and_keeps_bilingual_text_and_alignment(
+async def test_create_takes_no_language_and_splits_bilingual_text_and_keeps_alignment(
     client: AsyncClient, db: AsyncSession, settings: Settings, queue: RecordingQueue
 ) -> None:
     org_id = await _admin(client, db, settings, queue)
@@ -150,7 +150,7 @@ async def test_create_takes_no_language_and_keeps_bilingual_text_and_alignment(
     draft = (await client.get(f"/api/v1/forms/{form['id']}/draft")).json()
     assert draft["schema"] == {
         "schemaVersion": "3",
-        "settings": {"title": "Intake / ފޯމު"},
+        "settings": {"title": "Intake", "titleDv": "ފޯމު"},
         "pages": draft["schema"]["pages"],
     }
     label = {**NAME, "label": "Name / ނަން", "align": "right"}

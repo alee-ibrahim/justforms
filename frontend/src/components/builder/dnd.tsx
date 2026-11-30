@@ -23,6 +23,7 @@ import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { Item, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { cn } from '@/lib/utils'
 import type { Element } from '@/schema'
+import { joinText } from '@/schema/texts'
 
 import { addBlock, quoted } from './actions'
 import { blockInfo, blockLabel } from './block-types'
@@ -157,7 +158,8 @@ export function BuilderDnd({ children }: { children: ReactNode }) {
   }
   const pageName = (i: number) => {
     const p = store.get().schema.pages[i]
-    return p?.title ? `page ${i + 1}, ${p.title}` : `page ${i + 1}`
+    const title = joinText(p?.title, p?.titleDv)
+    return title ? `page ${i + 1}, ${title}` : `page ${i + 1}`
   }
   /** Where the dragged block ends up: 1-based position and the container's size after the move. */
   const landing = (src: DragSource | undefined, loc: Location) => {

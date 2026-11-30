@@ -1,5 +1,5 @@
 {
-  "description": "The two parts of a form text (docs/DESIGN.md 16). split: a text that is cleanly one English block and one Dhivehi block, either order (one line: bilingualParts in spec/direction/vectors.json; several lines: all English lines before or after all Dhivehi lines), as {text: English, dv: Dhivehi}; null otherwise. Run by backend/app/schemas/bilingual.py (split_pair) and frontend/src/schema/texts.ts (splitPair). migrate: a schemaVersion 2 form and the schemaVersion 3 form upgrade_form makes of it (backend/app/schemas/migrate.py): every mixed text whose Dhivehi part is empty is split, anything else stays in the primary part; option values never change. pytest checks the upgrade; vitest checks that both documents parse with the frontend schema.",
+  "description": "The two parts of a form text (docs/DESIGN.md 16). split: a text that is cleanly one English block and one Dhivehi block, either order (one line: bilingualParts in spec/direction/vectors.json; several lines: all English lines before or after all Dhivehi lines), as {text: English, dv: Dhivehi}; null otherwise. Run by backend/app/schemas/bilingual.py (split_pair) and frontend/src/schema/texts.ts (splitPair). settle: where a text typed into the primary part goes while its Dhivehi part is empty (settle_pair / settlePair in frontend/src/schema/text-parts.ts): split when split gives parts, else {text: '', dv: the trimmed text} when it is all Dhivehi (every line with letters reads right to left by its dominant script: digits, punctuation and a Latin name or code inside a Dhivehi sentence keep it Dhivehi), else null. migrate: a schemaVersion 2 form and the schemaVersion 3 form upgrade_form makes of it (backend/app/schemas/migrate.py): every text whose Dhivehi part is empty is settled, anything else stays; option values never change. settleSaved: a schemaVersion 3 draft saved by 0.9.0 and what split_document (data migration 0027) makes of it; such drafts are not changed on read. pytest checks the documents; vitest checks that they parse with the frontend schema.",
   "split": [
     {
       "text": "Yes ޔާހެއް",
@@ -129,9 +129,119 @@
       "expect": null
     }
   ],
+  "settle": [
+    {
+      "text": "ފުރިހަމަ ނަން",
+      "expect": {
+        "text": "",
+        "dv": "ފުރިހަމަ ނަން"
+      }
+    },
+    {
+      "text": "  ނަން  ",
+      "expect": {
+        "text": "",
+        "dv": "ނަން"
+      }
+    },
+    {
+      "text": "2026 ވަނަ އަހަރު.",
+      "expect": {
+        "text": "",
+        "dv": "2026 ވަނަ އަހަރު."
+      }
+    },
+    {
+      "text": "ފޯނު ނަންބަރު: 7771234",
+      "expect": {
+        "text": "",
+        "dv": "ފޯނު ނަންބަރު: 7771234"
+      }
+    },
+    {
+      "text": "ތާރީޚު (DD/MM/YYYY)",
+      "expect": null
+    },
+    {
+      "text": "PPY ގެ ބައިވެރިން ކޮބާ؟",
+      "expect": {
+        "text": "",
+        "dv": "PPY ގެ ބައިވެރިން ކޮބާ؟"
+      }
+    },
+    {
+      "text": "Microsoft Teams އިން ބައްދަލުވުން ބާއްވާނެ",
+      "expect": {
+        "text": "",
+        "dv": "Microsoft Teams އިން ބައްދަލުވުން ބާއްވާނެ"
+      }
+    },
+    {
+      "text": "ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ.",
+      "expect": {
+        "text": "",
+        "dv": "ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ."
+      }
+    },
+    {
+      "text": "ޤަވާއިދު ކިޔުއްވާ.\nތިރީގައި ސޮއި ކުރައްވާ.",
+      "expect": {
+        "text": "",
+        "dv": "ޤަވާއިދު ކިޔުއްވާ.\nތިރީގައި ސޮއި ކުރައްވާ."
+      }
+    },
+    {
+      "text": "ޤަވާއިދު ކިޔުއްވާ.\n\n1. 2. 3.",
+      "expect": {
+        "text": "",
+        "dv": "ޤަވާއިދު ކިޔުއްވާ.\n\n1. 2. 3."
+      }
+    },
+    {
+      "text": "Yes ޔާހެއް",
+      "expect": {
+        "text": "Yes",
+        "dv": "ޔާހެއް"
+      }
+    },
+    {
+      "text": "ނަން / Name",
+      "expect": {
+        "text": "Name",
+        "dv": "ނަން"
+      }
+    },
+    {
+      "text": "Full name",
+      "expect": null
+    },
+    {
+      "text": "ރާއްޖެ is a country in the Indian Ocean.",
+      "expect": null
+    },
+    {
+      "text": "Line one\nލައިން\nLine two",
+      "expect": null
+    },
+    {
+      "text": "ނަން\nThe Ministry of Education asks this",
+      "expect": {
+        "text": "The Ministry of Education asks this",
+        "dv": "ނަން"
+      }
+    },
+    {
+      "text": "123",
+      "expect": null
+    },
+    {
+      "text": "",
+      "expect": null
+    }
+  ],
   "migrate": [
     {
-      "name": "mixed one-line and multi-line texts move into their parts; option values, logic and other texts stay",
+      "name": "mixed texts move into their parts, all-Dhivehi texts into the Dhivehi part; option values, logic and other texts stay",
       "form": {
         "schemaVersion": "2",
         "settings": {
@@ -259,13 +369,14 @@
                 "kind": "field",
                 "id": "who",
                 "type": "short_text",
-                "label": "PPY ގެ ބައިވެރިން ކޮބާ؟",
+                "label": "",
                 "placeholder": "Full name",
                 "visibleIf": {
                   "field": "join",
                   "op": "eq",
                   "value": "yes"
-                }
+                },
+                "labelDv": "PPY ގެ ބައިވެރިން ކޮބާ؟"
               },
               {
                 "kind": "section",
@@ -292,6 +403,264 @@
               }
             ],
             "titleDv": "ތިޔަބޭފުޅާގެ މަޢުލޫމާތު"
+          }
+        ]
+      }
+    },
+    {
+      "name": "all-Dhivehi texts (digits, punctuation, several lines) move whole into the Dhivehi part, leaving the primary part empty; a mostly-English text stays",
+      "form": {
+        "schemaVersion": "2",
+        "settings": {
+          "title": "ޒުވާނުންގެ ސާވޭ",
+          "submitLabel": "ފޮނުވާ",
+          "successMessage": "ޝުކުރިއްޔާ!"
+        },
+        "pages": [
+          {
+            "id": "p1",
+            "title": "ތިޔަބޭފުޅާގެ މަޢުލޫމާތު",
+            "elements": [
+              {
+                "kind": "field",
+                "id": "join",
+                "type": "single_choice",
+                "label": "ބައިވެރިވެވޭނެތަ؟",
+                "required": true,
+                "options": [
+                  {
+                    "value": "yes",
+                    "label": "އާނ"
+                  },
+                  {
+                    "value": "no",
+                    "label": "ނޫން"
+                  },
+                  {
+                    "value": "teams",
+                    "label": "Microsoft Teams އިން"
+                  }
+                ]
+              },
+              {
+                "kind": "field",
+                "id": "phone",
+                "type": "phone",
+                "label": "ފޯނު ނަންބަރު: 7771234",
+                "visibleIf": {
+                  "field": "join",
+                  "op": "eq",
+                  "value": "yes"
+                }
+              },
+              {
+                "kind": "field",
+                "id": "island",
+                "type": "short_text",
+                "label": "Island",
+                "placeholder": "ރަށް"
+              },
+              {
+                "kind": "content",
+                "id": "rules",
+                "contentType": "paragraph",
+                "text": "ޤަވާއިދު ކިޔުއްވާ.\nތިރީގައި ސޮއި ކުރައްވާ."
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "schemaVersion": "3",
+        "settings": {
+          "title": "",
+          "submitLabel": "",
+          "successMessage": "",
+          "titleDv": "ޒުވާނުންގެ ސާވޭ",
+          "submitLabelDv": "ފޮނުވާ",
+          "successMessageDv": "ޝުކުރިއްޔާ!"
+        },
+        "pages": [
+          {
+            "id": "p1",
+            "title": "",
+            "elements": [
+              {
+                "kind": "field",
+                "id": "join",
+                "type": "single_choice",
+                "label": "",
+                "required": true,
+                "options": [
+                  {
+                    "value": "yes",
+                    "label": "",
+                    "labelDv": "އާނ"
+                  },
+                  {
+                    "value": "no",
+                    "label": "",
+                    "labelDv": "ނޫން"
+                  },
+                  {
+                    "value": "teams",
+                    "label": "Microsoft Teams އިން"
+                  }
+                ],
+                "labelDv": "ބައިވެރިވެވޭނެތަ؟"
+              },
+              {
+                "kind": "field",
+                "id": "phone",
+                "type": "phone",
+                "label": "",
+                "visibleIf": {
+                  "field": "join",
+                  "op": "eq",
+                  "value": "yes"
+                },
+                "labelDv": "ފޯނު ނަންބަރު: 7771234"
+              },
+              {
+                "kind": "field",
+                "id": "island",
+                "type": "short_text",
+                "label": "Island",
+                "placeholder": "",
+                "placeholderDv": "ރަށް"
+              },
+              {
+                "kind": "content",
+                "id": "rules",
+                "contentType": "paragraph",
+                "text": "",
+                "textDv": "ޤަވާއިދު ކިޔުއްވާ.\nތިރީގައި ސޮއި ކުރައްވާ."
+              }
+            ],
+            "titleDv": "ތިޔަބޭފުޅާގެ މަޢުލޫމާތު"
+          }
+        ]
+      }
+    }
+  ],
+  "settleSaved": [
+    {
+      "name": "a schemaVersion 3 draft saved by 0.9.0: all-Dhivehi primary texts with an empty Dhivehi part move into it (data migration 0027); set Dhivehi parts, English and mostly-English texts stay",
+      "form": {
+        "schemaVersion": "3",
+        "settings": {
+          "title": "Survey",
+          "titleDv": "ސާވޭ",
+          "submitLabel": "ފޮނުވާ"
+        },
+        "pages": [
+          {
+            "id": "p1",
+            "title": "",
+            "elements": [
+              {
+                "kind": "field",
+                "id": "name",
+                "type": "short_text",
+                "label": "ފުރިހަމަ ނަން",
+                "required": true
+              },
+              {
+                "kind": "field",
+                "id": "kept",
+                "type": "short_text",
+                "label": "ނަން",
+                "labelDv": "ފުރިހަމަ ނަން"
+              },
+              {
+                "kind": "field",
+                "id": "pick",
+                "type": "single_choice",
+                "label": "Pick one",
+                "labelDv": "އެއްޗެއް ޚިޔާރު ކުރައްވާ",
+                "options": [
+                  {
+                    "value": "a",
+                    "label": "Yes ޔާހެއް"
+                  },
+                  {
+                    "value": "b",
+                    "label": "ނޫން"
+                  },
+                  {
+                    "value": "c",
+                    "label": "Other"
+                  }
+                ]
+              },
+              {
+                "kind": "content",
+                "id": "note",
+                "contentType": "paragraph",
+                "text": "ރާއްޖެ is a country in the Indian Ocean."
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "schemaVersion": "3",
+        "settings": {
+          "title": "Survey",
+          "titleDv": "ސާވޭ",
+          "submitLabel": "",
+          "submitLabelDv": "ފޮނުވާ"
+        },
+        "pages": [
+          {
+            "id": "p1",
+            "title": "",
+            "elements": [
+              {
+                "kind": "field",
+                "id": "name",
+                "type": "short_text",
+                "label": "",
+                "required": true,
+                "labelDv": "ފުރިހަމަ ނަން"
+              },
+              {
+                "kind": "field",
+                "id": "kept",
+                "type": "short_text",
+                "label": "ނަން",
+                "labelDv": "ފުރިހަމަ ނަން"
+              },
+              {
+                "kind": "field",
+                "id": "pick",
+                "type": "single_choice",
+                "label": "Pick one",
+                "labelDv": "އެއްޗެއް ޚިޔާރު ކުރައްވާ",
+                "options": [
+                  {
+                    "value": "a",
+                    "label": "Yes",
+                    "labelDv": "ޔާހެއް"
+                  },
+                  {
+                    "value": "b",
+                    "label": "",
+                    "labelDv": "ނޫން"
+                  },
+                  {
+                    "value": "c",
+                    "label": "Other"
+                  }
+                ]
+              },
+              {
+                "kind": "content",
+                "id": "note",
+                "contentType": "paragraph",
+                "text": "ރާއްޖެ is a country in the Indian Ocean."
+              }
+            ]
           }
         ]
       }

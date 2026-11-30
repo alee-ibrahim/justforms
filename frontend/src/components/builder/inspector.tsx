@@ -47,7 +47,7 @@ import { MSG } from '@/renderer/messages'
 import { selectionText } from '@/renderer/selection-text'
 import type { Element, FieldElement, Form, Option } from '@/schema'
 import { withDv } from '@/schema/text-parts'
-import { joinText } from '@/schema/texts'
+import { joinText, leadText } from '@/schema/texts'
 import { textDirection, type TextAlign } from '@/schema/direction'
 
 import { AlignField } from './align-field'
@@ -367,7 +367,7 @@ function OptionsEditor({ field, set }: { field: Extract<FieldElement, { options:
             <ContentTextarea
               rows={8}
               aria-label="Options, one per line"
-              dir={textDirection(form.settings.title)}
+              dir={textDirection(leadText(form.settings.title, form.settings.titleDv))}
               value={paste}
               onChange={(e) => setPaste(e.target.value)}
             />

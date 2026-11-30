@@ -21,6 +21,7 @@ import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { FieldElement, Form } from '@/schema'
 import { textLang } from '@/schema/direction'
+import { labelText } from '@/schema/texts'
 import { textProps } from '@/schema/align'
 
 import { attachments, MAX_CARD_FIELDS } from './card-fields'
@@ -132,8 +133,8 @@ export function SubmissionCards({
                   >
                     {shown.map((f) => (
                       <div key={f.id} className="contents">
-                        <dt {...textProps(f.label)} className="truncate text-muted-foreground" title={f.label}>
-                          {f.label}
+                        <dt {...textProps(labelText(f))} className="truncate text-muted-foreground" title={labelText(f)}>
+                          {labelText(f)}
                         </dt>
                         <dd className={cn('min-w-0', f.type === 'long_text' ? 'line-clamp-2' : 'truncate')}>
                           <CardValue field={f} row={row} />
@@ -224,8 +225,8 @@ export function CardFieldPicker({
                   save.mutate(fields.filter((x) => chosen.has(x.id)).map((x) => x.id))
                 }}
               >
-                <bdi {...textProps(f.label)} className="truncate">
-                  {f.label}
+                <bdi {...textProps(labelText(f))} className="truncate">
+                  {labelText(f)}
                 </bdi>
               </DropdownMenuCheckboxItem>
             )

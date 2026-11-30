@@ -76,7 +76,7 @@ import { Markdown } from '@/renderer/markdown'
 import { placement, widthClass } from '@/renderer/util'
 import type { Element, Form } from '@/schema'
 import { formDirection, textLang } from '@/schema/direction'
-import { leadText } from '@/schema/texts'
+import { joinText, leadText } from '@/schema/texts'
 
 import {
   currentPageIndex,
@@ -153,9 +153,9 @@ function BlockMenuItems({
               i === pageIndex ? null : (
                 <Item key={p.id} onSelect={() => moveToPage(store, id, i)}>
                   {i + 1}.{' '}
-                  {p.title ? (
-                    <bdi dir="auto" lang={textLang(p.title)}>
-                      {p.title}
+                  {joinText(p.title, p.titleDv) ? (
+                    <bdi dir="auto" lang={textLang(leadText(p.title, p.titleDv))}>
+                      {joinText(p.title, p.titleDv)}
                     </bdi>
                   ) : (
                     `Page ${i + 1}`
@@ -516,7 +516,7 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
         <ContextMenuTrigger asChild>
           <div
             role="group"
-            aria-label={`${info.label}: ${labelText || 'Untitled question'}`}
+            aria-label={`${info.label}: ${joinText(labelText, labelDv) || 'Untitled question'}`}
             data-block-focus
             tabIndex={selected ? 0 : -1}
             onClick={onClick}
@@ -541,7 +541,7 @@ function Block({ el, loc, form }: { el: Element; loc: Location; form: Form }) {
                   }}
                   {...listeners}
                   {...attributes}
-                  aria-label={`Drag ${labelText || info.label}`}
+                  aria-label={`Drag ${joinText(labelText, labelDv) || info.label}`}
                   className={cn(
                     'absolute flex size-7 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-muted focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 group-hover/block:opacity-100 motion-reduce:transition-none',
                     // A half-width block's start edge is its neighbour's end edge, so the handle sits

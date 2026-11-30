@@ -341,10 +341,12 @@ def test_email_isolates_the_other_script_and_follows_the_dominant_one() -> None:
         {"kind": "field", "id": "q", "type": "short_text", "label": "PPY ގެ ބައިވެރިން ކޮބާ؟"},
         title="ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ.",
     )
+    # Thaana-only texts are settled into their Dhivehi part: the title is ``titleDv``.
+    assert form.settings.title == "" and form.settings.title_dv
     msg = emails.receipt_message(
         org_name="Example Office",
         form=form,
-        title=form.settings.title,
+        title=pair_of(form.settings, "title"),
         reference="#0007",
         submitted=datetime(2026, 11, 1, tzinfo=UTC),
         tz=ZoneInfo("UTC"),
