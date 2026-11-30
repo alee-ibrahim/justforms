@@ -2,7 +2,7 @@
   "name": "page_visibility_through_forward_reference",
   "expect": "cycle",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Cycle"
     },

@@ -22,6 +22,7 @@ from pydantic.alias_generators import to_camel
 
 from app.ai.providers.http import clean_schema
 from app.ai.types import ToolSpec
+from app.schemas.bilingual import split_document, text_of
 from app.schemas.form import ID_PATTERN, Form
 
 ID_RE = re.compile(ID_PATTERN)
@@ -79,9 +80,13 @@ class UpdateSettings(Args):
     null to clear an optional value."""
 
     title: Text | None = None
+    title_dv: Text | None = None
     description: Text | None = None
+    description_dv: Text | None = None
     submit_label: Text | None = None
+    submit_label_dv: Text | None = None
     success_message: Text | None = None
+    success_message_dv: Text | None = None
     align: AlignArg | None = None
     title_align: AlignArg | None = None
 
@@ -90,7 +95,9 @@ class AddPage(Args):
     """Add a page. Returns the new page id."""
 
     title: Text | None = None
+    title_dv: Text | None = None
     description: Text | None = None
+    description_dv: Text | None = None
     align: AlignArg | None = None
     after_page_id: str | None = Field(
         default=None, description="Insert after this page; default: at the end."
@@ -102,7 +109,9 @@ class UpdatePage(Args):
 
     page_id: str
     title: Text | None = None
+    title_dv: Text | None = None
     description: Text | None = None
+    description_dv: Text | None = None
     align: AlignArg | None = None
 
 
@@ -255,7 +264,7 @@ def all_located(schema: dict[str, Any]) -> Iterator[Located]:
 
 
 def element_label(el: dict[str, Any]) -> str:
-    text = el.get("label") or el.get("title") or el.get("text") or ""
+    text = text_of(el, "label") or text_of(el, "title") or text_of(el, "text")
     if not text and el.get("kind") == "content":
         text = str(el.get("contentType", "")).capitalize()
     text = " ".join(str(text).split())
@@ -265,7 +274,7 @@ def element_label(el: dict[str, Any]) -> str:
 def page_label(schema: dict[str, Any], page_id: str) -> str:
     for i, page in enumerate(schema["pages"]):
         if page["id"] == page_id:
-            return str(page.get("title") or f"Page {i + 1}")[:80]
+            return (text_of(page, "title") or f"Page {i + 1}")[:80]
     return page_id
 
 
@@ -403,10 +412,12 @@ class WorkingCopy:
         out: list[dict[str, Any]] = []
         taken: set[str] = set()
         for i, opt in enumerate(options):
+            label_dv = None
             if isinstance(opt, str):
                 label, value = opt, None
             elif isinstance(opt, dict):
                 label = str(opt.get("label", opt.get("value", "")))
+                label_dv = opt.get("labelDv", opt.get("label_dv"))
                 value = opt.get("value")
             else:
                 raise ToolFailure("Each option must be a label or a {value, label} object.")
@@ -415,7 +426,10 @@ class WorkingCopy:
             else:
                 value = str(value)
                 taken.add(value)
-            out.append({"value": value, "label": label})
+            option: dict[str, Any] = {"value": value, "label": label}
+            if isinstance(label_dv, str) and label_dv.strip():
+                option["labelDv"] = label_dv
+            out.append(option)
         return out
 
     def _prepare(self, raw: dict[str, Any], taken: set[str]) -> dict[str, Any]:
@@ -447,7 +461,8 @@ class WorkingCopy:
 
     def _commit(self, candidate: dict[str, Any]) -> None:
         try:
-            self.schema = Form.model_validate(candidate).dump()
+            # A text that still mixes English and Dhivehi in one string moves into its parts.
+            self.schema = Form.model_validate(split_document(candidate)).dump()
         except ValidationError as exc:
             raise ToolFailure(f"The form would not be valid: {format_validation(exc)}") from exc
 
@@ -501,8 +516,12 @@ class WorkingCopy:
         page: dict[str, Any] = {"id": page_id, "elements": []}
         if args.title:
             page["title"] = args.title
+        if args.title_dv:
+            page["titleDv"] = args.title_dv
         if args.description:
             page["description"] = args.description
+        if args.description_dv:
+            page["descriptionDv"] = args.description_dv
         if args.align:
             page["align"] = args.align
         pages.insert(position, page)
@@ -522,9 +541,9 @@ class WorkingCopy:
         for key in args.model_fields_set - {"page_id"}:
             value = getattr(args, key)
             if value is None:
-                page.pop(key, None)
+                page.pop(to_camel(key), None)
             else:
-                page[key] = value
+                page[to_camel(key)] = value
         self._commit(candidate)
         return StepResult(
             True,

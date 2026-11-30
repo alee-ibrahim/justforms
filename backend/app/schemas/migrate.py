@@ -10,6 +10,11 @@ before validating, and the ORM upgrades ``draft_schema`` / ``schema`` when rows 
   The app has no keyboard of its own any more (people type Dhivehi with their device's
   keyboard), so the former per-question keyboard setting ``inputScript`` is dropped from text
   questions, in any document that still carries it.
+* ``2`` → ``3``: every translatable text has a Dhivehi part (``label`` / ``labelDv``, ...).
+  A text that mixes both scripts in one string is split into its two parts when it is cleanly
+  one English block and one Dhivehi block, either order ("Yes ޔާހެއް" → ``label`` "Yes",
+  ``labelDv`` "ޔާހެއް"; see :func:`app.schemas.bilingual.split_pair`); any other text stays in
+  the primary part unchanged. Option values never change, so answers and logic keep working.
 """
 
 from __future__ import annotations
@@ -17,7 +22,9 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-CURRENT = "2"
+from app.schemas.bilingual import split_document
+
+CURRENT = "3"
 
 # Former per-question settings that no longer exist; dropped wherever they appear.
 _RETIRED_FIELD_KEYS = ("inputScript",)
@@ -70,22 +77,38 @@ def _v1_to_v2(doc: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _v2_to_v3(doc: dict[str, Any]) -> dict[str, Any]:
+    out = dict(split_document(doc))
+    out["schemaVersion"] = "3"
+    return out
+
+
+def _is_v1(doc: dict[str, Any]) -> bool:
+    version = doc.get("schemaVersion")
+    if version == "1":
+        return True
+    settings = doc.get("settings")
+    return version is None and isinstance(settings, dict) and "language" in settings
+
+
 def needs_upgrade(doc: Any) -> bool:
     if not isinstance(doc, dict):
         return False
     version = doc.get("schemaVersion")
-    if version == "1":
+    # A document without a version predates schemaVersion 3 (or doesn't say): upgrade it.
+    if version in (None, "1", "2"):
         return True
-    if version is None:
-        settings = doc.get("settings")
-        if isinstance(settings, dict) and "language" in settings:
-            return True
-    # Unreleased v2 drafts may still carry a retired setting.
-    return version in (None, "1", "2") and _pages_have_retired(doc)
+    # Unreleased drafts may still carry a retired setting.
+    return version == "3" and _pages_have_retired(doc)
 
 
 def upgrade_form(doc: dict[str, Any]) -> dict[str, Any]:
     """Return ``doc`` upgraded to the current ``schemaVersion`` (``doc`` itself if current)."""
     if not needs_upgrade(doc):
         return doc
-    return _v1_to_v2(doc)
+    out = doc
+    if _is_v1(out) or _pages_have_retired(out):
+        out = _v1_to_v2(out)
+    if out.get("schemaVersion") in (None, "2"):
+        out = _v2_to_v3(out)
+    return out

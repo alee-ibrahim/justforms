@@ -217,20 +217,20 @@ Thaana on desktops is multiplied the same way (body 20px, questions 23.6px at M)
   answers and URLs stay proportional.
 
 Rules:
-- **Thaana is set ~1.12× larger with ~1.75× line-height.** Thaana's vowel signs (fili) sit
+- **Thaana is set ~1.3× larger with ~1.7× line-height.** Thaana's vowel signs (fili) sit
   above and below the consonant, so Latin line-heights clip them and make lines collide.
   Implement it once, by **redefining Tailwind v4's type-scale variables inside the dv
   scope**, so shadcn components (which hard-code `text-sm` etc.) scale without being edited:
 
   ```css
   :lang(dv) {
-    --text-xs: 0.875rem;  --text-xs--line-height: 1.5rem;
-    --text-sm: 1rem;      --text-sm--line-height: 1.75rem;
-    --text-base: 1.125rem; --text-base--line-height: 2rem;
-    --text-lg: 1.3125rem; --text-lg--line-height: 2.25rem;
-    --text-xl: 1.625rem;  --text-xl--line-height: 2.5rem;
-    --text-2xl: 1.9375rem; --text-2xl--line-height: 3rem;
-    --text-3xl: 2.3125rem; --text-3xl--line-height: 3.5rem;
+    --text-xs: 0.975rem;   --text-xs--line-height: 1.75rem;
+    --text-sm: 1.1375rem;  --text-sm--line-height: 2rem;
+    --text-base: 1.3rem;   --text-base--line-height: 2.25rem;
+    --text-lg: 1.5438rem;  --text-lg--line-height: 2.625rem;
+    --text-xl: 1.8688rem;  --text-xl--line-height: 3.125rem;
+    --text-2xl: 2.275rem;  --text-2xl--line-height: 3.625rem;
+    --text-3xl: 2.6813rem; --text-3xl--line-height: 4.125rem;
     font-family: var(--font-thaana), var(--font-sans);
     font-synthesis-style: none;
     letter-spacing: 0;
@@ -242,11 +242,10 @@ Rules:
   Thaana use their real 700, a single-weight face (Faruma) stays regular instead of smearing.
   In dv, hierarchy comes from size and colour: labels stay weight 400 (Ink, `text-lg`), only
   page and form titles use 700. Labels and headings carry `df-label`, which sets the weight per
-  script run (Latin 600, Thaana 400), so a split bilingual label looks the same whichever
-  script has more words.
-- **Mixed sizes.** A Thaana run inside English text is 1.12em; a Latin run inside Dhivehi
-  text 1/1.12em; in a split bilingual text the part in the
-  other script is scaled the same way, so both parts read at one optical size.
+  script run (Latin 600, Thaana 400), so the English and Dhivehi parts of a label look alike.
+- **Mixed sizes.** A Thaana run inside English text is 1.3em; a Latin run inside Dhivehi
+  text 1/1.3em; the Dhivehi part of a text with both parts (`labelDv` next to `label`) is
+  scaled the same way (1.3em, line-height 1.7), so both parts read at one optical size.
 - **Underlines in Thaana** collide with below-base fili: links and error-summary links in a dv
   root use `underline-offset-[0.4em] decoration-1`.
 - **Numbers inside Dhivehi form text** (labels, titles, options, help text) are isolated at

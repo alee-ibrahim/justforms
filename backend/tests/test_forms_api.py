@@ -42,7 +42,7 @@ async def test_create_edit_publish(
     draft = (await client.get(f"/api/v1/forms/{form['id']}/draft")).json()
     assert draft["revision"] == 1
     assert draft["schema"]["settings"] == {"title": "Contact us"}
-    assert draft["schema"]["schemaVersion"] == "2"
+    assert draft["schema"]["schemaVersion"] == "3"
 
     res = await client.patch(
         f"/api/v1/forms/{form['id']}/draft", json={"baseRevision": 1, "patch": add_field(NAME)}
@@ -149,7 +149,7 @@ async def test_create_takes_no_language_and_keeps_bilingual_text_and_alignment(
     assert "language" not in form
     draft = (await client.get(f"/api/v1/forms/{form['id']}/draft")).json()
     assert draft["schema"] == {
-        "schemaVersion": "2",
+        "schemaVersion": "3",
         "settings": {"title": "Intake / ފޯމު"},
         "pages": draft["schema"]["pages"],
     }

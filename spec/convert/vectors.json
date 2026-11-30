@@ -6,7 +6,7 @@
       "field": "topics",
       "target": "single_choice",
       "form": {
-        "schemaVersion": "2",
+        "schemaVersion": "3",
         "settings": { "title": "Convert" },
         "pages": [
           {
@@ -76,7 +76,7 @@
           "lost": ["selection limits"]
         },
         "form": {
-          "schemaVersion": "2",
+          "schemaVersion": "3",
           "settings": { "title": "Convert" },
           "pages": [
             {
@@ -137,7 +137,7 @@
       "field": "track",
       "target": "multi_choice",
       "form": {
-        "schemaVersion": "2",
+        "schemaVersion": "3",
         "settings": { "title": "Convert" },
         "pages": [
           {
@@ -194,7 +194,7 @@
       "expect": {
         "report": { "adjusted": 3, "removed": [], "lost": ["placeholder", "'Other' answer"] },
         "form": {
-          "schemaVersion": "2",
+          "schemaVersion": "3",
           "settings": { "title": "Convert" },
           "pages": [
             {
@@ -257,7 +257,7 @@
       "field": "size",
       "target": "dropdown",
       "form": {
-        "schemaVersion": "2",
+        "schemaVersion": "3",
         "settings": { "title": "Convert" },
         "pages": [
           {
@@ -288,7 +288,7 @@
       "expect": {
         "report": { "adjusted": 0, "removed": [], "lost": [] },
         "form": {
-          "schemaVersion": "2",
+          "schemaVersion": "3",
           "settings": { "title": "Convert" },
           "pages": [
             {
@@ -324,7 +324,7 @@
       "field": "code",
       "target": "long_text",
       "form": {
-        "schemaVersion": "2",
+        "schemaVersion": "3",
         "settings": { "title": "Convert" },
         "pages": [
           {
@@ -355,7 +355,7 @@
       "expect": {
         "report": { "adjusted": 0, "removed": [], "lost": ["pattern check"] },
         "form": {
-          "schemaVersion": "2",
+          "schemaVersion": "3",
           "settings": { "title": "Convert" },
           "pages": [
             {
@@ -388,7 +388,7 @@
       "field": "story",
       "target": "short_text",
       "form": {
-        "schemaVersion": "2",
+        "schemaVersion": "3",
         "settings": { "title": "Convert" },
         "pages": [
           {
@@ -413,7 +413,7 @@
           "lost": ["length limit above 10,000", "box height"]
         },
         "form": {
-          "schemaVersion": "2",
+          "schemaVersion": "3",
           "settings": { "title": "Convert" },
           "pages": [
             {
@@ -437,7 +437,7 @@
       "field": "nid",
       "target": "id_number",
       "form": {
-        "schemaVersion": "2",
+        "schemaVersion": "3",
         "settings": { "title": "Convert" },
         "pages": [
           {
@@ -451,7 +451,7 @@
       "expect": {
         "report": { "adjusted": 0, "removed": [], "lost": [] },
         "form": {
-          "schemaVersion": "2",
+          "schemaVersion": "3",
           "settings": { "title": "Convert" },
           "pages": [
             {
@@ -477,7 +477,7 @@
       "field": "contact",
       "target": "phone",
       "form": {
-        "schemaVersion": "2",
+        "schemaVersion": "3",
         "settings": { "title": "Convert" },
         "pages": [
           {
@@ -505,7 +505,7 @@
       "expect": {
         "report": { "adjusted": 0, "removed": [], "lost": [] },
         "form": {
-          "schemaVersion": "2",
+          "schemaVersion": "3",
           "settings": { "title": "Convert" },
           "pages": [
             {

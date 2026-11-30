@@ -20,6 +20,7 @@ import { useChipDrop, useDropTarget } from './dnd-state'
 import { formProblems } from './problems'
 import { useBuilder, useStore } from './store'
 import { addPage, duplicatePage, movePage } from './tree'
+import { joinText } from '@/schema/texts'
 
 function Chip({ index }: { index: number }) {
   const menuTip = useMenuTooltip()
@@ -42,9 +43,9 @@ function Chip({ index }: { index: number }) {
       >
         <span className="tabular-nums">{index + 1}</span>
         <span className="min-w-0 truncate">
-          {page.title ? (
-            <bdi dir="auto" lang={textLang(page.title)}>
-              {page.title}
+          {page.title || page.titleDv ? (
+            <bdi dir="auto" lang={textLang(page.title || page.titleDv)}>
+              {joinText(page.title, page.titleDv)}
             </bdi>
           ) : (
             `Page ${index + 1}`

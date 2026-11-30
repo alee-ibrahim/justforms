@@ -6,6 +6,7 @@
  */
 import { isMissing } from '@/logic/engine'
 import type { FieldElement } from '@/schema'
+import { joinText } from '@/schema/texts'
 
 import { idPresetOf, normalizeWith } from './id-presets'
 import { fmt, MSG as msgs } from './messages'
@@ -219,7 +220,7 @@ export function problemMessage(field: FieldElement, p: Problem): string {
     case 'pattern':
       return (
         idPresetOf(field)?.message ||
-        (field.type === 'short_text' && field.patternMessage?.trim()) ||
+        (field.type === 'short_text' && joinText(field.patternMessage, field.patternMessageDv)) ||
         msgs.checkFormat
       )
     case 'email':

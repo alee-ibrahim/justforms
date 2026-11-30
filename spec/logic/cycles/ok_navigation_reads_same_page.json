@@ -2,7 +2,7 @@
   "name": "ok_navigation_reads_same_page",
   "expect": "ok",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Cycle"
     },

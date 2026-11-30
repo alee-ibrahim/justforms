@@ -48,6 +48,7 @@ from app.models import (
 )
 from app.notifications import emails
 from app.notifications.webhooks import EVENTS, create_deliveries, submission_url
+from app.schemas.bilingual import pair_of, text_of
 from app.schemas.form import EmailField, Form
 from app.storage import Storage
 
@@ -343,7 +344,7 @@ async def render_email(
     schema = Form.model_validate(version.schema)
     rules = await rules_for(db, form.id)
     reference = f"#{sub.seq:04d}"
-    title = schema.settings.title or form.title
+    title = pair_of(schema.settings, "title") or form.title
 
     def words(rule: NotificationRule | None) -> emails.Wording:
         return wording(
@@ -466,7 +467,11 @@ async def latest_schema(db: AsyncSession, form: FormRecord) -> Form:
 def sample_answers(form: Form) -> list[emails.Answer]:
     """Stand-ins for the answers in a test email: each question's label in brackets."""
     return [
-        emails.Answer(el.label or key, f"[{el.label or key}]", align=emails.field_align(form, el))
+        emails.Answer(
+            pair_of(el, "label") or key,
+            f"[{text_of(el, 'label') or key}]",
+            align=emails.field_align(form, el),
+        )
         for key, el in emails.placeholder_fields(form).items()
     ]
 
@@ -482,7 +487,7 @@ async def _test_message(
     """A rule's email rendered with sample answers. Nothing is read from submissions."""
     schema = await latest_schema(db, form)
     rule = (await rules_for(db, form.id)).get(TEST_KINDS[kind])
-    title = schema.settings.title or form.title
+    title = pair_of(schema.settings, "title") or form.title
     reference = "#0000"
     now = datetime.now(UTC)
     words = wording(
@@ -491,7 +496,8 @@ async def _test_message(
         reference=reference,
         submitted=_submitted_text(now, settings.tz),
         answers={
-            key: f"[{el.label or key}]" for key, el in emails.placeholder_fields(schema).items()
+            key: f"[{text_of(el, 'label') or key}]"
+            for key, el in emails.placeholder_fields(schema).items()
         },
         test=True,
     )
@@ -541,10 +547,13 @@ async def _approval_test_message(
 
     schema = await latest_schema(db, form)
     config = load_config(form.settings)
-    title = schema.settings.title or form.title
+    title = pair_of(schema.settings, "title") or form.title
     reference = "#0000"
     now = datetime.now(UTC)
-    sample = {key: f"[{el.label or key}]" for key, el in emails.placeholder_fields(schema).items()}
+    sample = {
+        key: f"[{text_of(el, 'label') or key}]"
+        for key, el in emails.placeholder_fields(schema).items()
+    }
     words = approval_wording(
         form,
         "request" if kind == "test_approval_notice" else kind.removeprefix("test_approval_"),

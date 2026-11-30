@@ -25,8 +25,8 @@ import type {
 import { type AnswerPath, controlId, pathKey, useRenderer } from './context'
 import { FieldControl } from './fields'
 import { Markdown } from './markdown'
-import { Bilingual, FormText } from '@/thaana/form-text'
-import { bilingualParts } from '@/thaana/runs'
+import { FormText } from '@/thaana/form-text'
+import { isPair, leadText } from '@/schema/texts'
 
 import { En } from './msg'
 import { isGroupControl, placement, widthClass } from './util'
@@ -59,8 +59,9 @@ export function QuestionView({
   field: FieldElement
   path: AnswerPath
   required: boolean
-  /** Builder: replaces the label text (inline editing). */
-  label?: ReactNode
+  /** Builder: replaces the label text (inline editing). A function gets the marks that follow
+   * the label (the required "*") to place after the label's primary part. */
+  label?: ReactNode | ((after: ReactNode) => ReactNode)
   /** Builder: badges after the label and its required mark. */
   extra?: ReactNode
   /** Builder: replaces the help text (inline editing). */
@@ -73,13 +74,13 @@ export function QuestionView({
   const error = ctx.mode === 'fill' ? ctx.errorFor(path) : null
   const invalid = error !== null
   const labelId = `${cid}-label`
-  const descId = field.description ? `${cid}-desc` : undefined
+  const descId = field.description || field.descriptionDv ? `${cid}-desc` : undefined
   const errId = invalid ? `${cid}-err` : undefined
   const describedBy = [errId, descId].filter(Boolean).join(' ') || undefined
   const group = isGroupControl(field)
   // The question is one block in its label's direction (Thaana right to left, English left to
   // right), aligned by its own `align` or the form default.
-  const place = placement(field.label, field.align, ctx.form.settings.align, ctx.dir)
+  const place = placement(leadText(field.label, field.labelDv), field.align, ctx.form.settings.align, ctx.dir)
   const labelClass = cn(
     'df-label text-lg leading-snug',
     invalid && 'text-destructive',
@@ -87,19 +88,19 @@ export function QuestionView({
   // Half-width pairs: the control sits at the bottom of the cell so a neighbour's help text or
   // badge doesn't push one input below the other.
   const half = field.width === 'half'
-  const labelText = label ?? (field.label.trim() ? <FormText text={field.label} /> : null)
+  const labelText = typeof label === 'function' ? null : label ?? (leadText(field.label, field.labelDv).trim() ? <FormText text={field.label} dv={field.labelDv} /> : null)
   // The label is isolated in its own direction, so a mixed label ("Island / ރަށް") is one unit
   // for bidi and the marker that follows always sits at the block's end edge, right after it,
   // instead of joining the label's last run.
-  // A bilingual label ("Full name: ފުރިހަމަ ނަން") with auto alignment: English at the left,
-  // Dhivehi at the right, the marker after the English part.
-  const parts = label === undefined && place.align === 'auto' ? bilingualParts(field.label) : null
+  // A label with both parts: English at the left, Dhivehi at the right (stacked for an explicit
+  // alignment), the marker after the English part.
+  const pair = label === undefined && isPair(field.label, field.labelDv)
   // A required question's "*" is decorative: the control's `aria-required`, or the label's
   // hidden "required", tells assistive technology. A label that already ends with a typed (or
   // imported) "*" gets no second one.
   const labelSays = LABEL_SAYS_REQUIRED.has(field.type)
   const star = /\*\s*$/
-  const typed = star.test(field.label) || (!!parts && star.test(parts.ltr))
+  const typed = star.test(field.label) || (!field.label.trim() && star.test(field.labelDv ?? ''))
   const after = (
     <>
       {required && !typed && (
@@ -115,8 +116,10 @@ export function QuestionView({
       {extra}
     </>
   )
-  const heading = parts ? (
-    <Bilingual parts={parts} end={after} />
+  const heading = typeof label === 'function' ? (
+    label(after)
+  ) : pair ? (
+    <FormText text={field.label} dv={field.labelDv} split={place.align === 'auto'} end={after} />
   ) : (
     <>
       {labelText !== null && (
@@ -143,8 +146,8 @@ export function QuestionView({
   const help =
     description !== undefined
       ? description
-      : field.description && (
-          <Markdown id={descId} text={field.description} className={DESCRIPTION} align={place.align} measure rtl={place.dir === 'rtl'} />
+      : (field.description || field.descriptionDv) && (
+          <Markdown id={descId} text={field.description ?? ''} dv={field.descriptionDv} className={DESCRIPTION} align={place.align} measure rtl={place.dir === 'rtl'} />
         )
   const body = (
     <>
@@ -204,7 +207,7 @@ export function QuestionView({
 
 export function ContentView({ el, placeholder }: { el: ContentElement; placeholder?: ReactNode }) {
   const { form, dir } = useRenderer()
-  const place = placement(el.text, el.align, form.settings.align, dir)
+  const place = placement(leadText(el.text, el.textDv), el.align, form.settings.align, dir)
   switch (el.contentType) {
     case 'heading':
       return (
@@ -214,13 +217,13 @@ export function ContentView({ el, placeholder }: { el: ContentElement; placehold
           style={place.text}
           className={cn('df-label text-xl', place.lang !== 'dv' && 'tracking-tight')}
         >
-          {el.text ? <FormText text={el.text} split={place.align === 'auto'} /> : placeholder}
+          {el.text || el.textDv ? <FormText text={el.text ?? ''} dv={el.textDv} split={place.align === 'auto'} /> : placeholder}
         </h3>
       )
     case 'paragraph':
-      return el.text ? (
+      return el.text || el.textDv ? (
         <div dir={place.dir} lang={place.lang}>
-          <Markdown text={el.text} className="text-base" align={place.align} measure rtl={place.dir === 'rtl'} />
+          <Markdown text={el.text ?? ''} dv={el.textDv} className="text-base" align={place.align} measure rtl={place.dir === 'rtl'} />
         </div>
       ) : (
         <p className="text-base" dir={place.dir} style={place.text}>
@@ -247,11 +250,11 @@ export function SectionFrame({
   description?: ReactNode
 }) {
   const { form, dir } = useRenderer()
-  const place = placement(el.title || el.description, el.align, form.settings.align, dir)
+  const place = placement(leadText(el.title, el.titleDv) || leadText(el.description, el.descriptionDv), el.align, form.settings.align, dir)
   // The heading block takes the section's direction; its questions each take their own.
   return (
     <FieldSet className="gap-4">
-      {(title ?? el.title) && (
+      {(title ?? (el.title || el.titleDv)) && (
         <FieldLegend
           dir={place.dir}
           lang={place.lang}
@@ -260,15 +263,15 @@ export function SectionFrame({
             'df-label mb-4 w-full text-lg data-[variant=legend]:text-lg',
           )}
         >
-          {title ?? <FormText text={el.title ?? ''} split={place.align === 'auto'} />}
+          {title ?? <FormText text={el.title ?? ''} dv={el.titleDv} split={place.align === 'auto'} />}
         </FieldLegend>
       )}
       {description !== undefined ? (
         description
       ) : (
-        el.description && (
+        (el.description || el.descriptionDv) && (
           <div dir={place.dir} lang={place.lang}>
-            <Markdown text={el.description} className={DESCRIPTION} align={place.align} measure rtl={place.dir === 'rtl'} />
+            <Markdown text={el.description ?? ''} dv={el.descriptionDv} className={DESCRIPTION} align={place.align} measure rtl={place.dir === 'rtl'} />
           </div>
         )
       )}

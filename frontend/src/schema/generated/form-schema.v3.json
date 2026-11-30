@@ -121,6 +121,19 @@
           "default": null,
           "title": "Text"
         },
+        "textDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textdv"
+        },
         "visibleIf": {
           "anyOf": [
             {
@@ -176,6 +189,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Id",
@@ -190,6 +216,19 @@
           "maxLength": 10000,
           "title": "Label",
           "type": "string"
+        },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
         },
         "maxDate": {
           "anyOf": [
@@ -229,6 +268,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -334,6 +386,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Id",
@@ -349,6 +414,19 @@
           "title": "Label",
           "type": "string"
         },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
+        },
         "placeholder": {
           "anyOf": [
             {
@@ -361,6 +439,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -499,6 +590,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Id",
@@ -513,6 +617,19 @@
           "maxLength": 10000,
           "title": "Label",
           "type": "string"
+        },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
         },
         "maxFiles": {
           "default": 1,
@@ -547,6 +664,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -652,6 +782,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Id",
@@ -667,6 +810,19 @@
           "title": "Label",
           "type": "string"
         },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
+        },
         "placeholder": {
           "anyOf": [
             {
@@ -679,6 +835,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -785,6 +954,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Id",
@@ -799,6 +981,19 @@
           "maxLength": 10000,
           "title": "Label",
           "type": "string"
+        },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
         },
         "maxLength": {
           "anyOf": [
@@ -826,6 +1021,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -950,6 +1158,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Id",
@@ -964,6 +1185,19 @@
           "maxLength": 10000,
           "title": "Label",
           "type": "string"
+        },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
         },
         "maxSelected": {
           "anyOf": [
@@ -1000,6 +1234,84 @@
           "title": "Options",
           "type": "array"
         },
+        "otherHelp": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Otherhelp"
+        },
+        "otherHelpDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Otherhelpdv"
+        },
+        "otherLabel": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Otherlabel"
+        },
+        "otherLabelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Otherlabeldv"
+        },
+        "otherPlaceholder": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Otherplaceholder"
+        },
+        "otherPlaceholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Otherplaceholderdv"
+        },
         "placeholder": {
           "anyOf": [
             {
@@ -1012,6 +1324,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -1151,6 +1476,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Id",
@@ -1170,6 +1508,19 @@
           "maxLength": 10000,
           "title": "Label",
           "type": "string"
+        },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
         },
         "max": {
           "anyOf": [
@@ -1207,6 +1558,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -1319,6 +1683,19 @@
           "title": "Label",
           "type": "string"
         },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
+        },
         "value": {
           "maxLength": 200,
           "minLength": 1,
@@ -1367,6 +1744,19 @@
           ],
           "default": null,
           "title": "Description"
+        },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
         },
         "elements": {
           "items": {
@@ -1548,6 +1938,19 @@
           "default": null,
           "title": "Title"
         },
+        "titleDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Titledv"
+        },
         "visibleIf": {
           "anyOf": [
             {
@@ -1614,6 +2017,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Id",
@@ -1629,6 +2045,19 @@
           "title": "Label",
           "type": "string"
         },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
+        },
         "placeholder": {
           "anyOf": [
             {
@@ -1641,6 +2070,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -1746,6 +2188,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Id",
@@ -1760,6 +2215,19 @@
           "maxLength": 10000,
           "title": "Label",
           "type": "string"
+        },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
         },
         "max": {
           "default": 5,
@@ -1780,6 +2248,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -1866,6 +2347,19 @@
           "default": null,
           "title": "Addlabel"
         },
+        "addLabelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Addlabeldv"
+        },
         "align": {
           "anyOf": [
             {
@@ -1897,6 +2391,19 @@
           ],
           "default": null,
           "title": "Description"
+        },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
         },
         "elements": {
           "items": {
@@ -2068,6 +2575,19 @@
           "title": "Label",
           "type": "string"
         },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
+        },
         "maxRows": {
           "anyOf": [
             {
@@ -2143,6 +2663,19 @@
           ],
           "default": null,
           "title": "Description"
+        },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
         },
         "elements": {
           "items": {
@@ -2322,6 +2855,19 @@
           "default": null,
           "title": "Title"
         },
+        "titleDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Titledv"
+        },
         "visibleIf": {
           "anyOf": [
             {
@@ -2369,6 +2915,19 @@
           "default": null,
           "title": "Backlabel"
         },
+        "backLabelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Backlabeldv"
+        },
         "description": {
           "anyOf": [
             {
@@ -2381,6 +2940,19 @@
           ],
           "default": null,
           "title": "Description"
+        },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
         },
         "nextLabel": {
           "anyOf": [
@@ -2395,6 +2967,19 @@
           "default": null,
           "title": "Nextlabel"
         },
+        "nextLabelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Nextlabeldv"
+        },
         "submitLabel": {
           "anyOf": [
             {
@@ -2408,6 +2993,19 @@
           "default": null,
           "title": "Submitlabel"
         },
+        "submitLabelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Submitlabeldv"
+        },
         "successMessage": {
           "anyOf": [
             {
@@ -2420,6 +3018,19 @@
           ],
           "default": null,
           "title": "Successmessage"
+        },
+        "successMessageDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Successmessagedv"
         },
         "theme": {
           "$ref": "#/$defs/Theme"
@@ -2447,6 +3058,19 @@
           ],
           "default": null,
           "title": "Titlealign"
+        },
+        "titleDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Titledv"
         }
       },
       "required": [
@@ -2490,6 +3114,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Id",
@@ -2517,6 +3154,19 @@
           "maxLength": 10000,
           "title": "Label",
           "type": "string"
+        },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
         },
         "maxLength": {
           "anyOf": [
@@ -2558,6 +3208,19 @@
           "default": null,
           "title": "Patternmessage"
         },
+        "patternMessageDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Patternmessagedv"
+        },
         "placeholder": {
           "anyOf": [
             {
@@ -2570,6 +3233,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -2675,6 +3351,19 @@
           "default": null,
           "title": "Attestation"
         },
+        "attestationDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attestationdv"
+        },
         "description": {
           "anyOf": [
             {
@@ -2687,6 +3376,19 @@
           ],
           "default": null,
           "title": "Description"
+        },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
         },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
@@ -2703,6 +3405,19 @@
           "title": "Label",
           "type": "string"
         },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
+        },
         "placeholder": {
           "anyOf": [
             {
@@ -2715,6 +3430,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -2825,6 +3553,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "display": {
           "default": "radio",
           "enum": [
@@ -2849,6 +3590,19 @@
           "title": "Label",
           "type": "string"
         },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
+        },
         "options": {
           "items": {
             "$ref": "#/$defs/Option"
@@ -2857,6 +3611,84 @@
           "minItems": 1,
           "title": "Options",
           "type": "array"
+        },
+        "otherHelp": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Otherhelp"
+        },
+        "otherHelpDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Otherhelpdv"
+        },
+        "otherLabel": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Otherlabel"
+        },
+        "otherLabelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Otherlabeldv"
+        },
+        "otherPlaceholder": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Otherplaceholder"
+        },
+        "otherPlaceholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Otherplaceholderdv"
         },
         "placeholder": {
           "anyOf": [
@@ -2870,6 +3702,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -3009,6 +3854,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Id",
@@ -3024,6 +3882,19 @@
           "title": "Label",
           "type": "string"
         },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
+        },
         "placeholder": {
           "anyOf": [
             {
@@ -3036,6 +3907,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -3141,6 +4025,19 @@
           "default": null,
           "title": "Description"
         },
+        "descriptionDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descriptiondv"
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Id",
@@ -3156,6 +4053,19 @@
           "title": "Label",
           "type": "string"
         },
+        "labelDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labeldv"
+        },
         "placeholder": {
           "anyOf": [
             {
@@ -3168,6 +4078,19 @@
           ],
           "default": null,
           "title": "Placeholder"
+        },
+        "placeholderDv": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholderdv"
         },
         "prefillParam": {
           "anyOf": [
@@ -3239,10 +4162,10 @@
       "type": "object"
     }
   },
-  "$id": "https://github.com/alee-ibrahim/justforms/blob/main/spec/form-schema.v2.json",
+  "$id": "https://github.com/alee-ibrahim/justforms/blob/main/spec/form-schema.v3.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "JustForms form document, schemaVersion 2. GENERATED from backend/app/schemas/form.py; do not edit by hand. Cross-element rules (unique ids, logic references, cycles) are enforced by the backend and are not expressible here.",
+  "description": "JustForms form document, schemaVersion 3. GENERATED from backend/app/schemas/form.py; do not edit by hand. Cross-element rules (unique ids, logic references, cycles) are enforced by the backend and are not expressible here.",
   "properties": {
     "pages": {
       "items": {
@@ -3254,8 +4177,8 @@
       "type": "array"
     },
     "schemaVersion": {
-      "const": "2",
-      "default": "2",
+      "const": "3",
+      "default": "3",
       "title": "Schemaversion",
       "type": "string"
     },

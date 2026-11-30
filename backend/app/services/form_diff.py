@@ -21,6 +21,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from app.schemas.bilingual import text_of
 from app.schemas.form import Form
 
 Status = Literal["added", "removed", "changed", "moved"]
@@ -49,64 +50,82 @@ TYPE_NAMES: dict[str, str] = {
     "image": "Image",
 }
 
-# property -> (name, kind). kind: text (form content), value (English), logic, options, list.
-PROPS: dict[str, tuple[str, str]] = {
-    "type": ("Question type", "type"),
-    "contentType": ("Block type", "type"),
-    "label": ("Label", "text"),
-    "title": ("Title", "text"),
-    "text": ("Text", "text"),
-    "description": ("Help text", "text"),
-    "placeholder": ("Placeholder", "text"),
-    "required": ("Required", "bool"),
-    "requiredIf": ("Required when", "logic"),
-    "visibleIf": ("Shown when", "logic"),
-    "width": ("Width", "width"),
-    "align": ("Alignment", "align"),
-    "options": ("Options", "options"),
-    "display": ("Show as", "display"),
-    "allowOther": ("Allow 'Other'", "bool"),
-    "minSelected": ("At least selected", "value"),
-    "maxSelected": ("At most selected", "value"),
-    "maxLength": ("Max length", "value"),
-    "pattern": ("Pattern", "code"),
-    "patternMessage": ("Message when it doesn't match", "text"),
-    "idPreset": ("ID format", "value"),
-    "rows": ("Rows", "value"),
-    "min": ("Min", "value"),
-    "max": ("Max", "value"),
-    "step": ("Step", "value"),
-    "integer": ("Whole numbers only", "bool"),
-    "minDate": ("Earliest", "value"),
-    "maxDate": ("Latest", "value"),
-    "defaultCountry": ("Default country", "value"),
-    "accept": ("Accepted files", "list"),
-    "maxFiles": ("Max files", "value"),
-    "maxSizeMb": ("Max size (MB)", "value"),
-    "attestation": ("Statement above the pad", "text"),
-    "prefillParam": ("Fill from link parameter", "code"),
-    "sensitive": ("Sensitive", "bool"),
-    "imageFileId": ("Image", "image"),
-    "minRows": ("Minimum rows", "value"),
-    "maxRows": ("Maximum rows", "value"),
-    "addLabel": ("Add button text", "text"),
-    "next": ("Go to after this page", "nav"),
-}
-# Description is "Help text" on questions, "Description" on pages, sections and repeaters.
-CONTAINER_NAMES = {"description": "Description"}
 
-SETTINGS_PROPS: dict[str, tuple[str, str]] = {
-    "title": ("Form title", "text"),
-    "description": ("Form description", "text"),
-    "align": ("Text alignment", "align"),
-    "titleAlign": ("Title alignment", "align"),
-    "submitLabel": ("Submit button text", "text"),
-    "nextLabel": ("Next button text", "text"),
-    "backLabel": ("Back button text", "text"),
-    "successMessage": ("Message after submitting", "text"),
-    "theme.accent": ("Accent colour", "value"),
-    "theme.logoFileId": ("Logo in the form", "image"),
-}
+def _with_dv(props: dict[str, tuple[str, str]]) -> dict[str, tuple[str, str]]:
+    """Every form text followed by its Dhivehi part (``labelDv``: "Label (Dhivehi)")."""
+    out: dict[str, tuple[str, str]] = {}
+    for key, (name, kind) in props.items():
+        out[key] = (name, kind)
+        if kind == "text":
+            out[key + "Dv"] = (f"{name} (Dhivehi)", kind)
+    return out
+
+
+# property -> (name, kind). kind: text (form content), value (English), logic, options, list.
+PROPS: dict[str, tuple[str, str]] = _with_dv(
+    {
+        "type": ("Question type", "type"),
+        "contentType": ("Block type", "type"),
+        "label": ("Label", "text"),
+        "title": ("Title", "text"),
+        "text": ("Text", "text"),
+        "description": ("Help text", "text"),
+        "placeholder": ("Placeholder", "text"),
+        "required": ("Required", "bool"),
+        "requiredIf": ("Required when", "logic"),
+        "visibleIf": ("Shown when", "logic"),
+        "width": ("Width", "width"),
+        "align": ("Alignment", "align"),
+        "options": ("Options", "options"),
+        "display": ("Show as", "display"),
+        "allowOther": ("Allow 'Other'", "bool"),
+        "otherLabel": ("'Other' label", "text"),
+        "otherHelp": ("'Other' help text", "text"),
+        "otherPlaceholder": ("'Other' answer box placeholder", "text"),
+        "minSelected": ("At least selected", "value"),
+        "maxSelected": ("At most selected", "value"),
+        "maxLength": ("Max length", "value"),
+        "pattern": ("Pattern", "code"),
+        "patternMessage": ("Message when it doesn't match", "text"),
+        "idPreset": ("ID format", "value"),
+        "rows": ("Rows", "value"),
+        "min": ("Min", "value"),
+        "max": ("Max", "value"),
+        "step": ("Step", "value"),
+        "integer": ("Whole numbers only", "bool"),
+        "minDate": ("Earliest", "value"),
+        "maxDate": ("Latest", "value"),
+        "defaultCountry": ("Default country", "value"),
+        "accept": ("Accepted files", "list"),
+        "maxFiles": ("Max files", "value"),
+        "maxSizeMb": ("Max size (MB)", "value"),
+        "attestation": ("Statement above the pad", "text"),
+        "prefillParam": ("Fill from link parameter", "code"),
+        "sensitive": ("Sensitive", "bool"),
+        "imageFileId": ("Image", "image"),
+        "minRows": ("Minimum rows", "value"),
+        "maxRows": ("Maximum rows", "value"),
+        "addLabel": ("Add button text", "text"),
+        "next": ("Go to after this page", "nav"),
+    }
+)
+# Description is "Help text" on questions, "Description" on pages, sections and repeaters.
+CONTAINER_NAMES = {"description": "Description", "descriptionDv": "Description (Dhivehi)"}
+
+SETTINGS_PROPS: dict[str, tuple[str, str]] = _with_dv(
+    {
+        "title": ("Form title", "text"),
+        "description": ("Form description", "text"),
+        "align": ("Text alignment", "align"),
+        "titleAlign": ("Title alignment", "align"),
+        "submitLabel": ("Submit button text", "text"),
+        "nextLabel": ("Next button text", "text"),
+        "backLabel": ("Back button text", "text"),
+        "successMessage": ("Message after submitting", "text"),
+        "theme.accent": ("Accent colour", "value"),
+        "theme.logoFileId": ("Logo in the form", "image"),
+    }
+)
 
 ALIGN_WORDS = {
     "auto": "Automatic",
@@ -184,18 +203,18 @@ class Doc:
         return self.page_order.index(page_id) + 1
 
     def page_name(self, page_id: str) -> str:
-        title = (self.pages[page_id].get("title") or "").strip()
+        title = text_of(self.pages[page_id], "title")
         return title or f"Page {self.page_number(page_id)}"
 
 
 def element_label(el: dict[str, Any]) -> str:
     kind = el.get("kind")
     if kind in ("field", "repeater"):
-        return str(el.get("label") or "").strip()
+        return text_of(el, "label")
     if kind == "section":
-        return str(el.get("title") or "").strip()
+        return text_of(el, "title")
     if kind == "content":
-        return str(el.get("text") or "").strip()
+        return text_of(el, "text")
     return ""
 
 
@@ -359,8 +378,8 @@ def display(kind: str, value: Any, doc: Doc) -> list[Piece] | None:
 
 
 def _options_change(before: list[dict[str, Any]], after: list[dict[str, Any]]) -> dict[str, Any]:
-    old = {o["value"]: o["label"] for o in before}
-    new = {o["value"]: o["label"] for o in after}
+    old = {o["value"]: text_of(o, "label") for o in before}
+    new = {o["value"]: text_of(o, "label") for o in after}
     added = [{"value": v, "label": label} for v, label in new.items() if v not in old]
     removed = [{"value": v, "label": label} for v, label in old.items() if v not in new]
     renamed = [

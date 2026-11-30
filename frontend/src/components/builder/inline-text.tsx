@@ -2,11 +2,14 @@
  * Form text edited in place on the canvas (docs/ux/INLINE-EDIT-AND-LOGO-SCREENS.md §1).
  *
  * Idle, it is the renderer's own text inside a focusable `role="button"` ("Edit question label:
- * Full name"). A click, tap, Enter or F2 swaps in an official shadcn Input / Textarea set in the
- * text's own typography and direction (it follows what is typed). Enter or
- * blur commits once (one undo step, one autosave patch), Esc cancels, Shift+Enter is a line
- * break in multi-line text. Which text is being edited lives in the builder store
- * (`editing`), so other parts (a new block, Enter in an option) can open an editor.
+ * Full name"). A click, tap, Enter or F2 swaps in official shadcn input groups set in the text's
+ * own typography: one box for a plain text, or two for a text with a Dhivehi part (`dv`): an
+ * English box (left to right) and a Dhivehi box (right to left, Thaana face and size). Every box
+ * is a textarea that grows with its text (`field-sizing: content`), so long titles and labels wrap
+ * instead of scrolling sideways. Enter, or focus leaving the boxes, commits once (one undo step,
+ * one autosave patch), Esc cancels, Shift+Enter is a line break in multi-line text. Which text is
+ * being edited lives in the builder store (`editing`), so other parts (a new block, Enter in an
+ * option) can open an editor.
  */
 import {
   type CSSProperties,
@@ -21,20 +24,21 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 
-import { InputGroup, InputGroupInput, InputGroupTextarea } from '@/components/ui/input-group'
+import { InputGroup, InputGroupTextarea } from '@/components/ui/input-group'
 import { cn } from '@/lib/utils'
-import { FormLines } from '@/thaana/form-text'
+import { FormLines, FormText } from '@/thaana/form-text'
 import { PER_LINE, textDirection, textLang, type TextDirection } from '@/schema/direction'
+import { joinText, leadText } from '@/schema/texts'
 
+import { committed, oneLine } from './bilingual-typing'
 import { contentTyping } from './content-typing'
-
 import { focusInlineText } from './inline-edit'
 import { useBuilder, useStore } from './store'
 
 type EditEvent = KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>
 
 export interface EditControls {
-  /** Current text in the box. */
+  /** Current text in the boxes (both parts run together: empty when every box is empty). */
   draft: string
   /** End editing: commit (or cancel) and optionally put focus back on the idle text. */
   finish: (commit: boolean, refocus?: boolean) => void
@@ -44,12 +48,19 @@ export interface InlineTextProps {
   /** Unique key of this text in the builder (`textKey`). */
   editKey: string
   value: string
-  onCommit: (text: string) => void
+  /** The text's Dhivehi part: set (even empty) for texts that have one, so two boxes show. */
+  dv?: string
+  /** Commits both parts (`dv` is `''` for a text without a Dhivehi part). */
+  onCommit: (text: string, dv: string) => void
   /** What it edits, for the accessible name: "question label" → "Edit question label: …". */
   name: string
   /** Direction of its block, assumed while the box is empty. */
   dir?: TextDirection
   multiline?: boolean
+  /** Idle, both parts in one row (alignment `auto`) rather than stacked. */
+  split?: boolean
+  /** Shown after the primary part when idle (the required "*"). */
+  end?: ReactNode
   /** The idle rendering of a non-empty value (default: the text, mixed scripts marked). */
   display?: ReactNode
   /** Shown when the value is empty: a string is a muted placeholder ("Untitled question"); a
@@ -92,21 +103,37 @@ export function InlineText(props: InlineTextProps) {
   const store = useStore()
   const editing = useBuilder((s) => s.editing === props.editKey)
   const locked = useBuilder((s) => s.locked)
-  const { value, active, block } = props
+  const { value, dv = '', active, block } = props
   const interactive = !store.readOnly && !locked
   const pressed = useRef(false)
 
   if (editing && interactive) return <InlineEditor {...props} />
 
-  const filled = value.trim() !== ''
+  const filled = value.trim() !== '' || dv.trim() !== ''
   if (!props.frame && !filled && props.empty === undefined && !(active && props.prompt)) return null
   const empty = props.empty ?? props.prompt
+  const shown = props.multiline ? (
+    <FormLines text={value} dv={dv} />
+  ) : (
+    <FormText text={value} dv={dv} split={props.split ?? true} end={props.end} />
+  )
   const content =
     props.frame ??
-    (filled ? (props.display ?? <FormLines text={value} />) : typeof empty === 'string' ? <Prompt>{empty}</Prompt> : empty)
+    (filled
+      ? (props.display ?? shown)
+      : typeof empty === 'string'
+        ? (
+            <>
+              <Prompt>{empty}</Prompt>
+              {props.end}
+            </>
+          )
+        : empty)
   const Tag = block ? 'div' : 'span'
   // The text keeps its own direction inside its block (an English option in a Dhivehi question).
-  const own = filled && !props.frame && !props.display ? { dir: textDirection(value), lang: textLang(value) } : {}
+  const lead = leadText(value, dv)
+  const own = filled && !props.frame && !props.display ? { dir: textDirection(lead), lang: textLang(lead) } : {}
+  const joined = joinText(value, dv)
   if (!interactive)
     return (
       <Tag className={props.className} style={props.style} {...own}>
@@ -129,7 +156,7 @@ export function InlineText(props: InlineTextProps) {
       data-inline-text={props.editKey}
       {...own}
       style={props.style}
-      aria-label={`Edit ${props.name}${filled ? `: ${value}` : ''}`}
+      aria-label={`Edit ${props.name}${joined ? `: ${joined}` : ''}`}
       className={cn(
         'relative cursor-text rounded-xs outline-offset-2 box-decoration-clone',
         // Touch: a 44px tap area around short texts, without moving anything.
@@ -164,11 +191,12 @@ export function InlineText(props: InlineTextProps) {
 
 /** Typography of the text it replaces; a quiet box shows what is being typed into. */
 const TEXT =
-  'h-auto min-h-0 pointer-coarse:min-h-11 rounded-sm bg-transparent px-1.5 py-0.5 -mx-1.5 -my-0.5 shadow-none text-[length:inherit] md:text-[length:inherit] font-[inherit] leading-[inherit] tracking-[inherit] dark:bg-transparent'
+  'h-auto min-h-0 pointer-coarse:min-h-11 rounded-sm bg-transparent px-1.5 py-0.5 shadow-none text-[length:inherit] md:text-[length:inherit] font-[inherit] leading-[inherit] tracking-[inherit] dark:bg-transparent'
 
 function InlineEditor({
   editKey,
   value,
+  dv: dvValue,
   onCommit,
   name,
   dir,
@@ -181,13 +209,17 @@ function InlineEditor({
 }: InlineTextProps) {
   const store = useStore()
   const box = variant === 'box'
+  const pair = dvValue !== undefined
   const [draft, setDraft] = useState(value)
-  const attrs = contentTyping(draft, dir)
-  const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
+  const [dvDraft, setDvDraft] = useState(dvValue ?? '')
+  const ref = useRef<HTMLTextAreaElement>(null)
   const done = useRef(false)
-  const latest = useRef({ draft, value, onCommit })
+  const initial = useRef({ value, dv: dvValue ?? '' })
+  // What a commit saves: a mixed text typed into the English box while the Dhivehi one is empty
+  // moves into its two parts (`committed`).
+  const latest = useRef({ draft, dvDraft, onCommit, pair })
   useEffect(() => {
-    latest.current = { draft, value, onCommit }
+    latest.current = { draft, dvDraft, onCommit, pair }
   })
 
   useLayoutEffect(() => {
@@ -199,28 +231,37 @@ function InlineEditor({
     el.scrollIntoView?.({ block: 'nearest' })
   }, [])
 
+  const changed = (text: string, dv: string) => text !== initial.current.value || dv !== initial.current.dv
+
   // Unmounted without Enter or blur (another text opened, the block went away): keep the text.
   useEffect(() => {
     done.current = false
+    const first = initial.current
     return () => {
       if (done.current) return
-      const { draft: d, value: v, onCommit: commit } = latest.current
-      if (d !== v) commit(d)
+      const { draft: d, dvDraft: v, onCommit: commit, pair: two } = latest.current
+      if (d !== first.value || v !== first.dv) {
+        const out = committed(two, d, v)
+        commit(out.text, out.dv)
+      }
     }
   }, [])
 
   const finish = (commit: boolean, refocus = false) => {
     if (done.current) return
     done.current = true
-    if (commit && draft !== value) onCommit(draft)
+    if (commit && changed(draft, dvDraft)) {
+      const out = committed(pair, draft, dvDraft)
+      onCommit(out.text, out.dv)
+    }
     if (store.get().editing === editKey) store.setEditing(null)
     if (refocus) focusInlineText(editKey)
   }
 
-  const onKeyDown = (e: EditEvent) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     e.stopPropagation()
     if (e.nativeEvent.isComposing) return
-    if (onEditKey?.(e, { draft, finish })) return
+    if (onEditKey?.(e, { draft: draft + dvDraft, finish })) return
     if (e.key === 'Escape') {
       e.preventDefault()
       finish(false, true)
@@ -230,41 +271,54 @@ function InlineEditor({
     }
   }
 
+  const clean = (text: string) => (multiline ? text : oneLine(text))
   const common = {
-    value: draft,
-    onChange: (e: { target: { value: string } }) => setDraft(e.target.value),
     onKeyDown,
     onClick: (e: MouseEvent) => e.stopPropagation(),
-    'aria-label': `Edit ${name}`,
-    placeholder,
     autoCapitalize: 'sentences',
     enterKeyHint: multiline ? ('enter' as const) : ('done' as const),
-    ...attrs,
   }
   const Wrap = block ? 'div' : 'span'
   // Placeholders are typed in a box like the answer box; other texts in their own typography.
-  const BOX = box ? 'h-12 sm:h-11 text-base md:text-base' : TEXT
-  const shift = box ? 'w-full' : 'w-[calc(100%+0.75rem)]'
+  const BOX = box ? 'min-h-12 sm:min-h-11 py-2.5 text-base md:text-base' : TEXT
+  const group = cn(box ? 'h-auto' : '-mx-1.5 -my-0.5 h-auto w-[calc(100%+0.75rem)] rounded-sm', box && 'w-full')
+  const area = cn(BOX, 'mx-0 my-0 resize-none', multiline && PER_LINE, multiline && box && 'min-h-28', inputClassName)
   return (
     <Wrap
-      className={cn(block ? 'block w-full min-w-0' : 'inline-block w-full align-top')}
+      className={cn(block ? 'flex w-full min-w-0 flex-col gap-1.5' : 'inline-flex w-full flex-col gap-1.5 align-top')}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) finish(true)
       }}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <InputGroup className={cn(box ? 'h-auto' : '-mx-1.5 -my-0.5 h-auto rounded-sm', shift, multiline && 'flex-col')}>
-        {multiline ? (
+      <InputGroup className={group}>
+        <InputGroupTextarea
+          {...common}
+          {...contentTyping(draft, pair ? 'ltr' : dir)}
+          ref={ref}
+          rows={multiline && box ? 3 : 1}
+          value={draft}
+          placeholder={placeholder}
+          aria-label={pair ? `Edit ${name}, English` : `Edit ${name}`}
+          className={area}
+          onChange={(e) => setDraft(clean(e.target.value))}
+        />
+      </InputGroup>
+      {pair && (
+        <InputGroup className={group}>
           <InputGroupTextarea
             {...common}
-            ref={ref}
-            rows={box ? 3 : 1}
-            className={cn(BOX, 'mx-0 my-0 h-auto min-h-0 resize-none', PER_LINE, box && 'min-h-28', inputClassName)}
+            dir={dvDraft.trim() ? contentTyping(dvDraft, 'rtl').dir : 'rtl'}
+            lang="dv"
+            rows={multiline && box ? 3 : 1}
+            value={dvDraft}
+            placeholder="Dhivehi"
+            aria-label={`Edit ${name}, Dhivehi`}
+            className={cn(area, 'placeholder:font-sans')}
+            onChange={(e) => setDvDraft(clean(e.target.value))}
           />
-        ) : (
-          <InputGroupInput {...common} ref={ref} className={cn(BOX, 'mx-0 my-0', inputClassName)} />
-        )}
-      </InputGroup>
+        </InputGroup>
+      )}
     </Wrap>
   )
 }

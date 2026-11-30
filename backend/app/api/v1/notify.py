@@ -33,6 +33,7 @@ from app.notifications.events import TEST_KINDS, email_fields, latest_schema
 from app.notifications.ssrf import UrlRefused, check_static
 from app.permissions import FormAccess, FormOwner, FormViewer, has_form_role
 from app.queue import JobQueue, get_queue
+from app.schemas.bilingual import text_of
 from app.schemas.form import Form
 from app.services.users import audit
 
@@ -165,7 +166,9 @@ async def _notifications(db: DbDep, settings: SettingsDep, access: FormAccess) -
         smtp_enabled=settings.smtp_enabled,
         owner_email=_rule_out(rules.get(RuleType.OWNER_EMAIL)),
         respondent_receipt=_rule_out(rules.get(RuleType.RESPONDENT_RECEIPT)),
-        email_fields=[EmailFieldOut(id=f.id, label=f.label) for f in email_fields(schema)],
+        email_fields=[
+            EmailFieldOut(id=f.id, label=text_of(f, "label")) for f in email_fields(schema)
+        ],
         has_signature=any(
             getattr(i.element, "type", None) == "signature"
             for i in FormIndex.build(schema).elements.values()

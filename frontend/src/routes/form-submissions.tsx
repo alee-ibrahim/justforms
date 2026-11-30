@@ -62,6 +62,7 @@ import { useDelayed } from '@/lib/use-delayed'
 import { buildIndex } from '@/logic/form-index'
 import type { FieldElement, Form } from '@/schema'
 import { textLang } from '@/schema/direction'
+import { plainField } from '@/schema/text-parts'
 
 const TABS: Tab[] = ['new', 'in_review', 'approved', 'rejected', 'all']
 const APPROVAL_WORDS: Record<string, string> = { approved: 'Approved', rejected: 'Rejected', stopped: 'Stopped' }
@@ -84,6 +85,7 @@ function topFields(form: Form | undefined): FieldElement[] {
     .filter((i) => i.repeaterId === null && i.kind === 'field')
     .map((i) => i.element as FieldElement)
     .filter((f) => f.type !== 'hidden')
+    .map(plainField)
 }
 
 function Cell({ field, row }: { field: FieldElement; row: SubmissionSummary }) {

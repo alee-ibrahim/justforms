@@ -14,6 +14,7 @@ import { textLang } from '@/schema/direction'
 import { blockInfo, blockLabel } from './block-types'
 import { ConditionSentence } from './condition-sentence'
 import { useBuilder, useStore } from './store'
+import { joinText } from '@/schema/texts'
 
 interface Rule {
   key: string
@@ -149,11 +150,11 @@ export function LogicOverview({
                 <section key={page.id} className="flex flex-col gap-2" aria-label={`Page ${i + 1}`}>
                   <h3 className="text-sm font-medium text-muted-foreground">
                     Page {i + 1}
-                    {page.title && (
+                    {(page.title || page.titleDv) && (
                       <>
                         ,{' '}
-                        <bdi dir="auto" lang={textLang(page.title)}>
-                          {page.title}
+                        <bdi dir="auto" lang={textLang(page.title || page.titleDv)}>
+                          {joinText(page.title, page.titleDv)}
                         </bdi>
                       </>
                     )}

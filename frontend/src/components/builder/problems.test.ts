@@ -7,7 +7,7 @@ import { blockPosition } from './problems'
 const field = (id: string, type = 'short_text'): Element => ({ kind: 'field', id, type, label: '' }) as Element
 
 const form: Form = {
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title: 'T' },
   pages: [
     {

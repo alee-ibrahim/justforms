@@ -2,7 +2,7 @@
   "name": "unicode_thaana",
   "description": "Thaana values compare exactly; strings are NFC-normalised before comparison",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Vector"
     },

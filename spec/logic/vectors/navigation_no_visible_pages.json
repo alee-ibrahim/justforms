@@ -2,7 +2,7 @@
   "name": "navigation_no_visible_pages",
   "description": "If no page is visible the path is empty and nothing is kept",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Vector"
     },

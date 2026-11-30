@@ -2,7 +2,7 @@
   "name": "repeater_and_outside_field",
   "expect": "cycle",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Cycle"
     },

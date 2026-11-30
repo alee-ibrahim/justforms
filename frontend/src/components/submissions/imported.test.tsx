@@ -11,7 +11,7 @@ import { Answers } from './answers'
 import { ImportedNote } from './viewer-parts'
 
 const form = {
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title: 'Volunteers' },
   pages: [
     {

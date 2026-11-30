@@ -27,6 +27,7 @@ import { api, type ApprovalStepInfo, type StepState, type SubmissionDetail } fro
 import { formatDateTime } from '@/lib/format'
 import { buildIndex } from '@/logic/form-index'
 import { textLang } from '@/schema/direction'
+import { joinText } from '@/schema/texts'
 
 import { alreadyDecidedMessage, decidableStep } from './approval-lib'
 
@@ -86,7 +87,7 @@ function describe(s: ApprovalStepInfo, d: SubmissionDetail): React.ReactNode {
       )
     case 'no_approver': {
       const el = s.fieldId ? buildIndex(d.schema).elements.get(s.fieldId)?.element : undefined
-      const label = el && 'label' in el ? el.label : s.fieldId
+      const label = el && 'label' in el ? joinText(el.label, el.labelDv) || s.fieldId : s.fieldId
       return (
         <>
           No approver: the answer to “

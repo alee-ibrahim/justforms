@@ -20,6 +20,7 @@ import type { FileRef } from '@/renderer/validation'
 import type { Element, FieldElement, Form } from '@/schema'
 import { explicitAlign, isMultiline, textDirection, textLang, type TextAlign } from '@/schema/direction'
 import { alignClass, textProps } from '@/schema/align'
+import { leadText } from '@/schema/texts'
 import { FormLines, FormText } from '@/thaana/form-text'
 
 import { hasAnswers, isEmptyAnswer, useLogic } from './answer-logic'
@@ -107,6 +108,7 @@ function Chip({ icon, children }: { icon?: 'check' | 'x'; children: ReactNode })
 function Heading({
   as: Tag,
   text,
+  dv,
   align,
   className,
   latin,
@@ -115,6 +117,8 @@ function Heading({
 }: {
   as: 'h2' | 'h3' | 'dt'
   text: string
+  /** The text's Dhivehi part. */
+  dv?: string | null
   align: TextAlign | null | undefined
   className: string
   /** Weight classes for Latin and Thaana text. */
@@ -123,14 +127,15 @@ function Heading({
   id?: string
 }) {
   const { formAlign } = useContext(AnswerContext)
+  const lead = leadText(text, dv)
   return (
     <Tag
       id={id}
-      {...textProps(text)}
-      className={cn(className, textLang(text) === 'dv' ? thaana : latin, alignClass(align, formAlign, textDirection(text)))}
+      {...textProps(lead)}
+      className={cn(className, textLang(lead) === 'dv' ? thaana : latin, alignClass(align, formAlign, textDirection(lead)))}
     >
-      {/* Auto alignment: a bilingual text is one row, English left and Dhivehi right. */}
-      <FormText text={text} split={explicitAlign(align, formAlign) === null} />
+      {/* Auto alignment: both parts in one row, English left and Dhivehi right; else stacked. */}
+      <FormText text={text} dv={dv} split={explicitAlign(align, formAlign) === null} />
     </Tag>
   )
 }
@@ -186,8 +191,8 @@ export function AnswerValue({ field, value, row }: { field: FieldElement; value:
         <div className="pt-0.5 [&>[data-slot=badge]]:me-1.5 [&>[data-slot=badge]]:mb-1.5">
           {chosen.map((o) => (
             <Chip key={o.value}>
-              <bdi {...textProps(o.label)}>
-                <FormText text={o.label} split={explicitAlign(field.align, formAlign) === null && 'inline'} />
+              <bdi {...textProps(leadText(o.label, o.labelDv))}>
+                <FormText text={o.label} dv={o.labelDv} split={explicitAlign(field.align, formAlign) === null && 'inline'} />
               </bdi>
             </Chip>
           ))}
@@ -285,7 +290,7 @@ function Question({ field, data, scope }: { field: FieldElement; data: Data; sco
   const skipped = !isVisible(field.id, scope)
   // Like the live form, the question is one block in its label's direction and alignment; the
   // answer keeps its own direction inside it.
-  const place = placement(field.label, field.align, formAlign)
+  const place = placement(leadText(field.label, field.labelDv), field.align, formAlign)
   return (
     <dl
       className="flex h-full flex-col gap-1.5"
@@ -294,8 +299,8 @@ function Question({ field, data, scope }: { field: FieldElement; data: Data; sco
       lang={place.lang}
       style={place.text}
     >
-      {field.label.trim() ? (
-        <Heading as="dt" text={field.label} align={field.align} className="text-sm text-muted-foreground" latin="font-medium" thaana="font-normal" />
+      {leadText(field.label, field.labelDv).trim() ? (
+        <Heading as="dt" text={field.label} dv={field.labelDv} align={field.align} className="text-sm text-muted-foreground" latin="font-medium" thaana="font-normal" />
       ) : (
         <dt className="text-sm font-medium text-muted-foreground">
           <En>Untitled question</En>
@@ -343,24 +348,25 @@ function ReadElement({ el, data, scope }: { el: Element; data: Data; scope?: Sco
       return <Question field={el} data={data} scope={scope} />
     case 'content':
       if (el.contentType === 'divider') return <Separator className="my-2" />
-      if (!el.text) return null
+      if (!el.text && !el.textDv) return null
       return el.contentType === 'heading' ? (
-        <Heading as="h3" text={el.text} align={el.align} className="text-xl tracking-tight" latin="df-label" thaana="df-label" />
+        <Heading as="h3" text={el.text ?? ''} dv={el.textDv} align={el.align} className="text-xl tracking-tight" latin="df-label" thaana="df-label" />
       ) : (
-        <div {...textProps(el.text)}>
+        <div {...textProps(leadText(el.text, el.textDv))}>
           <Markdown
-            text={el.text}
+            text={el.text ?? ''}
+            dv={el.textDv}
             className="text-base text-muted-foreground"
             align={explicitAlign(el.align, formAlign) ?? 'auto'}
             measure
-            rtl={textDirection(el.text) === 'rtl'}
+            rtl={textDirection(leadText(el.text, el.textDv)) === 'rtl'}
           />
         </div>
       )
     case 'section':
       return (
         <section className="flex flex-col gap-4">
-          {el.title && <Heading as="h3" text={el.title} align={el.align} className="text-lg" latin="df-label" thaana="df-label" />}
+          {(el.title || el.titleDv) && <Heading as="h3" text={el.title ?? ''} dv={el.titleDv} align={el.align} className="text-lg" latin="df-label" thaana="df-label" />}
           <div className="@min-[32rem]:border-s @min-[32rem]:ps-4">
             <ReadElements elements={el.elements ?? []} data={data} scope={scope} />
           </div>
@@ -370,7 +376,7 @@ function ReadElement({ el, data, scope }: { el: Element; data: Data; scope?: Sco
       const rows = Array.isArray(data[el.id]) ? (data[el.id] as Data[]) : []
       return (
         <section className="flex flex-col gap-3" data-question={el.id}>
-          <Heading as="h3" text={el.label} align={el.align} className="text-sm text-muted-foreground" latin="font-medium" thaana="font-normal" />
+          <Heading as="h3" text={el.label} dv={el.labelDv} align={el.align} className="text-sm text-muted-foreground" latin="font-medium" thaana="font-normal" />
           {rows.length ? (
             rows.map((row, i) => (
               <div key={i} className="flex break-inside-avoid flex-col gap-4 rounded-md border p-4">
@@ -416,13 +422,14 @@ export function Answers({
             {n > 0 && <Separator />}
             <section
               className="flex flex-col gap-6"
-              aria-labelledby={page.title || pages.length > 1 ? `page-${page.id}` : undefined}
+              aria-labelledby={page.title || page.titleDv || pages.length > 1 ? `page-${page.id}` : undefined}
             >
-              {page.title ? (
+              {page.title || page.titleDv ? (
                 <Heading
                   as="h2"
                   id={`page-${page.id}`}
-                  text={page.title}
+                  text={page.title ?? ''}
+                  dv={page.titleDv}
                   align={page.align}
                   className="df-page-title text-xl"
                   latin="font-[650] tracking-tight"

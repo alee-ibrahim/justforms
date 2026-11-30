@@ -2,7 +2,7 @@
   "name": "repeaters",
   "description": "Repeater children are evaluated per row; sibling references resolve within the same row",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Vector"
     },

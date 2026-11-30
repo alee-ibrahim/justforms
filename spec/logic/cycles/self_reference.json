@@ -2,7 +2,7 @@
   "name": "self_reference",
   "expect": "cycle",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Cycle"
     },

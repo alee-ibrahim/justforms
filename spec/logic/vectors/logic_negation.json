@@ -2,7 +2,7 @@
   "name": "logic_negation",
   "description": "not around leaves and groups, single-item groups",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Vector"
     },

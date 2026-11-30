@@ -15,7 +15,7 @@ import {
 } from './inline-edit'
 
 const form = (): Form => ({
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title: 'Registration' },
   pages: [
     {

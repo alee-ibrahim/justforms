@@ -9,6 +9,7 @@ import type { Condition, Element, Form } from '@/schema'
 import { blockInfo, blockLabel } from './block-types'
 import { allElements } from './tree'
 import { opsFor } from './logic-text'
+import { joinText } from '@/schema/texts'
 
 export interface Problem {
   /** Element or page id to select, or null for form settings. */
@@ -37,11 +38,11 @@ function conditionProblems(form: Form, cond: Condition | null | undefined, owner
 export function elementProblems(form: Form, el: Element): string[] {
   const out: string[] = []
   const repeater = buildIndex(form).elements.get(el.id)?.repeaterId ?? null
-  if ((el.kind === 'field' || el.kind === 'repeater') && !(el.label ?? '').trim())
+  if ((el.kind === 'field' || el.kind === 'repeater') && !joinText(el.label, el.labelDv))
     out.push('Add a label so people know what to answer')
-  if (el.kind === 'content' && (el.contentType === 'heading' || el.contentType === 'paragraph') && !el.text?.trim())
+  if (el.kind === 'content' && (el.contentType === 'heading' || el.contentType === 'paragraph') && !joinText(el.text, el.textDv))
     out.push('Add text or remove this block')
-  if (el.kind === 'field' && (el.type === 'single_choice' || el.type === 'multi_choice') && el.options.some((o) => !(o.label ?? '').trim()))
+  if (el.kind === 'field' && (el.type === 'single_choice' || el.type === 'multi_choice') && el.options.some((o) => !joinText(o.label, o.labelDv)))
     out.push('Give every option a label')
   if (el.kind === 'field' && el.type === 'multi_choice' && (el.minSelected ?? 0) > el.options.length)
     out.push(`Add options or lower “Select at least”: nobody can select ${el.minSelected} of ${el.options.length}`)
@@ -76,7 +77,7 @@ export function cycleText(form: Form): string | null {
 
 export function formProblems(form: Form): Problem[] {
   const out: Problem[] = []
-  if (!form.settings.title.trim()) out.push({ target: null, pageIndex: null, message: 'Give the form a title' })
+  if (!joinText(form.settings.title, form.settings.titleDv)) out.push({ target: null, pageIndex: null, message: 'Give the form a title' })
   const index = buildIndex(form)
   for (const info of index.elements.values())
     for (const message of elementProblems(form, info.element))

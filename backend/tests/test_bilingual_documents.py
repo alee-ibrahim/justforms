@@ -1,5 +1,7 @@
-"""Forms that mix English and Dhivehi (schemaVersion 2): every text takes its own direction,
-and alignment follows ``align`` on the element, then ``settings.align``, then the text."""
+"""Forms that mix English and Dhivehi: every text takes its own direction, and alignment
+follows ``align`` on the element, then ``settings.align``, then the text. The documents are
+written as schemaVersion 2 (one string per text), so their bilingual texts are split into an
+English and a Dhivehi part when they are read, as stored forms are."""
 
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ import pypdfium2 as pdfium
 from app.answers import answer_text
 from app.notifications import emails
 from app.pdf.render import PdfInput, render_pdf
+from app.schemas.bilingual import pair_of
 from app.schemas.form import Form
 from tests.helpers import field
 
@@ -33,7 +36,7 @@ def _mixed_form(**settings: Any) -> Form:
     return _form(
         {"kind": "content", "id": "h", "contentType": "heading", "text": "ބައި 1 / Part 1"},
         field("name", label=MIXED, align="right"),
-        field("dv_name", label="ނަން"),
+        field("dv_name", label="ފުރިހަމަ ނަން"),
         field("email", "email", label="Email", align="center"),
         {
             "kind": "field",
@@ -162,7 +165,7 @@ def _receipt(form: Form) -> str:
     msg = emails.receipt_message(
         org_name="Example Office",
         form=form,
-        title=form.settings.title,
+        title=pair_of(form.settings, "title"),
         reference="#0007",
         submitted=datetime(2026, 11, 1, tzinfo=UTC),
         tz=ZoneInfo("UTC"),
@@ -182,23 +185,24 @@ def _div(html: str, inner: str) -> str:
 def test_email_gives_every_text_its_own_direction_and_alignment() -> None:
     form = _mixed_form(successMessage="ޝުކުރިއްޔާ")
     html = _receipt(form)
-    # The mixed label reads left to right (English first) but is aligned right (its align).
-    label = _div(html, "Name / ")
+    # The label's two parts read left to right (English first), aligned right (its align):
+    # stacked, the Dhivehi part in the Thaana face.
+    label = _div(html, '<div lang="en" dir="ltr">Name</div>')
     assert 'dir="ltr"' in label and 'lang="en"' in label and 'align="right"' in label
-    assert "Noto Sans Thaana" in label
+    assert re.search(r'<div lang="dv" dir="rtl" style="[^"]*Noto Sans Thaana[^"]*">ނަން</div>', html)
     # Its Latin answer: left to right, aligned with its question.
     answer = _div(html, "Aminath")
     assert 'dir="ltr"' in answer and 'align="right"' in answer
     # A Thaana label and answer: right to left, Thaana face and scale.
-    dv_label = _div(html, "ނަން<")
+    dv_label = _div(html, "ފުރިހަމަ ނަން<")
     assert 'dir="rtl"' in dv_label and 'lang="dv"' in dv_label and 'align="right"' in dv_label
     assert "font-size:16px" in dv_label
     dv_answer = _div(html, "އާމިނަތު")
     assert 'dir="rtl"' in dv_answer and "font-size:18px" in dv_answer
     # Centred English question.
     assert 'align="center"' in _div(html, "Email")
-    # The title (English first) takes its own direction; with auto alignment the bilingual
-    # title is one row, English at the left and Dhivehi at the right.
+    # The title (English first) takes its own direction; with auto alignment its two parts
+    # are one row, English at the left and Dhivehi at the right.
     title = _div(html, '<table role="presentation" width="100%"')
     assert 'dir="ltr"' in title and 'align="left"' in title
     assert re.search(r'<td lang="en" dir="ltr" align="left"[^>]*>Application form</td>', html)
@@ -212,7 +216,10 @@ def test_email_gives_every_text_its_own_direction_and_alignment() -> None:
 
 def test_email_title_alignment_and_isolation() -> None:
     form = _mixed_form(titleAlign="center")
-    assert 'align="center"' in _div(_receipt(form), "Application form / ")
+    # An explicit alignment stacks the parts, English first, both centred.
+    assert 'align="center"' in _div(
+        _receipt(form), '<div lang="en" dir="ltr">Application form</div>'
+    )
     dv = _form(field("a", label="A"), title="ފޯމު")
     msg = emails.receipt_message(
         org_name="Example Office",
@@ -513,12 +520,29 @@ def test_pdf_splits_bilingual_texts_english_left_dhivehi_right() -> None:
     doc.close()
 
 
-def test_pdf_explicit_alignment_keeps_bilingual_text_whole() -> None:
+def test_pdf_explicit_alignment_stacks_the_two_parts() -> None:
     doc = pdfium.PdfDocument(_split_pdf(_split_form(align="left")))
     page = doc[0]
     width = page.get_width()
+    # English on its own line, the Dhivehi part on the next one, both at the left.
     x, thaana = _thaana_xs_on_line(page, "Full")
-    assert x < width / 4 and thaana and max(thaana) < width / 2
+    assert x < width / 4 and not thaana
+    # Char boxes are (left, bottom, right, top). Thaana extraction order differs from the
+    # logical text, so find the Dhivehi part by position: the line right under "Full".
+    tp = page.get_textpage()
+    try:
+        full = tp.get_text_range()
+        _l, bottom, _r, _t = tp.get_charbox(full.find("Full"))
+        below = [
+            box[0]
+            for j, ch in enumerate(full)
+            if "ހ" <= ch <= "޿"
+            for box in [tp.get_charbox(j)]
+            if bottom - 30 < box[3] <= bottom + 1
+        ]
+    finally:
+        tp.close()
+    assert below and max(below) < width / 2
     doc.close()
 
 

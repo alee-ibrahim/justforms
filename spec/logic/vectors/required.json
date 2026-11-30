@@ -2,7 +2,7 @@
   "name": "required",
   "description": "required OR requiredIf, only for visible fields; requiredIf reads effective answers",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Vector"
     },

@@ -2,7 +2,7 @@
   "name": "sections",
   "description": "Section visibility propagates to all descendants; sections contribute no answer keys",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Vector"
     },

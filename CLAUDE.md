@@ -34,7 +34,7 @@ external secrets operator").
   operator-supplied fonts and is git-ignored.
 - `deploy/helm/justforms/` — Helm chart (migration hook, hardening, optional HPA/PDB/HTTPRoute). Every value and Secret key is in its README. Local storage = PVC; S3 = `storage.s3.*` + `existingSecret`.
 - `docs/` — design docs (`docs/DESIGN.md`).
-- `spec/` — generated `form-schema.v2.json`, shared logic vectors (`logic/vectors`), cycle fixtures
+- `spec/` — generated `form-schema.v3.json`, shared logic vectors (`logic/vectors`), cycle fixtures
   (`logic/cycles`) and examples. Run by both pytest and vitest.
 
 ## Tooling
@@ -52,15 +52,23 @@ external secrets operator").
   write English strings inline. No i18next, no locale bundles, no UI language/direction toggle;
   `<html>` stays `lang="en" dir="ltr"`. Inside right-to-left content render English strings
   through `<En>` / `Msg` (`renderer/msg.tsx`) (see docs/DESIGN.md §16 for the direction rules).
-- **Forms have no language** (`schemaVersion` 2). One form may hold English and Dhivehi side by
-  side, even in one label ("Name / ނަން"). Every piece of form text (every line of multi-line
-  text) takes its direction from its dominant script (more Thaana or more Latin words; a tie
+- **Forms have no language** (`schemaVersion` 3). Every translatable text `x` has an optional
+  Dhivehi twin `xDv` (`label`/`labelDv`, `title`/`titleDv`, an option's `label`/`labelDv`,
+  `settings.submitLabelDv`, the "Other" choice's `otherLabel`/`otherHelp`/`otherPlaceholder`...),
+  both plain strings; either may be empty. The builder edits them as two boxes (English, Dhivehi;
+  `BilingualField`, `InlineText dv`), auto-growing textareas. Shown with both parts: English left,
+  Dhivehi right on one row (wrapping to English on top), stacked for an explicit alignment
+  (`FormText dv`, `Markdown dv`, `FormLines dv`; server: `PairText` in emails and the PDF);
+  plain-text slots use `joinText` / `joined` ("English / Dhivehi"). Mixed text in one part is
+  never split at display time: the upgrade to v3, imports, AI output and the builder move it into
+  the parts (`splitPair` / `split_pair`, vectors `spec/bilingual/split.json`). New translatable
+  text needs its `Dv` twin and an entry in `ELEMENT_TEXTS` (bilingual.py). Every piece of form
+  text (every line of multi-line text) takes its direction from its dominant script (more Thaana or more Latin words; a tie
   goes to the first strong character; Thaana → RTL, Latin → LTR): use the twins
   `frontend/src/schema/direction.ts` / `backend/app/schemas/direction.py` (`textDirection`,
   `textLang`, `textProps`, `resolveAlign`, `textLines`, `isolateRuns`, `bilingualParts`; shared
-  vectors in `spec/direction/vectors.json`). With `auto` alignment a one-line text that is one
-  English and one Dhivehi block is split (`FormText split`, `Bilingual`): English left, Dhivehi
-  right. Multi-line text goes through `Markdown` / `FormLines` (one
+  vectors in `spec/direction/vectors.json`). A block takes its direction from its primary part
+  (`leadText`), else its Dhivehi part. Multi-line text goes through `Markdown` / `FormLines` (one
   block per line, each in its own direction); textareas use `PER_LINE`.
   Wherever form text is edited or shown, set `lang`/`dir` from **that text** (`textProps(text)`,
   or the renderer's `placement()` for blocks), render it with `<FormText text>` (marks the
@@ -74,8 +82,8 @@ external secrets operator").
   type Dhivehi with their device's keyboard; boxes only follow what is typed (`dir`/`lang` from
   the dominant script). Don't add a keyboard toggle or a per-question typing setting.
 - **Markers after form text** (the required "*") follow the text isolated in a `<bdi dir>` (the
-  label's own direction), so mixed labels never pull the marker to the wrong side; in a split
-  bilingual label it follows the English part. The "*" is `aria-hidden`; the control carries
+  label's own direction), so mixed labels never pull the marker to the wrong side; in a label
+  with both parts it follows the English part. The "*" is `aria-hidden`; the control carries
   `aria-required` (or the label a screen-reader "required"). A label already ending in "*" gets no second one.
 - Use **logical** Tailwind classes in renderer/form components that display form content (the lint
   enforces them everywhere): `ms-*`/`me-*`, `ps-*`/`pe-*`, `start-*`/`end-*`, `text-start`/`text-end`,
@@ -89,7 +97,7 @@ external secrets operator").
 - The form definition lives in `backend/app/schemas/form.py` (Form → pages → fields).
   Database tables, API payloads, the renderer, validation and importers derive from it.
   Change the schema first, then everything else. After changing it run `just spec` (exports
-  `spec/form-schema.v2.json`, regenerates `frontend/src/schema/generated/`); CI fails on stale files.
+  `spec/form-schema.v3.json`, regenerates `frontend/src/schema/generated/`); CI fails on stale files.
 - The rule engine has twins (`backend/app/logic`, `frontend/src/logic`). Change both together and add a
   vector to `spec/logic/vectors` for every behaviour change or fix.
 - Answer validation also has twins (`backend/app/validation/answers.py`, `frontend/src/renderer/validation.ts`)
@@ -97,7 +105,7 @@ external secrets operator").
   (run by pytest and vitest).
 - ID-number presets are data in `backend/app/schemas/id_presets.json` (exported to `spec/id-presets.v1.json`
   and the frontend by `just spec`); a preset's pattern and normalising run in both validation twins.
-- Form text is plain strings (English, Dhivehi or both), never `{en, dv}` objects;
+- Form text is plain strings, never `{en, dv}` objects: a Dhivehi part is a sibling `xDv` key;
   field/page keys are snake_case and unique per form.
 - Backend config comes from env vars with the `JUSTFORMS_` prefix (`app/config.py`). No secrets in the repo.
 

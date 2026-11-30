@@ -3,7 +3,7 @@
 import type { Form } from '@/schema'
 
 export const SAMPLE_EN: Form = {
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: {
     title: 'Youth programme application',
     description: 'It takes about five minutes. You can come back to it before you submit.',
@@ -41,7 +41,7 @@ export const SAMPLE_EN: Form = {
 } as Form
 
 export const SAMPLE_DV: Form = {
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title: 'ޒުވާނުންގެ ޕްރޮގްރާމަށް ހުށަހަޅާ ފޯމު' },
   pages: [
     {

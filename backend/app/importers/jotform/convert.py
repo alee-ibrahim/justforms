@@ -23,6 +23,7 @@ from app.importers.jotform.model import (
     ReportItem,
 )
 from app.importers.jotform.text import IdPool, option_values, snake
+from app.schemas.bilingual import split_document
 from app.schemas.direction import is_rtl
 from app.schemas.form import SCHEMA_VERSION, Form
 
@@ -927,7 +928,8 @@ def convert(
         report.notes.append(
             "Collapsible sections are shown open, one after another on the same page."
         )
-    form = Form.model_validate(doc).dump()
+    # Bilingual labels ("Yes ޔާހެއް") move into their English and Dhivehi parts.
+    form = Form.model_validate(split_document(doc)).dump()
     return Conversion(
         form=form,
         report=report,

@@ -1,5 +1,5 @@
 /**
- * Form schema types and structural validation, derived from spec/form-schema.v2.json
+ * Form schema types and structural validation, derived from spec/form-schema.v3.json
  * (which is exported from the canonical Pydantic models in backend/app/schemas/form.py).
  *
  * Structural validation only: cross-element rules (unique ids, references, cycles) are
@@ -15,7 +15,7 @@ import type {
   RepeaterElement,
   SectionElement,
 } from './generated/form'
-import spec from './generated/form-schema.v2.json'
+import spec from './generated/form-schema.v3.json'
 
 export type * from './generated/form'
 
@@ -26,7 +26,7 @@ export type FieldType = FieldElement['type']
 export type ContainerElement = SectionElement | RepeaterElement
 export type { Condition }
 
-export const SCHEMA_VERSION = '2'
+export const SCHEMA_VERSION = '3'
 export const ID_PATTERN = /^[a-z][a-z0-9_]{0,62}$/
 
 export const FIELD_TYPES = [

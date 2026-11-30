@@ -158,7 +158,7 @@ describe('ChangeList', () => {
 })
 
 const form = (title: string): Form => ({
-  schemaVersion: '2',
+  schemaVersion: '3',
   settings: { title },
   pages: [{ id: 'page_1', elements: [] }],
 })

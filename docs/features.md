@@ -25,12 +25,20 @@ reasoning behind each part see the [design document](DESIGN.md).
 
 ## Languages: English and Dhivehi
 
-A form can be **English, Dhivehi or both**, even in one label ("Name / ނަން"). Every piece of
-text takes its own direction: Dhivehi is right to left in Thaana fonts, English left to right,
-and answer boxes switch as people type (Dhivehi is typed with the device's own keyboard).
-Alignment is yours to set: Auto (follows the
-text), Left, Center or Right, for the whole form and for each question, heading or page. The
-builder, the public form, the submissions view, emails and the signed PDF all follow it.
+A form can be **English, Dhivehi or both**. Every text (title, description, page titles, question
+labels, help text, placeholders, options, headings, paragraphs, button texts, the message after
+submitting, the "Other" choice) has an **English box and a Dhivehi box** in the builder; fill
+either or both. When both are filled they are shown the same way everywhere: English at the left,
+Dhivehi at the right on one row, and, when there isn't room (a phone, a long label), English on
+top with Dhivehi below at the right. Dhivehi is right to left in Thaana fonts, about 1.3x the
+English size; answer boxes switch direction as people type (Dhivehi is typed with the device's
+own keyboard). Long titles and labels wrap in their boxes instead of scrolling sideways. Forms
+made before this split, imports and the AI assistant's suggestions that mix both languages in
+one text ("Yes ޔާހެއް") are moved into the two boxes automatically when the text is clearly one
+English and one Dhivehi part. Alignment is yours to set: Auto (English left, Dhivehi right),
+Left, Center or Right (the two parts stacked, English first), for the whole form and for each
+question, heading or page. The builder, the public form, the submissions view, emails, the
+signed PDF and Excel exports (`English / Dhivehi` headers) all follow it.
 Everything around the form (the studio, the public form's buttons and messages, emails, the
 verify page and the PDF's labels) is English.
 

@@ -19,6 +19,7 @@ import { textLang } from '@/schema/direction'
 
 import { insightsApi } from './api'
 import { funnel, kinds } from './friction-lib'
+import { joinText } from '@/schema/texts'
 
 const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0)
 
@@ -28,7 +29,7 @@ export function FrictionCard({ formId, schema }: { formId: string; schema?: Form
   const data = query.data
   const labelOf = (key: string) => {
     const el = index?.elements.get(key)?.element
-    return (el && 'label' in el && el.label?.trim()) || key
+    return (el && 'label' in el && joinText(el.label, el.labelDv)) || key
   }
   const pageName = (key: string) => {
     const i = schema?.pages.findIndex((p) => p.id === key) ?? -1

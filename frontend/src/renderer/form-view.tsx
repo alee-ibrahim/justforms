@@ -17,6 +17,7 @@ import { evaluate, type Evaluation } from '@/logic/engine'
 import type { Brand, ThemeOptions } from '@/lib/branding'
 import { cn } from '@/lib/utils'
 import { FormText } from '@/thaana/form-text'
+import { joinText, leadText } from '@/schema/texts'
 import type { Element, FieldElement, Form } from '@/schema'
 import { formDirection, hasThaana, textDirection, textLang } from '@/schema/direction'
 
@@ -207,7 +208,12 @@ export function FormRenderer({
   const path = ev?.path.length ? ev.path : form.pages.map((p) => p.id)
   const pageIndexInPath = Math.max(0, path.indexOf(pageId))
   const page = form.pages.find((p) => p.id === pageId) ?? form.pages[0]
-  const pagePlace = placement(page.title || page.description, page.align, form.settings.align, sheetDir)
+  const pagePlace = placement(
+    leadText(page.title, page.titleDv) || leadText(page.description, page.descriptionDv),
+    page.align,
+    form.settings.align,
+    sheetDir,
+  )
   // The form as its own page: not the studio preview, not embedded in another website.
   const fullPage = frame === 'page' && !embed
   const isLast = pageIndexInPath >= path.length - 1
@@ -403,7 +409,7 @@ export function FormRenderer({
         const p: AnswerPath = s ? { id: el.id, ...s } : { id: el.id }
         const problem = checkAnswer(el, getValue(p), isRequired(el.id, s))
         if (problem)
-          out.push({ key: pathKey(p), path: p, message: problemMessage(el, problem), label: el.label, code: problem.code })
+          out.push({ key: pathKey(p), path: p, message: problemMessage(el, problem), label: joinText(el.label, el.labelDv), code: problem.code })
       }
     }
     visit(pageEls)
@@ -436,7 +442,7 @@ export function FormRenderer({
     setAnnounce(
       <>
         <En>{fmt(msgs.stepOf, { n, total: path.length })}</En>
-        {nextPage?.title && <>: {nextPage.title}</>}
+        {nextPage && joinText(nextPage.title, nextPage.titleDv) && <>: {joinText(nextPage.title, nextPage.titleDv)}</>}
       </>,
     )
   }
@@ -500,7 +506,7 @@ export function FormRenderer({
           key: pathKey(p),
           path: p,
           message: field ? problemMessage(field, e) : msgs.answerThis,
-          label: field?.label ?? '',
+          label: field ? joinText(field.label, field.labelDv) : '',
           code: e.code,
         }
       })
@@ -575,7 +581,7 @@ export function FormRenderer({
         <div className="flex flex-col gap-1">
           {!embed && <FormLogo form={form} brand={brand} theme={theme} />}
           <p className="text-base text-muted-foreground" {...titlePlace(form)}>
-            <FormText text={form.settings.title} split={titleSplit(form)} />
+            <FormText text={form.settings.title} dv={form.settings.titleDv} split={titleSplit(form)} />
           </p>
         </div>
         {phase === 'done' ? (
@@ -613,9 +619,9 @@ export function FormRenderer({
           key={pageId}
           className="flex flex-col gap-[var(--df-space,2rem)] duration-120 animate-in fade-in motion-reduce:animate-none"
         >
-          {(page.title || page.description) && (
+          {(page.title || page.titleDv || page.description || page.descriptionDv) && (
             <div className="flex flex-col gap-1">
-              {page.title && (
+              {(page.title || page.titleDv) && (
                 <h2
                   ref={titleRef}
                   tabIndex={-1}
@@ -627,13 +633,14 @@ export function FormRenderer({
                     pagePlace.lang === 'dv' ? 'font-bold' : 'font-[650] tracking-tight',
                   )}
                 >
-                  <FormText text={page.title} split={pagePlace.align === 'auto'} />
+                  <FormText text={page.title ?? ''} dv={page.titleDv} split={pagePlace.align === 'auto'} />
                 </h2>
               )}
-              {page.description && (
+              {(page.description || page.descriptionDv) && (
                 <div dir={pagePlace.dir} lang={pagePlace.lang}>
                   <Markdown
-                    text={page.description}
+                    text={page.description ?? ''}
+                    dv={page.descriptionDv}
                     className="text-base text-muted-foreground"
                     align={pagePlace.align}
                     measure
@@ -712,8 +719,8 @@ export function FormRenderer({
           {pageIndexInPath > 0 && (
             <Button type="button" variant="outline" className="h-12 px-4 text-base" onClick={back}>
               <ChevronLeftIcon className="rtl:rotate-180" />
-              {form.settings.backLabel?.trim() ? (
-                <ButtonText text={form.settings.backLabel.trim()} />
+              {joinText(form.settings.backLabel, form.settings.backLabelDv) ? (
+                <ButtonText text={form.settings.backLabel} dv={form.settings.backLabelDv} />
               ) : (
                 <En>{msgs.back}</En>
               )}
@@ -726,10 +733,10 @@ export function FormRenderer({
             disabled={pageUploading || phase === 'submitting'}
             aria-describedby={pageUploading ? 'upload-wait' : undefined}
           >
-            {isLast && form.settings.submitLabel?.trim() ? (
-              <ButtonText text={form.settings.submitLabel.trim()} />
-            ) : !isLast && form.settings.nextLabel?.trim() ? (
-              <ButtonText text={form.settings.nextLabel.trim()} />
+            {isLast && joinText(form.settings.submitLabel, form.settings.submitLabelDv) ? (
+              <ButtonText text={form.settings.submitLabel} dv={form.settings.submitLabelDv} />
+            ) : !isLast && joinText(form.settings.nextLabel, form.settings.nextLabelDv) ? (
+              <ButtonText text={form.settings.nextLabel} dv={form.settings.nextLabelDv} />
             ) : (
               <En>{isLast ? msgs.submit : msgs.next}</En>
             )}
@@ -750,7 +757,7 @@ export function FormRenderer({
       <DirectionProvider dir={sheetDir}>
         <div
           dir={sheetDir}
-          lang={textLang(form.settings.title)}
+          lang={textLang(leadText(form.settings.title, form.settings.titleDv))}
           {...themeAttrs(theme)}
           data-df-frame={fullPage ? 'page' : undefined}
           data-accent={accent ? '' : undefined}
@@ -783,24 +790,31 @@ export function FormRenderer({
   )
 }
 
-/** A form-defined button text (Back / Next / Submit): its own direction inside the button. */
-function ButtonText({ text }: { text: string }) {
+/** A form-defined button text (Back / Next / Submit): its own direction inside the button;
+ * both parts in one inline row. */
+function ButtonText({ text, dv }: { text?: string | null; dv?: string | null }) {
+  const lead = leadText(text?.trim(), dv?.trim())
   return (
-    <bdi dir={textDirection(text)} lang={textLang(text)}>
-      <FormText text={text} split="inline" />
+    <bdi dir={textDirection(lead)} lang={textLang(lead)}>
+      <FormText text={text?.trim() ?? ''} dv={dv} split="inline" />
     </bdi>
   )
 }
 
+/** Placement of the form title (header alignment, else the form default). */
+function titlePlacement(form: Form) {
+  return placement(leadText(form.settings.title, form.settings.titleDv), form.settings.titleAlign, form.settings.align)
+}
+
 /** `dir`/`lang`/alignment of the form title (header alignment, else the form default). */
 function titlePlace(form: Form) {
-  const p = placement(form.settings.title, form.settings.titleAlign, form.settings.align)
+  const p = titlePlacement(form)
   return { dir: p.dir, lang: p.lang, style: p.text }
 }
 
 /** True when a bilingual form title is shown split (auto alignment). */
 function titleSplit(form: Form): boolean {
-  return placement(form.settings.title, form.settings.titleAlign, form.settings.align).align === 'auto'
+  return titlePlacement(form).align === 'auto'
 }
 
 const LOGO_SIZE = { s: 'h-6 max-w-32', m: 'h-8 max-w-48', l: 'h-14 max-w-80' } as const
@@ -813,7 +827,8 @@ function FormLogo({ form, brand, theme }: { form: Form; brand?: Brand | null; th
   const url = own ? theme.logoUrl : brand?.logoUrl
   const dark = own ? theme.logoDarkUrl : brand?.logoDarkUrl
   if (!url || theme.logoPlacement === 'hidden') return null
-  const alt = theme.logoOwn ? form.settings.title : (brand?.name ?? form.settings.title)
+  const title = joinText(form.settings.title, form.settings.titleDv)
+  const alt = theme.logoOwn ? title : (brand?.name ?? title)
   const img = cn('block w-auto object-contain', LOGO_SIZE[theme.logoSize ?? 'm'])
   const pictures = (
     <>
@@ -857,8 +872,13 @@ export function FormHeader({
   title?: ReactNode
   description?: ReactNode
 }) {
-  const place = placement(form.settings.title, form.settings.titleAlign, form.settings.align)
-  const descPlace = placement(form.settings.description, form.settings.titleAlign, form.settings.align, place.dir)
+  const place = titlePlacement(form)
+  const descPlace = placement(
+    leadText(form.settings.description, form.settings.descriptionDv),
+    form.settings.titleAlign,
+    form.settings.align,
+    place.dir,
+  )
   const logo = theme.logoPlacement !== 'hidden'
   const center = theme.logoPlacement === 'center'
   const hasLogo = theme.logoUrl !== undefined ? !!theme.logoUrl : !!brand?.logoUrl
@@ -887,14 +907,15 @@ export function FormHeader({
         style={place.text}
         className={cn('df-title text-2xl font-bold sm:text-3xl', place.lang === 'en' && 'tracking-tight')}
       >
-        {title ?? <FormText text={form.settings.title} split={place.align === 'auto'} />}
+        {title ?? <FormText text={form.settings.title} dv={form.settings.titleDv} split={place.align === 'auto'} />}
       </h1>
       {description !== undefined
         ? description
-        : form.settings.description && (
+        : (form.settings.description || form.settings.descriptionDv) && (
             <div dir={descPlace.dir} lang={descPlace.lang}>
               <Markdown
-                text={form.settings.description}
+                text={form.settings.description ?? ''}
+                dv={form.settings.descriptionDv}
                 className="text-base text-muted-foreground"
                 align={descPlace.align}
                 measure

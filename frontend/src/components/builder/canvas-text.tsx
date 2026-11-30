@@ -23,9 +23,12 @@ import { idPresetOf } from '@/renderer/id-presets'
 import { ltrRun, MSG } from '@/renderer/messages'
 import type { FieldElement, Form, Option } from '@/schema'
 import { textDirection, type TextDirection } from '@/schema/direction'
+import { withDv } from '@/schema/text-parts'
+import { joinText, leadText } from '@/schema/texts'
 import { placement } from '@/renderer/util'
+import { Markdown } from '@/renderer/markdown'
 
-import { focusInlineText, insertOption, moveOption, removeOption, renameOption, setAllowOther, setSettingsText, textKey } from './inline-edit'
+import { focusInlineText, insertOption, moveOption, removeOption, renameOption, setAllowOther, setElementText, setSettingsText, textKey } from './inline-edit'
 import { type EditControls, InlineText } from './inline-text'
 import { useActivate, useBuilder, useStore } from './store'
 import { updateElement } from './tree'
@@ -49,17 +52,20 @@ export function PlaceholderControl({ field, active }: { field: FieldElement; act
   const { dir } = useRenderer()
   const activate = useActivate({ type: 'element', id: field.id })
   const value = ('placeholder' in field ? field.placeholder : undefined) ?? ''
+  const dv = ('placeholderDv' in field ? field.placeholderDv : undefined) ?? ''
   // An ID number shows its preset's placeholder (A123456) until the owner writes their own.
   const preset = idPresetOf(field)
   const shown = {
     ...field,
-    placeholder: value || preset?.placeholder || (active ? ltrRun('Add placeholder text…') : undefined),
+    placeholder: joinText(value, dv) || preset?.placeholder || (active ? ltrRun('Add placeholder text…') : undefined),
+    placeholderDv: undefined,
   } as FieldElement
   const latin = field.type === 'email' || field.type === 'phone' || field.type === 'number' || !!preset
   return (
     <InlineText
       editKey={textKey.element(field.id, 'placeholder')}
       value={value}
+      dv={latin ? undefined : dv}
       name="placeholder"
       dir={latin ? 'ltr' : textDirection(field.label, dir)}
       variant="box"
@@ -73,14 +79,14 @@ export function PlaceholderControl({ field, active }: { field: FieldElement; act
           <FieldControl field={shown} path={{ id: field.id }} invalid={false} />
         </div>
       }
-      onCommit={(text) => store.edit((f) => setPlaceholder(f, field.id, text))}
+      onCommit={(text, dv) => store.edit((f) => setPlaceholder(f, field.id, text, dv))}
     />
   )
 }
 
-function setPlaceholder(form: Form, id: string, text: string): Form {
+function setPlaceholder(form: Form, id: string, text: string, dv: string): Form {
   return updateElement(form, id, (el) => {
-    const out = { ...el } as Record<string, unknown>
+    const out = withDv({ ...el }, 'placeholder', dv) as Record<string, unknown>
     if (text.trim()) out.placeholder = text
     else delete out.placeholder
     return out as unknown as typeof el
@@ -121,7 +127,7 @@ function OptionRow({
   compact: boolean
 }) {
   const store = useStore()
-  const { dir } = useRenderer()
+  const { dir, form } = useRenderer()
   const activate = useActivate({ type: 'element', id: field.id })
   const { setNodeRef, setActivatorNodeRef, transform, transition, isDragging, attributes, listeners } = useSortable({
     id: option.value,
@@ -197,6 +203,8 @@ function OptionRow({
         <InlineText
           editKey={key}
           value={option.label}
+          dv={option.labelDv ?? ''}
+          split={placement(leadText(field.label, field.labelDv), field.align, form.settings.align).align === 'auto'}
           name={`option ${index + 1}`}
           dir={textDirection(field.label, dir)}
           active={active}
@@ -207,7 +215,7 @@ function OptionRow({
           block
           onEditKey={onEditKey}
           onIdleKey={onIdleKey}
-          onCommit={(text) => store.edit((f) => renameOption(f, field.id, option.value, text))}
+          onCommit={(text, dv) => store.edit((f) => renameOption(f, field.id, option.value, text, dv))}
         />
       </OptionFrame>
       {active && (
@@ -292,6 +300,7 @@ function NewOptionRow({ field, after, compact }: { field: ChoiceField; after: nu
         <InlineText
           editKey={textKey.newOption(field.id, after)}
           value=""
+          dv=""
           name={`new option ${position}`}
           dir={textDirection(field.label, dir)}
           placeholder={`Option ${position}`}
@@ -317,8 +326,8 @@ function NewOptionRow({ field, after, compact }: { field: ChoiceField; after: nu
             }
             return false
           }}
-          onCommit={(text) => {
-            if (text.trim()) store.edit((f) => insertOption(f, field.id, after, text).form)
+          onCommit={(text, dv) => {
+            if (text.trim() || dv.trim()) store.edit((f) => insertOption(f, field.id, after, text, dv).form)
           }}
         />
       </OptionFrame>
@@ -329,6 +338,8 @@ function NewOptionRow({ field, after, compact }: { field: ChoiceField; after: nu
 
 export function OptionList({ field, active }: { field: ChoiceField; active: boolean }) {
   const store = useStore()
+  const { dir, form } = useRenderer()
+  const activate = useActivate({ type: 'element', id: field.id })
   const sensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
   const editing = useBuilder((st) => st.editing)
   const dropdown = field.type === 'single_choice' && field.display === 'dropdown'
@@ -380,9 +391,33 @@ export function OptionList({ field, active }: { field: ChoiceField; active: bool
         <div className="flex items-center gap-1">
           {active && <span aria-hidden className="w-8 shrink-0 pointer-coarse:w-11" />}
           <OptionFrame compact={dropdown} mark={<Mark multi={field.type === 'multi_choice'} />}>
-            <En>{MSG.other}</En>
+            <InlineText
+              editKey={textKey.element(field.id, 'otherLabel')}
+              value={field.otherLabel ?? ''}
+              dv={field.otherLabelDv ?? ''}
+              split={placement(leadText(field.label, field.labelDv), field.align, form.settings.align).align === 'auto'}
+              name="“Other” label"
+              dir={textDirection(leadText(field.label, field.labelDv), dir)}
+              active={active}
+              activate={activate}
+              empty={<En>{MSG.other}</En>}
+              placeholder={MSG.other}
+              className="w-full"
+              block
+              onCommit={(text, dv) => store.edit((f) => setElementText(f, field.id, 'otherLabel', text, dv).form)}
+            />
           </OptionFrame>
           {active && <RemoveButton label="Remove “Other”" onClick={() => store.edit((f) => setAllowOther(f, field.id, false))} />}
+        </div>
+      )}
+      {field.allowOther && joinText(field.otherHelp, field.otherHelpDv) && (
+        <div className={cn('text-base text-muted-foreground', active && 'ps-9 pointer-coarse:ps-12')}>
+          <Markdown
+            text={field.otherHelp ?? ''}
+            dv={field.otherHelpDv}
+            align={placement(leadText(field.otherHelp, field.otherHelpDv), field.align, form.settings.align).align}
+            measure
+          />
         </div>
       )}
       {active && (
@@ -430,13 +465,15 @@ export function NavPreview({ form, pageIndex, dir }: { form: Form; pageIndex: nu
     <InlineText
       editKey={textKey.settings(part)}
       value={s[part] ?? ''}
+      dv={s[`${part}Dv`] ?? ''}
+      split
       name={name}
       dir={dir}
       activate={activate}
       empty={<En>{fallback}</En>}
       placeholder={fallback}
       inputClassName="min-w-24 text-center placeholder:text-current placeholder:opacity-70"
-      onCommit={(text) => store.edit((f) => setSettingsText(f, part, text))}
+      onCommit={(text, dv) => store.edit((f) => setSettingsText(f, part, text, dv))}
     />
   )
   return (
@@ -459,7 +496,8 @@ export function NavPreview({ form, pageIndex, dir }: { form: Form; pageIndex: nu
 export function SuccessPreview({ form, dir }: { form: Form; dir: TextDirection }) {
   const store = useStore()
   const message = form.settings.successMessage ?? ''
-  const place = placement(message, null, form.settings.align, dir)
+  const messageDv = form.settings.successMessageDv ?? ''
+  const place = placement(leadText(message, messageDv), null, form.settings.align, dir)
   const activate = useActivate({ type: 'form' })
   return (
     <div
@@ -476,13 +514,14 @@ export function SuccessPreview({ form, dir }: { form: Form; dir: TextDirection }
         <InlineText
           editKey={textKey.settings('successMessage')}
           value={message}
+          dv={messageDv}
           name="message after submitting"
           dir={dir}
           multiline
           activate={activate}
           empty={<En>{MSG.successDefault}</En>}
           placeholder={MSG.successDefault}
-          onCommit={(text) => store.edit((f) => setSettingsText(f, 'successMessage', text))}
+          onCommit={(text, dv) => store.edit((f) => setSettingsText(f, 'successMessage', text, dv))}
         />
       </div>
     </div>

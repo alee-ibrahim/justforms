@@ -68,8 +68,11 @@ const COMMON = [
   'kind',
   'id',
   'label',
+  'labelDv',
   'description',
+  'descriptionDv',
   'placeholder',
+  'placeholderDv',
   'required',
   'requiredIf',
   'prefillParam',
@@ -90,9 +93,10 @@ export function convertElement(field: FieldElement, target: ConvertTarget): { fi
   const from = convertKind(field)
   const isText = TEXT_TARGETS.includes(target)
 
-  if (!isText && out.placeholder !== undefined) {
+  if (!isText && (out.placeholder !== undefined || out.placeholderDv !== undefined)) {
     delete out.placeholder
-    if (String(src.placeholder ?? '').trim()) lost.push('placeholder')
+    delete out.placeholderDv
+    if (String(src.placeholder ?? '').trim() || String(src.placeholderDv ?? '').trim()) lost.push('placeholder')
   }
 
   // Text-length limit: short and long answers both have one (short ones up to 10,000).
@@ -108,6 +112,7 @@ export function convertElement(field: FieldElement, target: ConvertTarget): { fi
       if (ownPattern) {
         out.pattern = ownPattern.pattern
         if (ownPattern.patternMessage !== undefined) out.patternMessage = ownPattern.patternMessage
+        if (ownPattern.patternMessageDv !== undefined) out.patternMessageDv = ownPattern.patternMessageDv
       }
       break
     case 'long_text':
@@ -125,6 +130,7 @@ export function convertElement(field: FieldElement, target: ConvertTarget): { fi
         out.idPreset = CUSTOM_ID
         out.pattern = ownPattern.pattern
         if (ownPattern.patternMessage !== undefined) out.patternMessage = ownPattern.patternMessage
+        if (ownPattern.patternMessageDv !== undefined) out.patternMessageDv = ownPattern.patternMessageDv
         if (maxLength !== undefined) out.maxLength = Math.min(maxLength, SHORT_TEXT_MAX)
       } else {
         const preset = ID_PRESETS[0]

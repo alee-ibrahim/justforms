@@ -19,6 +19,7 @@ import { addBlock, focusBlock } from './actions'
 import { BLOCK_GROUPS, BLOCK_TYPES, type BlockTypeInfo, blockInfo, blockLabel } from './block-types'
 import { usePaletteDrag } from './dnd-state'
 import { useBuilder, useStore } from './store'
+import { joinText } from '@/schema/texts'
 
 function matchesQuery(b: BlockTypeInfo, q: string): boolean {
   const query = q.trim().toLowerCase()
@@ -205,9 +206,9 @@ function Outline() {
             >
               <span className="tabular-nums">{i + 1}.</span>
               <span className="min-w-0 truncate">
-                {page.title ? (
-                  <bdi dir="auto" lang={textLang(page.title)}>
-                    {page.title}
+                {page.title || page.titleDv ? (
+                  <bdi dir="auto" lang={textLang(page.title || page.titleDv)}>
+                    {joinText(page.title, page.titleDv)}
                   </bdi>
                 ) : (
                   `Page ${i + 1}`

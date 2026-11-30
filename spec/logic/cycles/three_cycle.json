@@ -2,7 +2,7 @@
   "name": "three_cycle",
   "expect": "cycle",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Cycle"
     },

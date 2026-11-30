@@ -2,7 +2,7 @@
   "name": "section_reads_nested_child",
   "expect": "cycle",
   "schema": {
-    "schemaVersion": "2",
+    "schemaVersion": "3",
     "settings": {
       "title": "Cycle"
     },

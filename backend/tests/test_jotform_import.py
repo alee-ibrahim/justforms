@@ -93,7 +93,7 @@ def test_registration_reads_every_control() -> None:
 def test_registration_converts(registration: Any) -> None:
     doc = registration.form
     Form.model_validate(doc)
-    assert "language" not in doc["settings"] and doc["schemaVersion"] == "2"
+    assert "language" not in doc["settings"] and doc["schemaVersion"] == "3"
     assert doc["settings"]["title"] == "Community Network"
     assert doc["settings"]["description"] == "Volunteer Groups Network"
     assert "submitLabel" not in doc["settings"]
@@ -355,7 +355,7 @@ def test_dhivehi_form_keeps_its_text() -> None:
     conv = convert(read_html(fixture("dhivehi_form.html")))
     doc = conv.form
     # Forms have no language (schemaVersion 2): the Thaana text is kept as it is.
-    assert "language" not in doc["settings"] and doc["schemaVersion"] == "2"
+    assert "language" not in doc["settings"] and doc["schemaVersion"] == "3"
     assert doc["settings"]["title"] == "ޒުވާނުންގެ ޕްރޮގްރާމަށް ހުށަހަޅާ ފޯމު"
     assert "submitLabel" not in doc["settings"]  # the default "submit" word
     # Thaana labels give type-based ids.
@@ -600,7 +600,7 @@ def test_parse_number_and_time() -> None:
     assert parse_time("25:00") is None
 
 
-def test_bilingual_labels_are_kept_and_time_suffix_follows_the_label() -> None:
+def test_bilingual_labels_are_split_and_time_suffix_follows_the_label() -> None:
     src = JfSource(
         title="Registration / ރަޖިސްޓްރީ",
         questions=[
@@ -614,10 +614,14 @@ def test_bilingual_labels_are_kept_and_time_suffix_follows_the_label() -> None:
     )
     doc = convert(src).form
     Form.model_validate(doc)
-    assert "language" not in doc["settings"] and doc["schemaVersion"] == "2"
-    assert doc["settings"]["title"] == "Registration / ރަޖިސްޓްރީ"
+    assert "language" not in doc["settings"] and doc["schemaVersion"] == "3"
+    # A label in both languages moves into its English and Dhivehi parts.
+    assert doc["settings"]["title"] == "Registration"
+    assert doc["settings"]["titleDv"] == "ރަޖިސްޓްރީ"
     labels = [e["label"] for e in doc["pages"][0]["elements"]]
-    assert labels[:2] == ["Name / ނަން", "ނަން"]
+    assert labels[:2] == ["Name", "ނަން"]
+    assert doc["pages"][0]["elements"][0]["labelDv"] == "ނަން"
+    assert "labelDv" not in doc["pages"][0]["elements"][1]
     # The English "(time)" suffix only follows a left-to-right label.
     assert "Arrival / އަންނަ (time)" in labels
     assert labels.count("އަންނަ ދުވަސް") == 2

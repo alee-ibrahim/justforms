@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { FormText } from '@/thaana/form-text'
 import { boxLang, PER_LINE, textDirection, textLang, type TextAlign } from '@/schema/direction'
-import { bilingualParts } from '@/thaana/runs'
+import { joinText, leadText } from '@/schema/texts'
 import type {
   FieldElement,
   LongTextField,
@@ -33,6 +33,8 @@ const FileUpload = lazy(() => import('./file-upload'))
 const RatingControl = lazy(() => import('./rating'))
 const MultiChoiceControl = lazy(() => import('./multi-choice'))
 const PhoneControl = lazy(() => import('./phone'))
+const OtherChoice = lazy(() => import('./other-choice'))
+const OtherExtras = lazy(() => import('./other-choice').then((m) => ({ default: m.OtherExtras })))
 
 /** Comfortable public sizing, applied at the call site (components/ui stays untouched). */
 export const CONTROL = 'h-12 text-base md:text-base sm:h-11'
@@ -92,14 +94,15 @@ function TextControl({
   // Answers switch direction as they are typed (dominant script): Dhivehi typed with
   // the device's keyboard goes right to left in the Thaana face, English left to right. An
   // empty box starts on the side of its placeholder or label.
-  const emptyDir = preset ? 'ltr' : textDirection(field.placeholder || field.label, ctx.dir)
+  const hint = joinText(field.placeholder, field.placeholderDv) || leadText(field.label, field.labelDv)
+  const emptyDir = preset ? 'ltr' : textDirection(hint, ctx.dir)
   const dir = preset ? 'ltr' : text ? textDirection(text, emptyDir) : emptyDir
   const common = {
     id: controlId(path),
     dir,
-    lang: preset ? 'en' : text ? boxLang(text) : textLang(field.placeholder || field.label),
+    lang: preset ? 'en' : text ? boxLang(text) : textLang(hint),
     value: text,
-    placeholder: field.placeholder || preset?.placeholder || undefined,
+    placeholder: joinText(field.placeholder, field.placeholderDv) || preset?.placeholder || undefined,
     'aria-invalid': invalid || undefined,
     'aria-required': required || undefined,
     'aria-describedby': describedBy,
@@ -148,7 +151,7 @@ function NumberControl({ field, path, invalid, required, describedBy }: ControlP
       inputMode={integer ? 'numeric' : 'decimal'}
       dir="ltr"
       value={shown}
-      placeholder={field.placeholder ?? undefined}
+      placeholder={placeholderOf(field)}
       aria-invalid={invalid || undefined}
       aria-required={required || undefined}
       aria-describedby={describedBy}
@@ -243,17 +246,36 @@ export function ChoiceCard({
   )
 }
 
+/** A question's placeholder for the answer box: both parts in one plain string. */
+function placeholderOf(field: { placeholder?: string | null; placeholderDv?: string | null }): string | undefined {
+  return joinText(field.placeholder, field.placeholderDv) || undefined
+}
+
 /**
- * A choice's text in its own direction. A bilingual option ("ޕްރޮގްރާމް (Program)") with the
- * question's alignment `auto` is split: English at the left, Dhivehi at the right.
+ * A choice's text in its own direction. An option with both parts is shown like every other
+ * form text: with the question's alignment `auto`, English at the left and Dhivehi at the right
+ * (stacked when there isn't room); with an explicit alignment, stacked.
  */
-export function OptionText({ field, label }: { field: { label: string; align?: TextAlign | null }; label: string }) {
+export function OptionText({
+  field,
+  option,
+}: {
+  field: { label: string; labelDv?: string | null; align?: TextAlign | null }
+  option: { label: string; labelDv?: string | null }
+}) {
   const { form } = useRenderer()
-  if (placement(field.label, field.align, form.settings.align).align === 'auto' && bilingualParts(label))
-    return <FormText text={label} split />
+  if (option.label.trim() && option.labelDv?.trim())
+    return (
+      <FormText
+        text={option.label}
+        dv={option.labelDv}
+        split={placement(leadText(field.label, field.labelDv), field.align, form.settings.align).align === 'auto'}
+      />
+    )
+  const text = leadText(option.label, option.labelDv)
   return (
-    <bdi dir={textDirection(label)} lang={textLang(label)}>
-      <FormText text={label} />
+    <bdi dir={textDirection(text)} lang={textLang(text)}>
+      <FormText text={text} />
     </bdi>
   )
 }
@@ -289,8 +311,8 @@ function SingleChoiceControl({
           {ltrRun(MSG.choose)}
         </NativeSelectOption>
         {field.options.map((o) => (
-          <NativeSelectOption key={o.value} value={o.value} dir={textDirection(o.label)} lang={textLang(o.label)}>
-            {o.label}
+          <NativeSelectOption key={o.value} value={o.value} dir={textDirection(leadText(o.label, o.labelDv))} lang={textLang(leadText(o.label, o.labelDv))}>
+            {joinText(o.label, o.labelDv)}
           </NativeSelectOption>
         ))}
       </NativeSelect>
@@ -320,27 +342,37 @@ function SingleChoiceControl({
             id={i === 0 ? base : `${base}-${i}`}
             control={<RadioGroupItem value={o.value} id={i === 0 ? base : `${base}-${i}`} />}
           >
-            <OptionText field={field} label={o.label} />
+            <OptionText field={field} option={o} />
           </ChoiceCard>
         ))}
         {field.allowOther && (
           <ChoiceCard
             id={`${base}-other`}
-            control={<RadioGroupItem value={OTHER} id={`${base}-other`} />}
+            control={
+              <RadioGroupItem
+                value={OTHER}
+                id={`${base}-other`}
+                aria-describedby={joinText(field.otherHelp, field.otherHelpDv) ? `${base}-other-help` : undefined}
+              />
+            }
           >
-            <En>{MSG.other}</En>
+            <Suspense fallback={<En>{MSG.other}</En>}>
+              <OtherChoice field={field} />
+            </Suspense>
           </ChoiceCard>
         )}
       </RadioGroup>
-      {field.allowOther && otherOpen && (
-        <Input
-          aria-label={MSG.other}
-          placeholder={MSG.otherPlaceholder}
-          value={isOther ? current : ''}
-          onChange={(e) => set(e.target.value || undefined)}
-          className={CONTROL}
-          autoFocus={ctx.mode === 'fill'}
-        />
+      {field.allowOther && (
+        <Suspense fallback={null}>
+          <OtherExtras
+            field={field}
+            base={base}
+            open={otherOpen}
+            value={isOther ? (current ?? '') : ''}
+            onChange={(text) => set(text || undefined)}
+            autoFocus={ctx.mode === 'fill'}
+          />
+        </Suspense>
       )}
     </div>
   )
@@ -380,7 +412,7 @@ function EmailControl({ field, path, invalid, required, describedBy }: ControlPr
       autoComplete="email"
       dir="ltr"
       value={typeof value === 'string' ? value : ''}
-      placeholder={field.placeholder ?? undefined}
+      placeholder={placeholderOf(field)}
       aria-invalid={invalid || undefined}
       aria-required={required || undefined}
       aria-describedby={describedBy}

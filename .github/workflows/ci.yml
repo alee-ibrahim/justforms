@@ -37,7 +37,7 @@ jobs:
         run: uv run ruff check . && uv run ruff format --check .
       - name: mypy
         run: uv run mypy app tests
-      - name: spec/form-schema.v2.json is current
+      - name: spec/form-schema.v3.json is current
         run: uv run python -m app.schemas.export --check
       - name: migrations up, down, up; models match
         run: |
@@ -73,6 +73,31 @@ jobs:
         run: pnpm build
       - name: public form bundle within 120 KB gzip
         run: pnpm check:bundle
+
+  # Screenshots of the public form and the builder for reviewers, from the built app with the API
+  # mocked (scripts/screenshots.mjs). Informational: it never fails the run.
+  screenshots:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node scripts/screenshots.mjs screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: frontend/screenshots/
+          if-no-files-found: warn
 
   compose:
     runs-on: ubuntu-latest

@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# PR screenshots (scripts/screenshots.mjs)
+screenshots/

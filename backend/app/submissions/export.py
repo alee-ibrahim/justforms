@@ -40,6 +40,7 @@ from app.insights import catalogue
 from app.logic.index import FormIndex
 from app.models import Export, ExportStatus, FormRecord, FormVersion, Signature, Submission
 from app.pdf.render import leaf_fields
+from app.schemas.bilingual import text_of
 from app.schemas.direction import is_rtl
 from app.schemas.form import (
     FieldElement,
@@ -112,16 +113,17 @@ def layout(
         for info in index.elements.values():
             el = info.element
             if isinstance(el, RepeaterElement):
-                sheet = repeaters.setdefault(el.id, RepeaterSheet(el.id, el.label))
+                sheet = repeaters.setdefault(el.id, RepeaterSheet(el.id, text_of(el, "label")))
                 known = {c.id for c in sheet.columns}
                 for child in leaf_fields(el.elements):
                     if child.id not in known:
-                        sheet.columns.append(Column(child.id, child.label, child))
+                        sheet.columns.append(Column(child.id, text_of(child, "label"), child))
                 continue
             if info.kind != "field" or info.repeater_id is not None:
                 continue
             if info.id not in columns and not (info.id in mapped and not latest):
-                label = el.label if latest else f"{el.label} (version {number})"  # type: ignore[attr-defined]
+                name = text_of(el, "label")
+                label = name if latest else f"{name} (version {number})"
                 columns[info.id] = Column(info.id, label, el)  # type: ignore[arg-type]
         latest = False
     return Layout(list(columns.values()), list(repeaters.values()))
@@ -219,7 +221,7 @@ def set_properties(
     props = wb.properties
     props.creator = org[:255]
     props.lastModifiedBy = org[:255]
-    props.title = ((forms[-1].settings.title if forms else "") or title)[:255]
+    props.title = ((text_of(forms[-1].settings, "title") if forms else "") or title)[:255]
     props.subject = "Submissions"
     props.description = f"Exported from {org} with JustForms"[:255]
     if url:
@@ -238,7 +240,8 @@ async def _build(db: AsyncSession, storage: Storage, settings: Settings, export:
     ).all()
     forms = [Form.model_validate(v.schema) for v in versions]
     version_no = {v.id: v.version for v in versions}
-    rtl = is_rtl(forms[-1].settings.title) if forms else False
+    # Right to left only for a Dhivehi-only title: a bilingual form reads English first.
+    rtl = is_rtl(forms[-1].settings.title or forms[-1].settings.title_dv) if forms else False
     mappings = {
         m.repeater: m for m in version_map.parse((form_rec.settings or {}).get("versionMappings"))
     }

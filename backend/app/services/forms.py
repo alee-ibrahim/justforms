@@ -21,6 +21,7 @@ from app.models import (
     FormStatus,
     FormVersion,
 )
+from app.schemas.bilingual import text_of
 from app.schemas.form import Form
 from app.schemas.rules import Issue, collect_publish_issues
 from app.services import slugs
@@ -48,7 +49,7 @@ class PublishError(Exception):
 
 def new_draft(title: str) -> dict[str, Any]:
     draft = {
-        "schemaVersion": "2",
+        "schemaVersion": "3",
         "settings": {"title": title},
         "pages": [{"id": "page_1", "elements": []}],
     }
@@ -56,7 +57,8 @@ def new_draft(title: str) -> dict[str, Any]:
 
 
 def form_title(schema: dict[str, Any]) -> str:
-    return str(schema.get("settings", {}).get("title", ""))[:500]
+    settings = schema.get("settings", {})
+    return text_of(settings, "title")[:500] if isinstance(settings, dict) else ""
 
 
 def schema_hash(schema: dict[str, Any]) -> str:
