@@ -511,9 +511,9 @@ def test_pdf_splits_bilingual_texts_english_left_dhivehi_right() -> None:
         assert thaana and min(thaana) > width / 2, needle
     # The option: Dhivehi at the right, the English part at the left with both its bracket
     # pairs, ending in its two closing brackets.
-    x, thaana = _thaana_xs_on_line(page, "Practice")
+    x, thaana = _thaana_xs_on_line(page, "Leadership")
     assert x < width / 4 and thaana and min(thaana) > width / 2
-    _x, chars = _line_chars(page, "Practice")
+    _x, chars = _line_chars(page, "Leadership")
     english = sorted((cx, ch) for ch, cx in chars if cx < width / 2)
     # (Text extraction may map a mirrored bracket glyph to either bracket.)
     assert len([ch for _cx, ch in english if ch in "()"]) == 4
