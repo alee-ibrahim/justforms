@@ -58,8 +58,8 @@ function unclosed(text: string): string[] {
 
 /**
  * Bracket pairs stay with the run they enclose: closers right after a run that it opened
- * ("(PPY" + "))") move into it, and an opener just before it whose closer follows it right after
- * wraps it ("(" + "Practice Parliament (PPY)" + ")"). Runs are modified in place; emptied
+ * ("(LCY" + "))") move into it, and an opener just before it whose closer follows it right after
+ * wraps it ("(" + "Leadership Camp (LCY)" + ")"). Runs are modified in place; emptied
  * neutrals are dropped.
  */
 function pairBrackets(runs: Run[], i: number): void {
@@ -89,8 +89,8 @@ function pairBrackets(runs: Run[], i: number): void {
  * `text` split for display in a block whose direction is `dir`: runs of the other script (Latin
  * inside right-to-left text, Thaana inside left-to-right text) carry the direction to isolate
  * them in (`<bdi>` / `dir` on a span, LRI/RLI…PDI in the PDF), so the brackets and punctuation
- * around them stay on the right side ("(PPY)" inside Dhivehi). A bracket pair belongs to the run
- * it encloses, so "(Practice Parliament for Youth (PPY))" after Dhivehi is one isolated run with
+ * around them stay on the right side ("(LCY)" inside Dhivehi). A bracket pair belongs to the run
+ * it encloses, so "(Leadership Camp for Youth (LCY))" after Dhivehi is one isolated run with
  * both its closers. Everything else is one run.
  * Twin of `isolate_runs` (backend/app/schemas/direction.py); vectors `isolate`.
  */

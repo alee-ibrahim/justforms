@@ -8,7 +8,7 @@ import { optionsFromText } from './tree'
 describe('settle', () => {
   it('moves all-Dhivehi text typed into the English box to the Dhivehi box', () => {
     expect(settle('ފުރިހަމަ ނަން', '')).toEqual({ text: '', dv: 'ފުރިހަމަ ނަން' })
-    expect(settle('PPY ގެ ބައިވެރިން ކޮބާ؟', '')).toEqual({ text: '', dv: 'PPY ގެ ބައިވެރިން ކޮބާ؟' })
+    expect(settle('LCY ގެ ބައިވެރިން ކޮބާ؟', '')).toEqual({ text: '', dv: 'LCY ގެ ބައިވެރިން ކޮބާ؟' })
     expect(committed(true, 'ނަން', '')).toEqual({ text: '', dv: 'ނަން' })
   })
 

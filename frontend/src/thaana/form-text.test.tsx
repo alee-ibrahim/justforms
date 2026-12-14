@@ -73,8 +73,8 @@ describe('FormText with a Dhivehi part', () => {
   })
 
   it('isolates a bracketed English run inside Dhivehi with its brackets', () => {
-    expect(renderToStaticMarkup(<FormText text="ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ." />)).toBe(
-      'ބައިވެރިވުމަށް <span lang="en" dir="ltr">(PPY)</span> ފޯމު ފުރުއްވާ.',
+    expect(renderToStaticMarkup(<FormText text="ބައިވެރިވުމަށް (LCY) ފޯމު ފުރުއްވާ." />)).toBe(
+      'ބައިވެރިވުމަށް <span lang="en" dir="ltr">(LCY)</span> ފޯމު ފުރުއްވާ.',
     )
   })
 })

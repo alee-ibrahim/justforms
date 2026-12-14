@@ -58,7 +58,7 @@
       "lang": "en"
     },
     {
-      "text": "PPY ގެ ބައިވެރިން ކޮބާ؟",
+      "text": "LCY ގެ ބައިވެރިން ކޮބާ؟",
       "dir": "rtl",
       "lang": "dv"
     },
@@ -73,12 +73,12 @@
       "lang": "en"
     },
     {
-      "text": "ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ.",
+      "text": "ބައިވެރިވުމަށް (LCY) ފޯމު ފުރުއްވާ.",
       "dir": "rtl",
       "lang": "dv"
     },
     {
-      "text": "Is PPY ready? ތައްޔާރު",
+      "text": "Is LCY ready? ތައްޔާރު",
       "dir": "ltr",
       "lang": "en"
     },
@@ -311,7 +311,7 @@
       ]
     },
     {
-      "text": "Welcome to PPY.\nPPY ގެ ބައިވެރިން ކޮބާ؟\n2026 ވަނަ އަހަރު.\n(ނޯޓް) Read the notes first.",
+      "text": "Welcome to LCY.\nPPY ގެ ބައިވެރިން ކޮބާ؟\n2026 ވަނަ އަހަރު.\n(ނޯޓް) Read the notes first.",
       "lines": [
         {
           "dir": "ltr",
@@ -343,10 +343,10 @@
       ]
     },
     {
-      "text": "PPY ގެ ބައިވެރިން ކޮބާ؟",
+      "text": "LCY ގެ ބައިވެރިން ކޮބާ؟",
       "runs": [
         [
-          "PPY",
+          "LCY",
           "ltr"
         ],
         [
@@ -356,14 +356,14 @@
       ]
     },
     {
-      "text": "ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ.",
+      "text": "ބައިވެރިވުމަށް (LCY) ފޯމު ފުރުއްވާ.",
       "runs": [
         [
           "ބައިވެރިވުމަށް ",
           null
         ],
         [
-          "(PPY)",
+          "(LCY)",
           "ltr"
         ],
         [
@@ -399,10 +399,10 @@
       ]
     },
     {
-      "text": "Is PPY ready? ތައްޔާރު.",
+      "text": "Is LCY ready? ތައްޔާރު.",
       "runs": [
         [
-          "Is PPY ready? ",
+          "Is LCY ready? ",
           null
         ],
         [
@@ -430,55 +430,55 @@
       ]
     },
     {
-      "text": "ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި) (Practice Parliament for Youth (PPY))",
+      "text": "ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި) (Leadership Camp for Youth (LCY))",
       "runs": [
         [
-          "ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި) ",
+          "ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި) ",
           null
         ],
         [
-          "(Practice Parliament for Youth (PPY))",
+          "(Leadership Camp for Youth (LCY))",
           "ltr"
         ]
       ]
     },
     {
-      "text": "ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި) (Practice Parliament for Youth (PPY))",
+      "text": "ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި) (Leadership Camp for Youth (LCY))",
       "dir": "ltr",
       "runs": [
         [
-          "ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި)",
+          "ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި)",
           "rtl"
         ],
         [
-          " (Practice Parliament for Youth (PPY))",
+          " (Leadership Camp for Youth (LCY))",
           null
         ]
       ]
     },
     {
-      "text": "Practice Parliament for Youth (PPY) (ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި))",
+      "text": "Leadership Camp for Youth (LCY) (ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި))",
       "runs": [
         [
-          "Practice Parliament for Youth (PPY)",
+          "Leadership Camp for Youth (LCY)",
           "ltr"
         ],
         [
-          " (ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި))",
+          " (ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި))",
           null
         ]
       ]
     },
     {
-      "text": "Practice Parliament for Youth (PPY) (ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި))",
+      "text": "Leadership Camp for Youth (LCY) (ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި))",
       "dir": "rtl",
       "runs": [
         [
-          "Practice Parliament for Youth (PPY)",
+          "Leadership Camp for Youth (LCY)",
           "ltr"
         ],
         [
-          " (ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި))",
+          " (ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި))",
           null
         ]
       ]
@@ -510,26 +510,26 @@
       }
     },
     {
-      "text": "ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި) (Practice Parliament for Youth (PPY))",
+      "text": "ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި) (Leadership Camp for Youth (LCY))",
       "parts": {
-        "ltr": "(Practice Parliament for Youth (PPY))",
-        "rtl": "ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި)",
+        "ltr": "(Leadership Camp for Youth (LCY))",
+        "rtl": "ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި)",
         "first": "rtl"
       }
     },
     {
-      "text": "Practice Parliament for Youth (PPY) (ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި))",
+      "text": "Leadership Camp for Youth (LCY) (ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި))",
       "parts": {
-        "ltr": "Practice Parliament for Youth (PPY)",
-        "rtl": "(ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި))",
+        "ltr": "Leadership Camp for Youth (LCY)",
+        "rtl": "(ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި))",
         "first": "ltr"
       }
     },
     {
-      "text": "Practice Parliament for Youth (PPY) ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި)",
+      "text": "Leadership Camp for Youth (LCY) ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި)",
       "parts": {
-        "ltr": "Practice Parliament for Youth (PPY)",
-        "rtl": "ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި)",
+        "ltr": "Leadership Camp for Youth (LCY)",
+        "rtl": "ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި)",
         "first": "ltr"
       }
     },
@@ -654,7 +654,7 @@
       }
     },
     {
-      "text": "Practice Parliament ގެ ބައިވެރިން ކޮބާ؟",
+      "text": "Leadership Camp ގެ ބައިވެރިން ކޮބާ؟",
       "parts": null
     },
     {
@@ -666,21 +666,21 @@
       }
     },
     {
-      "text": "PPY ގެ ބައިވެރިން ކޮބާ؟",
+      "text": "LCY ގެ ބައިވެރިން ކޮބާ؟",
       "parts": null
     },
     {
-      "text": "ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ.",
+      "text": "ބައިވެރިވުމަށް (LCY) ފޯމު ފުރުއްވާ.",
       "parts": null
     },
     {
-      "text": "ބައިވެރިވުމަށް (PPY)",
+      "text": "ބައިވެރިވުމަށް (LCY)",
       "parts": null
     },
     {
-      "text": "Is PPY ready? ތައްޔާރު",
+      "text": "Is LCY ready? ތައްޔާރު",
       "parts": {
-        "ltr": "Is PPY ready?",
+        "ltr": "Is LCY ready?",
         "rtl": "ތައްޔާރު",
         "first": "ltr"
       }

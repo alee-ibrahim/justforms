@@ -40,11 +40,11 @@ function words(text: string): number {
 /**
  * Splits a one-line text that is **one English block and one Dhivehi block** (either order) into
  * its two parts, or `null`: multi-line text, text in one script, text with more than two script
- * blocks (an acronym inside a Dhivehi sentence: "ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ."), English
+ * blocks (an acronym inside a Dhivehi sentence: "ބައިވެރިވުމަށް (LCY) ފޯމު ފުރުއްވާ."), English
  * and Dhivehi with only spaces between them when the Dhivehi starts with a suffix or postposition
  * ("Microsoft Teams އިން ބައްދަލުވުން"; "Yes ޔާހެއް" and "Current Age މިހާރުގެ އުމުރު" are split),
- * and, unless "/" or "|" divides them, a lone capitalised acronym ("PPY ގެ ބައިވެރިން",
- * "ބައިވެރިވުމަށް (PPY)") or a short run tacked onto a long sentence ("Please bring your ކާޑު":
+ * and, unless "/" or "|" divides them, a lone capitalised acronym ("LCY ގެ ބައިވެރިން",
+ * "ބައިވެރިވުމަށް (LCY)") or a short run tacked onto a long sentence ("Please bring your ކާޑު":
  * the shorter part needs two words or half the longer's). Used to move a mixed text typed or
  * pasted into one box into its two parts (`splitPair`, schema/texts.ts).
  * Twin of `bilingual_parts` (backend/app/schemas/direction.py); vectors `bilingual`.
@@ -64,7 +64,7 @@ export function bilingualParts(text: string | null | undefined): BilingualParts 
   const thaanaWords = words(thaana)
   const short = Math.min(latinWords, thaanaWords)
   // Only spaces (and figures) between the parts: never English followed by a Dhivehi suffix
-  // ("Microsoft Teams އިން ..."); a lone acronym ("PPY ގެ ބައިވެރިން ކޮބާ؟") is caught below.
+  // ("Microsoft Teams އިން ..."); a lone acronym ("LCY ގެ ބައިވެރިން ކޮބާ؟") is caught below.
   if (!/[^\s\d]/.test(gap) && latinFirst && SUFFIX.test(thaana)) return null
   // A short run tacked onto a long sentence stays in it, unless the sentence ends first
   // ("Will you join? ބައިވެރިވެވޭނެތަ؟").

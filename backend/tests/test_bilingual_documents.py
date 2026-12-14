@@ -338,8 +338,8 @@ def test_pdf_multi_paragraph_answer_takes_direction_per_line() -> None:
 
 def test_email_isolates_the_other_script_and_follows_the_dominant_one() -> None:
     form = _form(
-        {"kind": "field", "id": "q", "type": "short_text", "label": "PPY ގެ ބައިވެރިން ކޮބާ؟"},
-        title="ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ.",
+        {"kind": "field", "id": "q", "type": "short_text", "label": "LCY ގެ ބައިވެރިން ކޮބާ؟"},
+        title="ބައިވެރިވުމަށް (LCY) ފޯމު ފުރުއްވާ.",
     )
     # Thaana-only texts are settled into their Dhivehi part: the title is ``titleDv``.
     assert form.settings.title == "" and form.settings.title_dv
@@ -358,8 +358,8 @@ def test_email_isolates_the_other_script_and_follows_the_dominant_one() -> None:
     # the acronym isolated so the brackets and question mark stay put.
     assert 'dir="rtl"' in _div(html, "ބައިވެރިވުމަށް <bdi")
     # The bracket pair belongs to the run it encloses.
-    assert 'ބައިވެރިވުމަށް <bdi dir="ltr" lang="en">(PPY)</bdi> ފޯމު' in html
-    label = re.search(r'<div([^>]*)><bdi dir="ltr" lang="en">PPY</bdi> ގެ', html)
+    assert 'ބައިވެރިވުމަށް <bdi dir="ltr" lang="en">(LCY)</bdi> ފޯމު' in html
+    label = re.search(r'<div([^>]*)><bdi dir="ltr" lang="en">LCY</bdi> ގެ', html)
     assert label and 'dir="rtl"' in label.group(1) and 'align="right"' in label.group(1)
     assert 'dir="rtl"' in _div(html, "2026 ވަނަ")
 
@@ -436,7 +436,7 @@ def test_pdf_justify_ends_each_paragraph_at_its_start_edge() -> None:
 
 # Bilingual one-line texts from a public form: English part, Dhivehi part.
 PROGRAM = "Which program did you participate in? ބައިވެރިވި ޕްރޮގްރާމަކީ:"
-PPY = "ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު (ޕީ.ޕީ.ވައި) (Practice Parliament for Youth (PPY))"
+LCY = "ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު (އެލް.ސީ.ވައި) (Leadership Camp for Youth (LCY))"
 
 
 def _split_form(**settings: Any) -> Form:
@@ -448,7 +448,7 @@ def _split_form(**settings: Any) -> Form:
             "id": "program",
             "type": "single_choice",
             "label": PROGRAM,
-            "options": [{"value": "ppy", "label": PPY}],
+            "options": [{"value": "lcy", "label": LCY}],
         },
         title="Application form / ހުށަހަޅާ ފޯމު",
         **settings,
@@ -492,7 +492,7 @@ def _split_pdf(form: Form) -> bytes:
             submission_id="00000000-0000-0000-0000-000000000000",
             seq=7,
             submitted_at=datetime(2026, 11, 1, tzinfo=UTC),
-            data={"full_name": "Aminath", "year": "2024", "program": "ppy"},
+            data={"full_name": "Aminath", "year": "2024", "program": "lcy"},
             content_hash="y",
             chain_head=None,
             tz=ZoneInfo("UTC"),
@@ -557,14 +557,14 @@ def test_email_splits_bilingual_labels_and_options() -> None:
         reference="#0007",
         submitted=datetime(2026, 11, 1, tzinfo=UTC),
         tz=ZoneInfo("UTC"),
-        answers=emails.answers_for_email(form, {"full_name": "Aminath", "program": "ppy"}),
+        answers=emails.answers_for_email(form, {"full_name": "Aminath", "program": "lcy"}),
         pdf=None,
     )
     html = msg.html or ""
     assert re.search(r'<td lang="en" dir="ltr" align="left"[^>]*>Full name:</td>', html)
     assert re.search(r'<td lang="dv" dir="rtl" align="right"[^>]*>ފުރިހަމަ ނަން</td>', html)
     assert re.search(r'<td lang="en"[^>]*>Which program did you participate in\?</td>', html)
-    assert re.search(r'<td lang="en"[^>]*>\(Practice Parliament for Youth \(PPY\)\)</td>', html)
+    assert re.search(r'<td lang="en"[^>]*>\(Leadership Camp for Youth \(LCY\)\)</td>', html)
     # Explicit alignment: one piece.
     left = _split_form(align="left")
     html = (

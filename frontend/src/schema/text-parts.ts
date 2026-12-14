@@ -73,7 +73,7 @@ export function splitPair(text: string | null | undefined): { text: string; dv: 
 /**
  * True for a text that is all Dhivehi: it has Thaana and every line that has letters reads right
  * to left by its dominant script (`textDirection`: more Thaana words than Latin ones). Digits,
- * punctuation and a Latin name, code or acronym inside a Dhivehi sentence ("PPY ގެ ބައިވެރިން
+ * punctuation and a Latin name, code or acronym inside a Dhivehi sentence ("LCY ގެ ބައިވެރިން
  * ކޮބާ؟") keep it Dhivehi. Twin of `dhivehi_only`.
  */
 export function dhivehiOnly(text: string | null | undefined): boolean {

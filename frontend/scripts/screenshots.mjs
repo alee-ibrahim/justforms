@@ -73,7 +73,7 @@ const schema = {
           label: LONG_EN,
           labelDv: LONG_DV,
           options: [
-            { value: 'ppy', label: 'Practice Parliament for Youth (PPY)', labelDv: 'ޕްރެކްޓިސް ޕާލިމެންޓް ފޮރ ޔޫތު' },
+            { value: 'lcy', label: 'Leadership Camp for Youth (LCY)', labelDv: 'ލީޑަރޝިޕް ކޭމްޕް ފޮރ ޔޫތު' },
             { value: 'camp', label: 'Leadership camp', labelDv: 'ލީޑަރޝިޕް ކޭމްޕް' },
           ],
         },

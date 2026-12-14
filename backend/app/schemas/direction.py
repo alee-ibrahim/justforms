@@ -32,7 +32,7 @@ def has_thaana(text: str | None) -> bool:
 def text_direction(text: str | None, default: Direction = "ltr") -> Direction:
     """Direction of ``text`` from its **dominant script**: the script with more words (runs of
     strong letters, combining marks included) wins, so a Dhivehi line that starts with a Latin
-    acronym or a number ("PPY ގެ ބައިވެރިން ކޮބާ؟", "2026 ވަނަ އަހަރު.") still reads right to
+    acronym or a number ("LCY ގެ ބައިވެރިން ކޮބާ؟", "2026 ވަނަ އަހަރު.") still reads right to
     left. Words, not characters, are counted (Thaana vowels are separate marks, English words
     are longer). A tie goes to the first strong character (Unicode bidi rule P2); ``default``
     when the text has no letters."""
@@ -188,7 +188,7 @@ def isolate_runs(
     """``text`` split for display in a block whose direction is ``direction`` (default: the
     text's own): runs of the other script (Latin inside right-to-left text, Thaana inside
     left-to-right text) carry the direction to isolate them in (``<bdi>`` in HTML, LRI/RLI ...
-    PDI in the PDF), so brackets and punctuation around them stay put ("(PPY)" inside Dhivehi).
+    PDI in the PDF), so brackets and punctuation around them stay put ("(LCY)" inside Dhivehi).
     Neutrals between two letters of one script belong to that run; a bracket pair belongs to
     the run it encloses. Twin of ``isolateRuns`` (frontend/src/thaana/runs.ts); vectors
     ``isolate``."""
@@ -254,7 +254,7 @@ def bilingual_parts(text: str | None) -> BilingualParts | None:
     sentence), English and Dhivehi with only spaces between them when the Dhivehi starts with
     a suffix or postposition ("Microsoft Teams އިން ބައްދަލުވުން"; "Yes ޔާހެއް" and "Current
     Age މިހާރުގެ އުމުރު" are split), and, unless "/" or "|" divides them, a lone capitalised
-    acronym ("PPY ގެ ބައިވެރިން") or a short run tacked onto a long sentence that doesn't end
+    acronym ("LCY ގެ ބައިވެރިން") or a short run tacked onto a long sentence that doesn't end
     first ("Please bring your ކާޑު": the shorter part needs two words or half the longer's;
     "Will you join? ބައިވެރިވެވޭނެތަ؟" is split). Used to move a mixed text into its two parts
     (``label`` / ``labelDv``) when stored forms are upgraded and when imported or generated
@@ -274,7 +274,7 @@ def bilingual_parts(text: str | None) -> BilingualParts | None:
     short = min(latin_words, _words(thaana))
     long = max(latin_words, _words(thaana))
     # Only spaces (and figures) between the parts: never English followed by a Dhivehi suffix
-    # ("Microsoft Teams އިން ..."); a lone acronym ("PPY ގެ ބައިވެރިން ކޮބާ؟") is caught below.
+    # ("Microsoft Teams އިން ..."); a lone acronym ("LCY ގެ ބައިވެރިން ކޮބާ؟") is caught below.
     if not re.search(r"[^\s\d]", gap) and latin_first and _SUFFIX.match(thaana):
         return None
     acronym = latin_words == 1 and not any(unicodedata.category(c) == "Ll" for c in latin)

@@ -152,7 +152,7 @@ def dhivehi_only(text: Any) -> bool:
     """True for a text that is all Dhivehi: it has Thaana and every line that has letters reads
     right to left by its dominant script (``text_direction``: more Thaana words than Latin
     ones). Digits, punctuation and a Latin name, code or acronym inside a Dhivehi sentence
-    ("PPY ގެ ބައިވެރިން ކޮބާ؟") keep it Dhivehi; a line where Latin words win does not. These
+    ("LCY ގެ ބައިވެރިން ކޮބާ؟") keep it Dhivehi; a line where Latin words win does not. These
     are exactly the texts that were already shown right to left in the Thaana face."""
     if not isinstance(text, str) or not has_thaana(text):
         return False

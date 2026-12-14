@@ -94,7 +94,7 @@
       "expect": null
     },
     {
-      "text": "PPY ގެ ބައިވެރިން ކޮބާ؟",
+      "text": "LCY ގެ ބައިވެރިން ކޮބާ؟",
       "expect": null
     },
     {
@@ -102,13 +102,13 @@
       "expect": null
     },
     {
-      "text": "ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ.",
+      "text": "ބައިވެރިވުމަށް (LCY) ފޯމު ފުރުއްވާ.",
       "expect": null
     },
     {
-      "text": "Is PPY ready? ތައްޔާރު",
+      "text": "Is LCY ready? ތައްޔާރު",
       "expect": {
-        "text": "Is PPY ready?",
+        "text": "Is LCY ready?",
         "dv": "ތައްޔާރު"
       }
     },
@@ -163,10 +163,10 @@
       "expect": null
     },
     {
-      "text": "PPY ގެ ބައިވެރިން ކޮބާ؟",
+      "text": "LCY ގެ ބައިވެރިން ކޮބާ؟",
       "expect": {
         "text": "",
-        "dv": "PPY ގެ ބައިވެރިން ކޮބާ؟"
+        "dv": "LCY ގެ ބައިވެރިން ކޮބާ؟"
       }
     },
     {
@@ -177,10 +177,10 @@
       }
     },
     {
-      "text": "ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ.",
+      "text": "ބައިވެރިވުމަށް (LCY) ފޯމު ފުރުއްވާ.",
       "expect": {
         "text": "",
-        "dv": "ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ."
+        "dv": "ބައިވެރިވުމަށް (LCY) ފޯމު ފުރުއްވާ."
       }
     },
     {
@@ -285,7 +285,7 @@
                 "kind": "field",
                 "id": "who",
                 "type": "short_text",
-                "label": "PPY ގެ ބައިވެރިން ކޮބާ؟",
+                "label": "LCY ގެ ބައިވެރިން ކޮބާ؟",
                 "placeholder": "Full name",
                 "visibleIf": {
                   "field": "join",
@@ -376,7 +376,7 @@
                   "op": "eq",
                   "value": "yes"
                 },
-                "labelDv": "PPY ގެ ބައިވެރިން ކޮބާ؟"
+                "labelDv": "LCY ގެ ބައިވެރިން ކޮބާ؟"
               },
               {
                 "kind": "section",

@@ -361,7 +361,7 @@
   [data-slot='bilingual']:lang(dv) > [data-part='ltr']:not(:lang(dv)) {
     font-size: calc(1em / 1.3);
   }
-  /* The reverse: a Latin run inside Dhivehi text ("PPY ގެ ...") is set back to the Latin size,
+  /* The reverse: a Latin run inside Dhivehi text ("LCY ގެ ...") is set back to the Latin size,
      so it doesn't loom over the Thaana; so is an English option ("Yes") or message isolated in
      a Dhivehi question. */
   :lang(dv) > :is(span, bdi)[lang='en'][dir='ltr'] {

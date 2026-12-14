@@ -535,7 +535,7 @@ def paragraphs_html(
 def runs_html(text: Any, direction: str | None = None) -> Markup:
     """Form content for HTML, escaped, with runs of the other script isolated in ``<bdi>``
     in their own direction and language (``isolate_runs``), so brackets and punctuation next
-    to them stay on the side of the surrounding text ("(PPY)" inside Dhivehi)."""
+    to them stay on the side of the surrounding text ("(LCY)" inside Dhivehi)."""
     text = "" if text is None else str(text)
     base = direction if direction in ("ltr", "rtl") else None
     return Markup("").join(

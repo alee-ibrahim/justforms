@@ -286,24 +286,24 @@ describe('punctuation and the dominant script', () => {
   it('reads a Dhivehi heading that starts with a Latin acronym right to left, the acronym isolated', () => {
     const f: Form = {
       ...form,
-      pages: [{ id: 'page_1', elements: [{ kind: 'content', id: 'h', contentType: 'heading', text: 'ބައިވެރިވުމަށް (PPY) ފޯމު ފުރުއްވާ.' }] }],
+      pages: [{ id: 'page_1', elements: [{ kind: 'content', id: 'h', contentType: 'heading', text: 'ބައިވެރިވުމަށް (LCY) ފޯމު ފުރުއްވާ.' }] }],
     }
     const h3 = render(f).querySelector('h3')!
     expect(h3.getAttribute('dir')).toBe('rtl')
     expect(h3.style.textAlign).toBe('start')
     // Not a two-block bilingual text (an acronym inside a sentence): one piece, the bracket
     // pair isolated with the run it encloses.
-    expect(h3.innerHTML).toBe('ބައިވެރިވުމަށް <span lang="en" dir="ltr">(PPY)</span> ފޯމު ފުރުއްވާ.')
+    expect(h3.innerHTML).toBe('ބައިވެރިވުމަށް <span lang="en" dir="ltr">(LCY)</span> ފޯމު ފުރުއްވާ.')
   })
 
   it('isolates Latin runs inside Dhivehi paragraphs (Markdown)', () => {
     const f: Form = {
       ...form,
-      pages: [{ id: 'page_1', elements: [{ kind: 'content', id: 'p', contentType: 'paragraph', text: 'PPY ގެ ބައިވެރިން ކޮބާ؟' }] }],
+      pages: [{ id: 'page_1', elements: [{ kind: 'content', id: 'p', contentType: 'paragraph', text: 'LCY ގެ ބައިވެރިން ކޮބާ؟' }] }],
     }
     const p = render(f).querySelector('p')!
     expect(p.getAttribute('dir')).toBe('rtl')
-    expect(p.querySelector('span[dir="ltr"]')?.textContent).toBe('PPY')
+    expect(p.querySelector('span[dir="ltr"]')?.textContent).toBe('LCY')
   })
 })
 

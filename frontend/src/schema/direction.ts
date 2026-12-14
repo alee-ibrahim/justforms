@@ -34,7 +34,7 @@ const MARK = /\p{M}/u
 /**
  * Direction of `text` from its **dominant script**: the script with more words (runs of strong
  * letters, combining marks included) wins, so a Dhivehi line that starts with a Latin acronym
- * or a number ("PPY ގެ ބައިވެރިން ކޮބާ؟", "2026 ވަނަ އަހަރު.") still reads right to left and an
+ * or a number ("LCY ގެ ބައިވެރިން ކޮބާ؟", "2026 ވަނަ އަހަރު.") still reads right to left and an
  * English line that starts with a Thaana word reads left to right. Words, not characters, are
  * counted: Thaana vowels are separate marks and English words are longer, so character counts
  * would skew bilingual labels. A tie ("Name / ނަން") goes to the first strong character

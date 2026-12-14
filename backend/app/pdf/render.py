@@ -188,7 +188,7 @@ def reference(seq: int) -> str:
 def isolate_text(text: str, direction: Direction) -> str:
     """Mixed text for the shaper: runs of the other script wrapped in LRI/RLI ... PDI (the PDF
     equivalent of ``<bdi>``), so brackets and punctuation next to them stay on the side of the
-    surrounding text ("(PPY)" inside Dhivehi)."""
+    surrounding text ("(LCY)" inside Dhivehi)."""
     return "".join(
         f"{LRI if d == 'ltr' else RLI}{chunk}{PDI}" if d else chunk
         for chunk, d in isolate_runs(text, direction)
